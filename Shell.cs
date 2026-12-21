@@ -63,7 +63,7 @@ static class Host {
  public static bool raised;
  public static bool Valid(){
   Rectangle rc;Point origin=Point.Empty;
-  if(Screen.AllScreens.Length!=1||back==H.Zero||!IsWindowVisible(back)||!IsWindow(list)||!GetClientRect(back,out rc)||rc.Size!=Screen.PrimaryScreen.Bounds.Size||!ClientToScreen(back,ref origin)||origin!=Point.Empty)return false;
+  if(Screen.AllScreens.Length>2||back==H.Zero||!IsWindowVisible(back)||!IsWindow(list)||!GetClientRect(back,out rc)||rc.Size!=SystemInformation.VirtualScreen.Size||!ClientToScreen(back,ref origin)||origin!=SystemInformation.VirtualScreen.Location)return false;
   uint pid,other;
   GetWindowThreadProcessId(list,out pid);GetWindowThreadProcessId(back,out other);
   return pid!=0&&pid==other&&GetParent(def)==top&&GetParent(list)==def;
@@ -96,7 +96,7 @@ class Layer:Form {
  [DllImport("user32.dll",EntryPoint="SetWindowLongW")] static extern int SetStyle(H h,int i,int value);
  [DllImport("user32.dll")] static extern bool SetWindowPos(H h,H after,int x,int y,int w,int ht,int flags);
  [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(H h,uint key,byte alpha,uint flags);
- public void Attach(){
+ public void Attach(int x=0,int y=0){
   H h=Handle;
   SetStyle(h,-16,0x44000000);
   SetParent(h,owner);
@@ -108,7 +108,7 @@ class Layer:Form {
    SetStyle(h,-20,Host.Style(h,-20)|WS_EX_LAYERED);
    if(!SetLayeredWindowAttributes(h,0,255,2))throw new NotSupportedException();
   }
-  if(!SetWindowPos(h,Host.raised?Host.def:H.Zero,0,0,Width,Height,0x70)||!Host.IsWindowVisible(h))throw new NotSupportedException();
+  if(!SetWindowPos(h,Host.raised?Host.def:H.Zero,x,y,Frame.Width,Frame.Height,0x70)||!Host.IsWindowVisible(h))throw new NotSupportedException();
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  public Bitmap Frame;
@@ -129,7 +129,3 @@ class Layer:Form {
   if(m.Msg==20&&Frame!=null){m.Result=(H)1;return;}
   if(m.Msg==0x84){m.Result=(H)(-1);return;}base.WndProc(ref m);}
 }
-
-
-
-

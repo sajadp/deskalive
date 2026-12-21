@@ -69,7 +69,7 @@ sealed partial class Lagoon{
  Label startupText=new Label(),releaseInfo=new Label(),version=new Label(),bendText=new Label(),curveText=new Label(),subtitle=new Label();
  Dial bend=new Dial{Value=68},curve=new Dial{Minimum=5,Maximum=44,Value=27};
  Chip boy=new Chip(),girl=new Chip(),choose=new Chip(),windows=new Chip(),min=new Chip(),close=new Chip();
- Label library=new Label(),option=new Label(),blurText=new Label(),tintText=new Label(),tag=new Label(),modeTitle=new Label();
+ Label library=new Label(),option=new Label(),blurText=new Label(),tintText=new Label(),modeTitle=new Label();
  Label glassGap=new Label();
  Dial gap=new Dial{Minimum=0,Maximum=34,Value=13};
  Dial blur=new Dial{Minimum=1,Maximum=34,Value=7},tint=new Dial{Minimum=0,Maximum=160,Value=38};
@@ -111,8 +111,8 @@ sealed partial class Lagoon{
    Place(item,709+(1-i%2)*159,115+i/2*109,150,100);
    item.Font=Face(13,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
-  Place(title,208,74,448,33);title.Font=Face(21,true);
-  Place(tag,29,75,160,29);tag.ForeColor=Chip.Purple;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
+  Place(title,420,74,236,33);title.Font=Face(21,true);
+  SetupTargets();
   Place(art,29,115,627,352);
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
   Place(tip,29,474,627,29);tip.ForeColor=Muted;tip.Font=Face(13);
@@ -152,7 +152,7 @@ sealed partial class Lagoon{
   var old=photo;
   try{
    if(string.IsNullOrWhiteSpace(file))throw new System.IO.IOException();
-   photo=file;Glass(true);QueueSave();
+   photo=file;Glass(true);Remember();QueueSave();
   }catch{photo=old;MessageBox.Show(T("عکس باز نشد. یک فایل محلی JPG یا PNG انتخاب کن.","Choose a readable local JPG or PNG."));}
  }
  void Glass(bool reload){
@@ -162,17 +162,17 @@ sealed partial class Lagoon{
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;
   tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   if(demo!=null){demo.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);demo.Tick(art.PointToClient(Cursor.Position),.04f);art.Invalidate();}
-  if(scene!=null)scene.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
+  foreach(var panel in panels)if(panel.slot==target)panel.view.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
  void Pick(int index,int id){
   current=index;chosen=id;drag=-1;
   if(chosen==11&&photo==null)photo=Backdrop.WindowsImage();
-  UpdateStyle(true);Labels();QueueSave();
+  Remember();UpdateStyle(true);Labels();QueueSave();
  }
  string AttachmentMessage(){
   switch(issue){
-   case AttachmentIssue.Monitors:return T("فقط یک نمایشگر باید فعال باشد.","Use one active display.");
-   case AttachmentIssue.Resolution:return T("حداکثر وضوح مجاز ۳۸۴۰ در ۲۱۶۰ است.","Maximum resolution is 3840 × 2160.");
+   case AttachmentIssue.Monitors:return T("حداکثر دو نمایشگر می‌توانند فعال باشند.","Use up to two active displays.");
+   case AttachmentIssue.Resolution:return T("وضوح ترکیبی نمایشگرها را کاهش دهید.","Reduce the combined display resolution.");
    case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۱۵۰ درصد بگذار.","Set display scaling to 100–150%.");
    case AttachmentIssue.Icons:return T("نمایش آیکن‌های دسکتاپ را روشن کن.","Enable Show desktop icons.");
    default:return T("اتصال ممکن نیست. فقط پیش‌نمایش فعال است.","Attachment unavailable. Preview only.");
@@ -185,7 +185,7 @@ sealed partial class Lagoon{
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen);
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
   library.Text=T("مجموعهٔ والپیپرها","Wallpaper gallery");
-  tag.Text=T("●   پیش‌نمایش زنده","●   Live preview");
+  TargetLabels();
   tip.Text=faces?T("ماوس را روی تصویر حرکت بده تا شخصیت با نگاهش دنبالت کند.","Move across the preview to see the character follow your pointer."):
    glass?T("عکس خودت یا تصویر فعلی ویندوز را انتخاب کن. پوشه‌های نمونه را جابه‌جا کن.","Choose a photo or the Windows wallpaper. Drag the sample folders to regroup the glass."):
    T("پوشه‌های نمونه را روی تصویر بکش و رها کن.","Drag and release sample folders in the preview.");

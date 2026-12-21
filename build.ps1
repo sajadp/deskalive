@@ -19,6 +19,6 @@ if($Test){
     & .\Smoke.exe
     if($LASTEXITCODE){throw 'Smoke checks failed'}
 }
-& $compiler /unsafe /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:lagoon.ico /out:DeskAlive.exe GlowLagoon.cs Ui.cs Updates.cs Startup.cs /r:System.Net.Http.dll /r:System.Web.Extensions.dll /resource:catalog.png,catalog @scene @assets Shell.cs
+& $compiler /unsafe /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:lagoon.ico /out:DeskAlive.exe GlowLagoon.cs Displays.cs Ui.cs Updates.cs Startup.cs /r:System.Net.Http.dll /r:System.Web.Extensions.dll /resource:catalog.png,catalog @scene @assets Shell.cs
 if($LASTEXITCODE){throw 'Build failed'}
 Get-Item .\DeskAlive.exe | Select-Object Name,Length
