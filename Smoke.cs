@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Collections.Generic;
@@ -39,6 +39,8 @@ class Smoke {
  static void Main(){
   Check(Worlds.Ids.Length==6&&new HashSet<int>(Worlds.Ids).Count==6,"six themes");
   Crop();
+  LargeDisplay(new Size(3840,1080),1);
+  LargeDisplay(new Size(1920,2160),1);
   LargeDisplay(new Size(3440,1440),1);
   LargeDisplay(new Size(3840,2160),1.5f);
   var sz=new Size(960,540);var target=new Point(732,315);

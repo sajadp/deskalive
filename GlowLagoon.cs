@@ -50,7 +50,7 @@ sealed partial class Lagoon:Form {
  int U(int n){return (int)Math.Round(n*unit);}
  public Lagoon():this(false){}
  public Lagoon(bool loginArg){
-  current=1;LayoutUi();InitLogin(loginArg);
+  current=1;LayoutUi();InitLogin(loginArg);LoadChoices();
   language.Click+=delegate{fa=!fa;Labels();QueueSave();};
   eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
   go.Click+=delegate{if(active){Hide();DropDemo();}else Start();};
@@ -80,16 +80,18 @@ sealed partial class Lagoon:Form {
  void UpdateStyle(bool style){
   paddingTitle.Text=T("شعاع جزیره  ","Island radius  ")+radius+" px";
   if(style&&demo!=null)Samples();
-  foreach(var item in new[]{demo,scene})if(item!=null){
-   if(style){item.Change(chosen);if(item==demo)item.Set(samples,true);}else item.ResizeShore(radius);
+  var items=new List<Scene>{demo};
+  foreach(var panel in panels)if(!style||panel.slot==target)items.Add(panel.view);
+  foreach(var item in items)if(item!=null){
+   if(style){item.Change(chosen);if(item==demo)item.Set(samples,true);else if(Studio.Free(chosen))item.Set(new List<Point>(),true);}else item.ResizeShore(radius);
   }
-  if(active&&scene!=null&&!Studio.Free(chosen)&&visible&&!paused&&!saver){
+  if(active&&scene!=null&&NeedsIcons()){
    try{Read(true);}catch{Recover();}
   }
   if(chosen==11){LoadGlass();}
   if(demo!=null){demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
   if(scene!=null&&layer!=null&&!paused&&!saver&&visible){
-   layer.Blit(scene.Tick(Cursor.Position,.04f));
+   foreach(var panel in panels)panel.window.Blit(panel.view.Tick(panel.Local(Cursor.Position),.04f));
   }
  }
  void Samples(){
@@ -139,8 +141,16 @@ sealed partial class Lagoon:Form {
   if(!Host.ClientToScreen(Host.list,ref origin))throw new Exception();
   shell.folder.GetSpacing(out spacing);
   int half=Math.Max(8,(int)Math.Round((spacing.X-44*scene.Scale)/2));
-  for(int i=0;i<pts.Count;i++)pts[i]=new Point(pts[i].X+origin.X+half,pts[i].Y+origin.Y+half+(int)(9*scene.Scale));
-  scene.Set(pts,instant);
+  for(int i=0;i<pts.Count;i++)pts[i]=new Point(pts[i].X+origin.X-desktop.Left+half,pts[i].Y+origin.Y-desktop.Top+half+(int)(9*scene.Scale));
+  foreach(var panel in panels){
+   if(Studio.Free(choices.Themes[panel.slot]))continue;
+   var local=new List<Point>();
+   foreach(var p in pts){
+    var absolute=new Point(p.X+desktop.Left,p.Y+desktop.Top);
+    if(panel.bounds.Contains(absolute))local.Add(panel.Local(absolute));
+   }
+   panel.view.Set(local,instant);
+  }
  }
  enum AttachmentIssue { Explorer, Monitors, Resolution, Scaling, Icons }
  AttachmentIssue issue;
@@ -148,22 +158,20 @@ sealed partial class Lagoon:Form {
  internal static bool FitsDisplay(Size size){
   return size.Width>0&&size.Height>0&&size.Width<=3840&&size.Height<=2160;
  }
+ Rectangle desktop;
  void Start(){
   try{
    issue=AttachmentIssue.Explorer;
-   var size=Screen.PrimaryScreen.Bounds.Size;
-   if(Screen.AllScreens.Length!=1){issue=AttachmentIssue.Monitors;throw new NotSupportedException();}
-   if(!FitsDisplay(size)){issue=AttachmentIssue.Resolution;throw new NotSupportedException();}
+   desktop=SystemInformation.VirtualScreen;var size=desktop.Size;
+   if(Screen.AllScreens.Length>2){issue=AttachmentIssue.Monitors;throw new NotSupportedException();}
+   if(!FitsDisplay(size)&&!(Screen.AllScreens.Length==2&&size.Width<=7680&&size.Height<=4320&&(long)size.Width*size.Height<=16588800)){issue=AttachmentIssue.Resolution;throw new NotSupportedException();}
    Host.Find(true);
-   if(!Host.Valid())throw new NotSupportedException();
+   if(desktop!=SystemInformation.VirtualScreen||!Host.Valid())throw new NotSupportedException();
    if(!Host.IsWindowVisible(Host.list)){issue=AttachmentIssue.Icons;throw new NotSupportedException();}
    float scale=Host.GetDpiForWindow(Host.list)/96f;
    if(scale<1||scale>1.51){issue=AttachmentIssue.Scaling;throw new NotSupportedException();}
    shell=new Shell();DropDemo();
-   scene=new Scene(size,scale,chosen,radius);scene.Eco=low;
-   if(!Studio.Free(chosen))Read(true);else scene.Set(new List<Point>(),true);if(chosen==11)LoadGlass();scene.Tick(Cursor.Position,.04f);
-   layer=new Layer(Host.back,size);layer.Frame=scene.Frame;layer.Attach();
-   layer.Blit(new Rectangle(Point.Empty,size));
+   AttachViews(scale);
    active=true;error=false;recover=false;attempt=0;check=scan=0;
    tray.Visible=true;Hide();Labels();SaveNow();
   }catch(Exception ex){
@@ -173,8 +181,11 @@ sealed partial class Lagoon:Form {
  }
  void End(){
   active=false;recover=false;paused=false;tray.Visible=false;
-  if(layer!=null){layer.Frame=null;layer.Dispose();layer=null;}
-  if(scene!=null){scene.Dispose();scene=null;}
+  foreach(var panel in panels){
+   if(panel.window!=null){panel.window.Frame=null;panel.window.Dispose();}
+   panel.view.Dispose();
+  }
+  panels.Clear();layer=null;scene=null;
   if(shell!=null){shell.Dispose();shell=null;}
  }
  void Recover(){
@@ -183,8 +194,8 @@ sealed partial class Lagoon:Form {
  }
  bool Exposed(){
   if(!Host.IsWindowVisible(Host.list))return false;
-  Size z=scene.Frame.Size;
-  for(int i=0;i<5;i++)for(int j=0;j<4;j++)if(Host.WindowFromPoint(new Point(16+(z.Width-32)*i/4,16+(z.Height-96)*j/3))==Host.list)return true;
+  foreach(var screen in Screen.AllScreens){var z=screen.Bounds;
+  for(int i=0;i<5;i++)for(int j=0;j<4;j++)if(Host.WindowFromPoint(new Point(z.Left+16+(z.Width-32)*i/4,z.Top+16+(z.Height-96)*j/3))==Host.list)return true;}
   return false;
  }
  void Tick(){
@@ -201,7 +212,7 @@ sealed partial class Lagoon:Form {
    return;
   }
   if(active&&now>=check){
-   if(layer.IsDisposed||!layer.IsHandleCreated||!Host.Valid()||Host.GetParent(layer.Handle)!=Host.back){Recover();return;}
+   if(InvalidView()||desktop!=SystemInformation.VirtualScreen||!Host.Valid()){Recover();return;}
    visible=Exposed();check=now+(visible?110:380);
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
@@ -216,13 +227,16 @@ sealed partial class Lagoon:Form {
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
-  if(!Studio.Free(chosen)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
-  scene.Eco=low;
+  if(NeedsIcons()&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
   if(now+2<draw)return;
-  var area=scene.Tick(mouse,dt);draw=now+limit;
-  if(!area.IsEmpty){
-   layer.Blit(area);
-   if(scene.SurfChanged&&area.Size!=scene.Frame.Size)layer.BlitShore(scene.ShoreBoxes);
+  draw=now+limit;
+  foreach(var panel in panels){
+   var view=panel.view;
+   view.Eco=low;
+   var area=view.Tick(panel.Local(mouse),dt);
+   if(area.IsEmpty)continue;
+   panel.window.Blit(area);
+   if(view.SurfChanged&&area.Size!=view.Frame.Size)panel.window.BlitShore(view.ShoreBoxes);
   }
  }
  void Quit(){done=true;Close();}
