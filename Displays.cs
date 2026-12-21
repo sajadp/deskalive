@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using H=System.IntPtr;
+
+// Device, role, scale and geometry belong to one snapshot. Coordinates are physical
+// pixels in the PerMonitorV2 desktop, including negative virtual screen origins.
+sealed class DisplayInfo {
+ public readonly string Device;
+ public readonly Rectangle Bounds;
+ public readonly bool Primary;
+ public readonly int Dpi;
+ public float Scale {get{return Dpi/96f;}}
+ public DisplayInfo(string name,Rectangle rect,bool primary,int dpi){
+  Device=name;Bounds=rect;Primary=primary;Dpi=dpi;
+ }
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+ static extern H CreateWindowEx(int ex,string cls,string title,int style,int x,int y,int width,int height,H parent,H menu,H instance,H param);
+ [DllImport("user32.dll")]static extern bool DestroyWindow(H handle);
+ [DllImport("user32.dll")]static extern H MonitorFromWindow(H window,int flags);
+ [DllImport("user32.dll")]static extern H MonitorFromPoint(Point pt,int flags);
+ static int EffectiveDpi(Rectangle area){
+  // A never-shown top-level window gets the DPI of its monitor, unlike Explorer's
+  // single virtual-desktop HWND. Only probe on topology/settings changes.
+  var pt=new Point(area.X+area.Width/2,area.Y+area.Height/2);
+  H probe=CreateWindowEx(0x08000080,"STATIC","",unchecked((int)0x80000000),pt.X,pt.Y,1,1,H.Zero,H.Zero,H.Zero,H.Zero);
+  if(probe==H.Zero)return 0;
+  try{
+   var monitor=MonitorFromPoint(pt,0);
+   if(monitor==H.Zero||MonitorFromWindow(probe,0)!=monitor)return 0;
+   return (int)Host.GetDpiForWindow(probe);
+  }catch(EntryPointNotFoundException){return 0;}
+  finally{DestroyWindow(probe);}
+ }
+ public static DisplayInfo[] Capture(){
+  var result=new List<DisplayInfo>();
+  foreach(var s in Screen.AllScreens){
+   var d=new DisplayInfo(s.DeviceName,s.Bounds,s.Primary,EffectiveDpi(s.Bounds));
+   if(s.Primary)result.Insert(0,d);else result.Add(d);
+  }
+  return result.ToArray();
+ }
+ public static bool Same(DisplayInfo[] a,DisplayInfo[] b){
+  if(a.Length!=b.Length)return false;
+  for(int i=0;i<a.Length;i++)
+   if(a[i].Device!=b[i].Device||a[i].Primary!=b[i].Primary||a[i].Dpi!=b[i].Dpi||a[i].Bounds!=b[i].Bounds)return false;
+  return true;
+ }
+ public Point IconCenter(Point anchor,int spacing){
+  // GetSpacing and GetItemPosition are in the same Explorer client pixels.
+  // Apply only the visual inset at this icon's DPI, never rescale the origin.
+  int half=Math.Max(8,(int)Math.Round((spacing-44*Scale)/2));
+  return new Point(Math.Min(Bounds.Right-1,anchor.X+half),
+                   Math.Min(Bounds.Bottom-1,anchor.Y+half+(int)(9*Scale)));
+ }
+}
+enum DisplayRole { Span, Primary, Secondary }
+enum AttachmentIssue { None, Explorer, Monitors, Resolution, Scaling, Icons, SpanBudget, Memory }
+sealed class DisplayPlan {
+ public readonly DisplayRole Role;
+ public readonly Rectangle Area;
+ public readonly float Scale;
+ public const long BufferLimit=96L*1024*1024;
+ DisplayPlan(DisplayRole role,Rectangle area,float scale){
+  Role=role;Area=area;Scale=scale;
+ }
+ public Point Local(Point screen){return new Point(screen.X-Area.X,screen.Y-Area.Y);}
+ public static bool FitsDisplay(Size size){
+  return size.Width>0&&size.Height>0&&size.Width<=3840&&size.Height<=2160;
+ }
+ public static bool WithinBudget(Size size){
+  // Divide first, so even malformed positive Int32 dimensions cannot wrap.
+  return size.Width>0&&size.Height>0&&(long)size.Width*size.Height<=BufferLimit/(3*4);
+ }
+ public static AttachmentIssue Create(DisplayInfo[] devices,DisplayRole role,out DisplayPlan[] plans){
+  plans=null;
+  if(devices.Length<1||devices.Length>2||!devices[0].Primary)return AttachmentIssue.Monitors;
+  foreach(var d in devices){
+   if(!FitsDisplay(d.Bounds.Size))return AttachmentIssue.Resolution;
+   if(d.Dpi<96||d.Dpi>144)return AttachmentIssue.Scaling;
+  }
+  var a=devices[0];
+  var first=new DisplayPlan(DisplayRole.Primary,a.Bounds,a.Scale);
+  if(devices.Length==1){plans=new[]{first};return AttachmentIssue.None;}
+  var b=devices[1];
+  if(b.Primary||a.Bounds.IntersectsWith(b.Bounds))return AttachmentIssue.Monitors;
+  if(role==DisplayRole.Span){
+   var area=Rectangle.Union(a.Bounds,b.Bounds);
+   if(!WithinBudget(area.Size))return AttachmentIssue.SpanBudget;
+   plans=new[]{new DisplayPlan(DisplayRole.Span,area,a.Scale)};
+  }else plans=new[]{first,new DisplayPlan(DisplayRole.Secondary,b.Bounds,b.Scale)};
+  return AttachmentIssue.None;
+ }
+ public static Rectangle Desktop(DisplayInfo[] devices){
+  return devices.Length==2?Rectangle.Union(devices[0].Bounds,devices[1].Bounds):devices[0].Bounds;
+ }
+ public List<Point> Icons(DisplayInfo[] devices,List<Point> input,Point origin,int spacing){
+  var result=new List<Point>();
+  foreach(var item in input){
+   Point anchor=new Point(item.X+origin.X,item.Y+origin.Y);
+   if(!Area.Contains(anchor))continue;
+   foreach(var device in devices)if(device.Bounds.Contains(anchor)){
+    result.Add(Local(device.IconCenter(anchor,spacing)));break;
+   }
+  }
+  return result;
+ }
+}
+sealed class DisplaySurface:IDisposable {
+ public readonly DisplayPlan Plan;
+ public readonly Scene Scene;
+ public Layer Window;
+ public bool Exposed;
+ Point last;
+ public DisplaySurface(DisplayPlan plan,int theme,float radius,bool eco){
+  if(!DisplayPlan.WithinBudget(plan.Area.Size))throw new ArgumentOutOfRangeException("plan");
+  Plan=plan;
+  last=new Point(plan.Area.Width/2,plan.Area.Height/2);
+  Scene=new Scene(plan.Area.Size,plan.Scale,theme,radius);
+  Scene.Eco=eco;
+ }
+ public Point Pointer(Point screen){
+  // Leave an independent scene at rest when input moves to the other screen.
+  if(Plan.Area.Contains(screen)||Plan.Role==DisplayRole.Span)last=Plan.Local(screen);
+  return last;
+ }
+ public void Show(Point screen,Rectangle desktop){
+  Scene.Tick(Pointer(screen),.04f);
+  Window=new Layer(Host.back,Plan.Area.Size){Frame=Scene.Frame};
+  Window.Attach(Plan.Area.Left-desktop.Left,Plan.Area.Top-desktop.Top);
+  Window.Blit(new Rectangle(Point.Empty,Plan.Area.Size));
+ }
+ public void Draw(Point screen,float dt,bool eco){
+  if(!Exposed)return;
+  Scene.Eco=eco;
+  var dirty=Scene.Tick(Pointer(screen),dt);
+  if(dirty.IsEmpty||Window==null)return;
+  Window.Blit(dirty);
+  if(Scene.SurfChanged&&dirty.Size!=Scene.Frame.Size)Window.BlitShore(Scene.ShoreBoxes);
+ }
+ public void Dispose(){
+  if(Window!=null){Window.Frame=null;Window.Dispose();Window=null;}
+  Scene.Dispose();
+ }
+}

@@ -21,6 +21,7 @@ sealed class Scene:IDisposable {
  readonly Polar polar=new Polar();
  readonly Studio studio=new Studio();
  readonly Habitat theme;
+ internal int ThemeId { get{return theme.Id;} }
  public int Blur=7,Tint=38,Gap=13,Bend=68,Curve=27;
  public void Glass(string path,int blur,int tint,int gap,bool reload,int bend=68,int curve=27){
   if(theme.Id!=11)return;
@@ -31,12 +32,14 @@ sealed class Scene:IDisposable {
  public Scene(Size sz,float scale,int id=0,float margin=64){
   theme=new Habitat(id);Margin=margin;
   coast=new Coast(sz,scale,theme);Scale=scale;x=sz.Width*.58f;y=sz.Height*.48f;angle=-.32f;
-  Water=new Bitmap(sz.Width,sz.Height,PixelFormat.Format32bppPArgb);
-  theme.Ocean(Water);
-  Land=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
-  Frame=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
+  try{
+   Water=new Bitmap(sz.Width,sz.Height,PixelFormat.Format32bppPArgb);
+   theme.Ocean(Water);
+   Land=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
+   Frame=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
+  }catch{Dispose();throw;}
  }
- public void Dispose(){studio.garden.Dispose();Water.Dispose();Land.Dispose();Frame.Dispose();}
+ public void Dispose(){studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
  static void Smooth(Graphics g){g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;}
  static Color C(int rgb,int alpha=255){return Color.FromArgb(alpha,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
  static void Dot(Graphics g,int c,float x,float y,float a,float b,int alpha=255){

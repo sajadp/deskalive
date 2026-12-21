@@ -1,0 +1,148 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+
+// Retain the selected dual role across temporary disconnects. On one display
+// the primary profile is always used, without overwriting the saved dual mode.
+sealed class DisplaySettings {
+ public int Slot=1;
+ public int[] Themes;
+ public string[] Photos;
+ public DisplayRole Selected(int count){
+  return count==2?(DisplayRole)Slot:DisplayRole.Primary;
+ }
+ public bool Valid(){
+  if(Slot<0||Slot>2||Themes==null||Photos==null||Themes.Length!=3||Photos.Length!=3)return false;
+  foreach(int theme in Themes)if(theme!=20&&Array.IndexOf(Worlds.Ids,theme)<0)return false;
+  return true;
+ }
+ public static DisplaySettings Load(string file,int theme,string photo,out bool failed){
+  failed=false;
+  if(file!=null&&File.Exists(file))try{
+   if(new FileInfo(file).Length>65536)throw new InvalidDataException();
+   var value=new JavaScriptSerializer().Deserialize<DisplaySettings>(File.ReadAllText(file));
+   if(value==null||!value.Valid())throw new InvalidDataException();
+   return value;
+  }catch{failed=true;}
+  return new DisplaySettings{Themes=new[]{theme,theme,theme},Photos=new[]{photo,photo,photo}};
+ }
+ public void Write(string path){
+  if(path==null||!Valid())throw new InvalidDataException();
+  Directory.CreateDirectory(Path.GetDirectoryName(path));
+  string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+  try{
+   var json=new JavaScriptSerializer().Serialize(this);
+   if(System.Text.Encoding.UTF8.GetByteCount(json)>65536)throw new InvalidDataException();
+   File.WriteAllText(tmp,json);
+   if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
+  }finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+}
+sealed partial class Lagoon {
+ readonly Chip[] displayButtons={new Chip(),new Chip(),new Chip()};
+ DisplaySettings profiles;
+ DisplayInfo[] displays;
+ DisplayRole selected;
+ string settingsFile;
+ bool profileError;
+ volatile bool topologyDirty;
+ long nextProbe;
+ readonly System.Collections.Generic.List<DisplaySurface> surfaces=new System.Collections.Generic.List<DisplaySurface>();
+ void DisplayControls(){
+  for(int i=0;i<displayButtons.Length;i++){
+   var role=(DisplayRole)i;
+   var button=displayButtons[i];
+   Place(button,29+123*i,73,116,34);
+   button.Font=Face(13,true);
+   button.Click+=delegate{ChooseRole(role);};
+  }
+ }
+ void DisplayLabels(){
+  bool dual=displays!=null&&displays.Length==2;
+  tag.Visible=!dual;
+  title.Bounds=dual?new Rectangle(U(403),U(74),U(253),U(33)):new Rectangle(U(208),U(74),U(448),U(33));
+  displayButtons[0].Text=T("سرتاسری","Span");
+  displayButtons[1].Text=T("اصلی","Primary");
+  displayButtons[2].Text=T("نمایشگر دوم","Secondary");
+  for(int i=0;i<displayButtons.Length;i++){
+   var b=displayButtons[i];b.Enabled=b.Visible=dual;
+   b.Selected=(int)selected==i;b.Invalidate();
+  }
+ }
+ void InitDisplays(string dir,DisplayInfo[] initial){
+  settingsFile=String.IsNullOrEmpty(dir)?null:Path.Combine(dir,"displays.json");
+  profiles=DisplaySettings.Load(settingsFile,chosen,photo,out profileError);
+  displays=initial;
+  LoadRole();
+ }
+ void LoadRole(){
+  selected=profiles.Selected(displays.Length);
+  chosen=profiles.Themes[(int)selected];photo=profiles.Photos[(int)selected];
+  current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;
+ }
+ void SaveRole(){
+  profiles.Themes[(int)selected]=chosen;
+  profiles.Photos[(int)selected]=photo;
+  // A legacy single-screen installation without a display profile still
+  // writes nothing unless startup was explicitly enabled.
+  if(displays.Length!=2&&!File.Exists(settingsFile)){
+   for(int i=0;i<3;i++){profiles.Themes[i]=chosen;profiles.Photos[i]=photo;}
+   return;
+  }
+  try{profiles.Write(settingsFile);profileError=false;}
+  catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);profileError=true;}
+  LoginText();
+ }
+ void ChooseRole(DisplayRole role){
+  if(displays.Length!=2||topologyDirty)return;
+  if(selected==role){
+   if(role!=DisplayRole.Span&&issue==AttachmentIssue.SpanBudget){error=false;Labels();}
+   return;
+  }
+  bool changeMode=role==DisplayRole.Span||selected==DisplayRole.Span;
+  DisplayPlan[] plan;
+  var reason=DisplayPlan.Create(displays,role,out plan);
+  if(role==DisplayRole.Span&&reason!=AttachmentIssue.None){
+   error=true;issue=reason;Labels();return;
+  }
+  error=false;profiles.Slot=(int)role;LoadRole();SaveRole();
+  DropDemo();
+  if(changeMode&&active){
+   bool hold=paused;End();paused=hold;Start();
+  }
+  if(Visible||active)Settings();
+  Labels();QueueSave();
+ }
+ void ReplaceDisplays(DisplayInfo[] fresh){
+  if(DisplayInfo.Same(displays,fresh))return;
+  bool preview=demo!=null;
+  displays=fresh;LoadRole();DropDemo();error=false;
+  if(active)Recover();
+  if(preview)Preview();
+  Labels();
+ }
+ void ProbeDisplays(long now){
+  if(!topologyDirty&&now<nextProbe)return;
+  topologyDirty=false;nextProbe=now+5000;
+  ReplaceDisplays(DisplayInfo.Capture());
+ }
+ int ThemeFor(DisplaySurface surface){return surface.Scene.ThemeId;}
+ void PrepareSurfaces(DisplayPlan[] plan){
+  foreach(var output in plan){
+   int slot=(int)output.Role;
+   int id=profiles.Themes[slot];
+   var surface=new DisplaySurface(output,id,radius,low);
+   surfaces.Add(surface);
+   if(Studio.Free(id))surface.Scene.Set(new System.Collections.Generic.List<Point>(),true);
+   if(id==11){
+    try{surface.Scene.Glass(profiles.Photos[slot],blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);}
+    catch(Exception ex){
+     if(!(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException))throw;
+     surface.Scene.Glass("",blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);
+    }
+   }
+  }
+ }
+}

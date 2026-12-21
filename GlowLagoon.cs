@@ -38,9 +38,9 @@ sealed partial class Lagoon:Form {
  int chosen=13;
  float radius=64;
  PictureBox art=new PictureBox();
- Scene demo,scene;
+ Scene demo;
  Shell shell;
- Layer layer;
+ Rectangle desktop;
  bool fa=true,paused,locked,sleep,saver,manual,low,active,visible,recover,done,error;
  long check,scan,last,draw,powerCheck,retry;
  int attempt,drag=-1;
@@ -49,11 +49,18 @@ sealed partial class Lagoon:Form {
  string T(string f,string e){return fa?f:e;}
  int U(int n){return (int)Math.Round(n*unit);}
  public Lagoon():this(false){}
- public Lagoon(bool loginArg){
-  current=1;LayoutUi();InitLogin(loginArg);
+ public Lagoon(bool loginArg):this(loginArg,null,DisplayInfo.Capture()){}
+ internal Lagoon(bool loginArg,string sandbox,DisplayInfo[] initial){
+  current=1;LayoutUi();InitLogin(loginArg,sandbox);
+  var local=sandbox??Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+  var dir=String.IsNullOrEmpty(local)?null:System.IO.Path.Combine(local,"DeskAlive");
+  usage=new Usage(dir,sandbox==null?null:new Func<string,System.Threading.CancellationToken,System.Threading.Tasks.Task<bool>>(
+   delegate{return System.Threading.Tasks.Task.FromResult(false);}));
+  InitDisplays(dir,initial);
+  nextProbe=clock.ElapsedMilliseconds+5000;
   language.Click+=delegate{fa=!fa;Labels();QueueSave();};
   eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
-  go.Click+=delegate{if(active){Hide();DropDemo();}else Start();};
+  go.Click+=delegate{if(active){Hide();DropDemo();}else Start(true);};
   exit.Click+=delegate{Quit();};
   art.MouseDown+=delegate(object o,MouseEventArgs e){if(Studio.Free(chosen))return;for(int i=0;i<samples.Count;i++)if(Math.Abs(samples[i].X-e.X)<U(35)&&Math.Abs(samples[i].Y-e.Y)<U(35))drag=i;};
   art.MouseMove+=delegate(object o,MouseEventArgs e){if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
@@ -75,22 +82,28 @@ sealed partial class Lagoon:Form {
   };
  }
  void LoadGlass(){
-  try{Glass(true);}catch{photo="";Glass(true);MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Showing built-in glass."));}
+  try{Glass(true);}catch{photo="";Glass(true);SaveRole();MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Showing built-in glass."));}
  }
  void UpdateStyle(bool style){
   paddingTitle.Text=T("شعاع جزیره  ","Island radius  ")+radius+" px";
   if(style&&demo!=null)Samples();
-  foreach(var item in new[]{demo,scene})if(item!=null){
-   if(style){item.Change(chosen);if(item==demo)item.Set(samples,true);}else item.ResizeShore(radius);
+  if(demo!=null){
+   if(style){demo.Change(chosen);demo.Set(samples,true);}else demo.ResizeShore(radius);
   }
-  if(active&&scene!=null&&!Studio.Free(chosen)&&visible&&!paused&&!saver){
+  foreach(var s in surfaces){
+   if(!style)s.Scene.ResizeShore(radius);
+   else if(s.Plan.Role==selected){
+    s.Scene.Change(chosen);
+    if(Studio.Free(chosen))s.Scene.Set(new List<Point>(),true);
+   }
+  }
+  if(active&&NeedsIcons(false)){
    try{Read(true);}catch{Recover();}
   }
-  if(chosen==11){LoadGlass();}
+  if(chosen==11)LoadGlass();
   if(demo!=null){demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
-  if(scene!=null&&layer!=null&&!paused&&!saver&&visible){
-   layer.Blit(scene.Tick(Cursor.Position,.04f));
-  }
+  if(active&&!paused&&!saver&&visible)
+   foreach(var s in surfaces)s.Draw(Cursor.Position,.04f,low);
  }
  void Samples(){
   samples.Clear();if(Studio.Free(chosen))return;samples.Add(new Point(U(132),U(121)));samples.Add(new Point(U(471),U(222)));
@@ -118,8 +131,12 @@ sealed partial class Lagoon:Form {
  void Mode(bool value){manual=true;low=value;Labels();QueueSave();}
  void CheckPower(){
   Power p;if(!GetSystemPowerStatus(out p))return;
+  ApplyPower(p.ac,p.saver);
+ }
+ void ApplyPower(byte supply,byte batterySaver){
   bool prev=low,old=saver;
-  if(!manual)low=p.ac==0;saver=p.saver==1;
+  if(!manual)low=supply==0;
+  saver=batterySaver==1;
   if(prev!=low||old!=saver)Labels();
  }
  void Session(object o,SessionSwitchEventArgs e){
@@ -131,69 +148,94 @@ sealed partial class Lagoon:Form {
   if(e.Mode==PowerModes.Resume){sleep=false;if(active)recover=true;}
   powerCheck=0;
  }
- void Display(object o,EventArgs e){if(active)recover=true;}
- protected override void WndProc(ref Message m){if(m.Msg==taskbar&&active)recover=true;base.WndProc(ref m);}
+ void Display(object o,EventArgs e){topologyDirty=true;}
+ protected override void WndProc(ref Message m){
+  if(m.Msg==taskbar&&active)recover=true;
+  if(m.Msg==0x02e0||m.Msg==0x007e||m.Msg==0x001a)topologyDirty=true;
+  base.WndProc(ref m);
+ }
+ bool NeedsIcons(bool exposedOnly){
+  foreach(var s in surfaces)if((!exposedOnly||s.Exposed)&&!Studio.Free(ThemeFor(s)))return true;
+  return false;
+ }
  void Read(bool instant){
-  List<Point> pts=shell.Read();
+  var icons=shell.Read();
   Point origin=Point.Empty,spacing;
-  if(!Host.ClientToScreen(Host.list,ref origin))throw new Exception();
-  shell.folder.GetSpacing(out spacing);
-  int half=Math.Max(8,(int)Math.Round((spacing.X-44*scene.Scale)/2));
-  for(int i=0;i<pts.Count;i++)pts[i]=new Point(pts[i].X+origin.X+half,pts[i].Y+origin.Y+half+(int)(9*scene.Scale));
-  scene.Set(pts,instant);
+  if(!Host.ClientToScreen(Host.list,ref origin)||shell.folder.GetSpacing(out spacing)<0)throw new NotSupportedException();
+  foreach(var s in surfaces)if((instant||s.Exposed)&&!Studio.Free(ThemeFor(s)))
+   s.Scene.Set(s.Plan.Icons(displays,icons,origin,spacing.X),instant);
  }
- enum AttachmentIssue { Explorer, Monitors, Resolution, Scaling, Icons }
  AttachmentIssue issue;
- // Bound the three native-resolution scene buffers to 32 MiB each.
- internal static bool FitsDisplay(Size size){
-  return size.Width>0&&size.Height>0&&size.Width<=3840&&size.Height<=2160;
- }
- void Start(){
+ internal static bool FitsDisplay(Size size){return DisplayPlan.FitsDisplay(size);}
+ void Start(bool manualActivation=false){
   try{
+   // Preflight the actual bounding rectangle (including gaps) before any
+   // wallpaper surfaces, Shell objects or hidden desktop children are made.
+   var actual=DisplayInfo.Capture();
+   if(!DisplayInfo.Same(displays,actual)){displays=actual;LoadRole();DropDemo();}
+   DisplayPlan[] plan;
+   issue=DisplayPlan.Create(displays,selected,out plan);
+   if(issue!=AttachmentIssue.None)throw new NotSupportedException();
+   desktop=DisplayPlan.Desktop(displays);
    issue=AttachmentIssue.Explorer;
-   var size=Screen.PrimaryScreen.Bounds.Size;
-   if(Screen.AllScreens.Length!=1){issue=AttachmentIssue.Monitors;throw new NotSupportedException();}
-   if(!FitsDisplay(size)){issue=AttachmentIssue.Resolution;throw new NotSupportedException();}
    Host.Find(true);
-   if(!Host.Valid())throw new NotSupportedException();
+   if(desktop!=SystemInformation.VirtualScreen||!Host.Valid(desktop))throw new NotSupportedException();
    if(!Host.IsWindowVisible(Host.list)){issue=AttachmentIssue.Icons;throw new NotSupportedException();}
-   float scale=Host.GetDpiForWindow(Host.list)/96f;
-   if(scale<1||scale>1.51){issue=AttachmentIssue.Scaling;throw new NotSupportedException();}
    shell=new Shell();DropDemo();
-   scene=new Scene(size,scale,chosen,radius);scene.Eco=low;
-   if(!Studio.Free(chosen))Read(true);else scene.Set(new List<Point>(),true);if(chosen==11)LoadGlass();scene.Tick(Cursor.Position,.04f);
-   layer=new Layer(Host.back,size);layer.Frame=scene.Frame;layer.Attach();
-   layer.Blit(new Rectangle(Point.Empty,size));
-   active=true;error=false;recover=false;attempt=0;check=scan=0;
+   PrepareSurfaces(plan);
+   if(NeedsIcons(false))Read(true);
+   var mouse=Cursor.Position;
+   foreach(var s in surfaces)s.Show(mouse,desktop);
+   active=true;error=false;recover=false;attempt=0;check=scan=draw=0;
+   if(manualActivation)usage.Activated();
    tray.Visible=true;Hide();Labels();SaveNow();
   }catch(Exception ex){
    System.Diagnostics.Debug.WriteLine(ex);
+   if(ex is OutOfMemoryException)issue=AttachmentIssue.Memory;
    End();error=true;Settings();
   }
  }
  void End(){
-  active=false;recover=false;paused=false;tray.Visible=false;
-  if(layer!=null){layer.Frame=null;layer.Dispose();layer=null;}
-  if(scene!=null){scene.Dispose();scene=null;}
+  active=false;visible=false;recover=false;paused=false;tray.Visible=false;
+  foreach(var surface in surfaces)surface.Dispose();
+  surfaces.Clear();
   if(shell!=null){shell.Dispose();shell=null;}
  }
  void Recover(){
   if(!active)return;
-  bool hold=paused;End();paused=hold;active=true;recover=true;retry=clock.ElapsedMilliseconds+1600;attempt++;tray.Visible=true;
+  bool hold=paused,showTray=tray.Visible;
+  End();paused=hold;active=true;recover=true;retry=clock.ElapsedMilliseconds+1600;attempt++;tray.Visible=showTray;
  }
- bool Exposed(){
-  if(!Host.IsWindowVisible(Host.list))return false;
-  Size z=scene.Frame.Size;
-  for(int i=0;i<5;i++)for(int j=0;j<4;j++)if(Host.WindowFromPoint(new Point(16+(z.Width-32)*i/4,16+(z.Height-96)*j/3))==Host.list)return true;
+ static bool Exposed(Rectangle z){
+  for(int i=0;i<5;i++)for(int j=0;j<4;j++)
+   if(Host.WindowFromPoint(new Point(z.Left+16+(z.Width-32)*i/4,z.Top+16+(z.Height-96)*j/3))==Host.list)return true;
   return false;
+ }
+ bool CheckViews(){
+  if(desktop!=SystemInformation.VirtualScreen||!Host.Valid(desktop))return false;
+  visible=false;
+  foreach(var s in surfaces){
+   var w=s.Window;
+   if(w==null||w.IsDisposed||!w.IsHandleCreated||Host.GetParent(w.Handle)!=Host.back)return false;
+   bool show=false;
+   if(Host.IsWindowVisible(Host.list)){
+    if(s.Plan.Role!=DisplayRole.Span)show=Exposed(s.Plan.Area);
+    else foreach(var device in displays)if(Exposed(device.Bounds)){show=true;break;}
+   }
+   if(!s.Exposed&&show)scan=0;
+   s.Exposed=show;visible|=show;
+  }
+  return true;
  }
  void Tick(){
   long now=clock.ElapsedMilliseconds;
   if(saveAt>0&&now>=saveAt)SaveNow();
   if(now>=powerCheck){CheckPower();powerCheck=now+2000;}
   if(locked||sleep){timer.Interval=500;return;}
+  SampleResources(now);
+  ProbeDisplays(now);
   if(recover){
-   if(layer!=null){Recover();return;}
+   if(surfaces.Count!=0){Recover();return;}
    if(now>=retry){
     if(Host.Find(false)!=H.Zero||Host.list!=H.Zero)Start();
     else if(++attempt>12){End();error=true;Settings();}else retry=now+1000;
@@ -201,13 +243,16 @@ sealed partial class Lagoon:Form {
    return;
   }
   if(active&&now>=check){
-   if(layer.IsDisposed||!layer.IsHandleCreated||!Host.Valid()||Host.GetParent(layer.Handle)!=Host.back){Recover();return;}
-   visible=Exposed();check=now+(visible?110:380);
+   if(!CheckViews()){Recover();return;}
+   check=now+(visible?110:380);
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
   Point mouse=Cursor.Position;
   if(paused||saver){timer.Interval=300;return;}
+  if(active&&visible&&usage.Enabled&&now>=usageAfter){usageAfter=now+60000;ReportUsage();}
+  if(previousPointer!=mouse){previousPointer=mouse;lastMotion=now;}
   int limit=low?50:34;
+  if(!Visible&&now-lastMotion>5000)limit=low?90:66;
   if(Visible&&WindowState!=FormWindowState.Minimized&&demo!=null){
    Point p=art.PointToClient(mouse);
    if(!art.ClientRectangle.Contains(p))p=new Point(U(312),U(171));
@@ -216,18 +261,23 @@ sealed partial class Lagoon:Form {
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
-  if(!Studio.Free(chosen)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
-  scene.Eco=low;
+  if(NeedsIcons(true)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
   if(now+2<draw)return;
-  var area=scene.Tick(mouse,dt);draw=now+limit;
-  if(!area.IsEmpty){
-   layer.Blit(area);
-   if(scene.SurfChanged&&area.Size!=scene.Frame.Size)layer.BlitShore(scene.ShoreBoxes);
-  }
+  draw=now+limit;
+  foreach(var s in surfaces)s.Draw(mouse,dt,low);
  }
  void Quit(){done=true;Close();}
  protected override void OnFormClosing(FormClosingEventArgs e){
   if(!done&&active&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();DropDemo();return;}
-  if(saveAt>0)SaveNow();timer.Stop();SystemEvents.SessionSwitch-=Session;SystemEvents.DisplaySettingsChanged-=Display;SystemEvents.PowerModeChanged-=PowerChange;End();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();catalog.Dispose();base.OnFormClosing(e);
+  if(saveAt>0)SaveNow();
+  timer.Stop();base.OnFormClosing(e);
+ }
+ protected override void Dispose(bool disposing){
+  if(disposing&&!IsDisposed){
+   SystemEvents.SessionSwitch-=Session;SystemEvents.DisplaySettingsChanged-=Display;SystemEvents.PowerModeChanged-=PowerChange;
+   if(usage!=null)usage.Dispose();
+   End();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
+  }
+  base.Dispose(disposing);
  }
 }

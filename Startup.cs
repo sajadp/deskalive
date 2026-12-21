@@ -75,11 +75,12 @@ sealed partial class Lagoon {
  long saveAt;
  Preferences State(){
   return new Preferences{Theme=chosen,Radius=(int)radius,Gap=gap.Value,Blur=blur.Value,Tint=tint.Value,
-   Bend=bend.Value,Curve=curve.Value,Photo=photo,Persian=fa,Manual=manual,Eco=low,Wallpaper=active&&!error};
+   Bend=bend.Value,Curve=curve.Value,Photo=photo,Persian=fa,Manual=manual,Eco=low,Wallpaper=active};
  }
- void InitLogin(bool argument){
+ void InitLogin(bool argument,string sandbox){
   try{
-   startup=Startup.Current();login=startup!=null&&startup.Enabled();
+   startup=sandbox==null?Startup.Current():new Startup(Application.ExecutablePath,sandbox,sandbox);
+   login=startup!=null&&startup.Enabled();
    if(!login)return;
    var p=startup.Read();if(p==null)return;
    chosen=p.Theme;current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);
@@ -99,7 +100,7 @@ sealed partial class Lagoon {
  void LoginText(){
   autostart.Text=login?T("روشن","On"):T("خاموش","Off");
   autostart.Selected=login;autostart.Invalidate();
-  startupText.Text=saveError?T("خطا در ذخیرهٔ تنظیمات","Settings unavailable"):T("اجرا با ورود به ویندوز","Launch at sign-in");
+  startupText.Text=saveError||profileError?T("خطا در ذخیرهٔ تنظیمات","Settings unavailable"):T("اجرا با ورود به ویندوز","Launch at sign-in");
  }
  void ToggleLogin(){
   if(!login){

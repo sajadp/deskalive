@@ -5,7 +5,9 @@ using System.Drawing.Imaging;
 
 sealed class Garden:IDisposable {
  readonly Bitmap[] flowers=new Bitmap[Count];
- readonly Bitmap[] sparks=new Bitmap[14];
+ const int Levels=10,Swarm=18;
+ readonly Bitmap[] sparks=new Bitmap[3*Levels];
+ readonly PointF[] velocity=new PointF[Swarm],trail=new PointF[Swarm];
  public void Dispose(){
   for(int i=0;i<Count;i++)if(flowers[i]!=null){flowers[i].Dispose();flowers[i]=null;}
   for(int j=0;j<sparks.Length;j++)if(sparks[j]!=null){sparks[j].Dispose();sparks[j]=null;}
@@ -13,12 +15,24 @@ sealed class Garden:IDisposable {
  void Cache(float sx,float sy){
   if(sparks[0]!=null)return;
   for(int i=0;i<sparks.Length;i++){
-   float z=(.43f+i*.043f)*sy;
-   Bitmap spark=sparks[i]=new Bitmap((int)Math.Ceiling(z*50), (int)Math.Ceiling(z*50),PixelFormat.Format32bppPArgb);
+   int hue=i/Levels;
+   float brightness=(i%Levels)/9f;
+   float z=(.31f+.69f*brightness)*Math.Min(sx,sy);
+   int color=hue==0?0xffaf34:hue==1?0x87ffcc:0xff916f;
+   int side=2*(int)Math.Ceiling(z*31);
+   Bitmap spark=sparks[i]=new Bitmap(side,side,PixelFormat.Format32bppPArgb);
    using(var g=Graphics.FromImage(spark)){
-   g.ScaleTransform(z,z);
-   g.SmoothingMode=SmoothingMode.AntiAlias;Light(g,25,25,24,0xffbd3c,152);
-   Light(g,25,25,9,0xffff65,230);Disc(g,25,25,2.4f,0xffffda,253);
+    g.TranslateTransform(side/2,side/2);g.ScaleTransform(z,z);
+    g.SmoothingMode=SmoothingMode.AntiAlias;
+    Light(g,0,0,30,color,(int)(32+brightness*57));
+    Light(g,0,0,15,color,(int)(55+brightness*121));
+    Light(g,0,0,7,hue==1?0xbaffec:0xffdf62,(int)(118+brightness*130));
+    Disc(g,0,0,2.25f,0xffffde,(int)(82+brightness*173));
+    if(brightness>.76f){
+     using(var b=new SolidBrush(C(0xffffeb,143))){
+      g.FillEllipse(b,-.55f,-7,1.1f,14);g.FillEllipse(b,-5,-.55f,10,1.1f);
+     }
+    }
    }
   }
   for(int i=0;i<Count;i++){
@@ -31,8 +45,9 @@ sealed class Garden:IDisposable {
  }
  const int Count=13;
  readonly float[] bend=new float[Count],open=new float[Count];
- readonly PointF[] fireflies=new PointF[13];
+ readonly PointF[] fireflies=new PointF[Swarm];
  Point last;
+ int activeLights;
  float still,time,elapsed;
  Rectangle previous;
  public int Bloom{get;private set;}
@@ -64,6 +79,14 @@ sealed class Garden:IDisposable {
     g.FillRectangle(b,-1,-1,962,542);
    }
    Light(g,682,127,290,0x7d90fe,105);
+   Light(g,273,213,218,0x8256d4,93);
+   Light(g,365,286,148,0xff9284,86);
+   var haze=new Random(524);
+   for(int i=0;i<420;i++){
+    float x=haze.Next(10,948),y=(float)(215-.255*x+26*Math.Sin(x*.008)+haze.Next(-58,59));
+    if(i<58)Light(g,x,y,haze.Next(24,68),0x92b9ff,12);
+    else Disc(g,x,y,.57f,0xdbeaff,haze.Next(28,114));
+   }
    for(int i=0;i<345;i++){
     int x=rng.Next(960),y=rng.Next(287);float r=(float)Math.Pow(rng.NextDouble(),4)*1.25f+.45f;
     Disc(g,x,y,r,0xfef1e3,rng.Next(72,235));if(r>1.55)Light(g,x,y,r*6,0xffe6c6,100);
@@ -95,9 +118,10 @@ sealed class Garden:IDisposable {
     int x=rng.Next(960),height=rng.Next(25,172);
     Blade(g,x,554,rng.Next(-65,67),-height,rng.Next(2,12),0x07142a,i<238?0x215663:0x102e45);
    }
-   for(int i=0;i<145;i++){
+   for(int i=0;i<85;i++){
     int x=rng.Next(960),y=rng.Next(285,540),r=rng.Next(1,4);
-    Light(g,x,y,r*6,0x6ffada,rng.Next(25,118));Disc(g,x,y,r*.54f,0x93f5cb,rng.Next(65,200));
+    int hue=i%3==0?0x8bfac9:0xffcb61;
+    Light(g,x,y,r*5,hue,rng.Next(23,105));Disc(g,x,y,r*.48f,hue,rng.Next(52,181));
    }
   }
  }
@@ -109,18 +133,53 @@ sealed class Garden:IDisposable {
    Blade(g,x+sway*(1-a),y+(550-y)*a,side*(36+j*7),-36-j*5,12+j*2,0x0d404b,0x4ab4a1);
   }
   var st=g.Save();g.TranslateTransform(tx,y);g.RotateTransform(sway*.65f+i*16);
-  float size=(i%2==1?.86f:1)*(.73f+.85f*bloom);
-  g.ScaleTransform(size,size);
-  Light(g,0,0,52,pink,100+(int)(bloom*105));
-  for(int j=0;j<7;j++){
-   g.RotateTransform(360/7f);
-   float h=14+bloom*9;
-   using(var path=new GraphicsPath()){
-    path.AddBezier(0,0,-12,-h*.48f,-8,-h,0,-h);path.AddBezier(0,-h,8,-h,12,-h*.48f,0,0);
-    using(var b=new LinearGradientBrush(new PointF(0,0),new PointF(0,-h),C(pink,218),C(0xfff5e6)))g.FillPath(b,path);
+  g.ScaleTransform((i%2==1?.86f:1)*(.87f+.49f*bloom),.87f+.49f*bloom);
+  Light(g,0,0,48,pink,101+(int)(bloom*95));
+  int petals=5+i%3;float h=19+6*bloom;
+  for(int layer=0;layer<2;layer++){
+   if(layer==1){g.RotateTransform(180f/petals);g.ScaleTransform(.74f,.74f);}
+   for(int j=0;j<petals;j++){
+    g.RotateTransform(360f/petals);
+    using(var path=new GraphicsPath()){
+     float w=(float)(8.9+1.55*Math.Sin(i+j*3.1)+bloom);
+     path.AddBezier(0,0,-w,-h*.35f,-w*1.14f,-h*.99f,-1,-h);
+     path.AddBezier(-1,-h,w*.98f,-h*1.13f,w,-h*.44f,0,0);
+     using(var b=new LinearGradientBrush(new PointF(0,1),new PointF(0,-h-2),Color.Black,Color.White)){
+      b.InterpolationColors=new ColorBlend{Colors=new[]{C(0xff9d65,224),C(pink,225),C(0xfff7f5,252)},Positions=new[]{0f,.52f,1f}};
+      g.FillPath(b,path);
+     }
+     using(var line=new Pen(C(0xfffbec,118),.7f)){
+      g.DrawBezier(line,0,-3,-1,-7,-3,-h*.76f,0,-h*.9f);g.DrawPath(line,path);
+     }
+    }
    }
   }
-  Disc(g,0,0,5.6f,0xffaf54,255);Disc(g,-.7f,-1,4,0xfff2a0,255);g.Restore(st);
+  Disc(g,0,0,7,0xf58a47,255);
+  for(int j=0;j<10;j++){g.RotateTransform(36);Disc(g,0,-6,1.3f,0xffed87,255);}
+  Light(g,0,0,17,0xffcb43,238);Disc(g,-.7f,-1,4,0xfff9c2,255);g.Restore(st);
+ }
+ // Independent spring pursuit. Keep the steps short even in Eco.
+ void Fly(int i,float px,float py,float dt,bool reset){
+  double phase=2.39996*i,t=time*(.67+.082*(i%7));
+  double arc=phase+t+.63*Math.Sin(1.7*t+phase);
+  float r=(Bloom<0?27:18)+(i%6)*9;
+  float x=px+(float)(r*Math.Cos(arc)+11*Math.Sin(phase+2.6*t));
+  float y=py+(float)(r*.7*Math.Sin(arc*1.28)+13*Math.Cos(phase+t*2.9));
+  var p=fireflies[i];var v=velocity[i];
+  if(reset){p=new PointF(x,y);v=PointF.Empty;trail[i]=p;}
+  var tail=trail[i];float lag=1-(float)Math.Exp(-dt*11);
+  tail.X+=(p.X-tail.X)*lag;tail.Y+=(p.Y-tail.Y)*lag;trail[i]=tail;
+  float stiffness=8+i%6*1.45f;
+  int steps=(int)Math.Ceiling(dt*60);float step=dt/Math.Max(1,steps);
+  for(int k=0;k<steps;k++){
+   v.X+=(stiffness*(x-p.X)-1.75f*v.X)*stiffness*step;
+   v.Y+=(stiffness*(y-p.Y)-1.75f*v.Y)*stiffness*step;
+   p.X+=v.X*step;p.Y+=v.Y*step;
+  }
+  fireflies[i]=p;velocity[i]=v;
+ }
+ static unsafe void Glow(Bitmap tile,BitmapData dest,Rectangle dirty,float sx,float sy,PointF p){
+  Stamp(tile,dest,(int)(p.X*sx)-tile.Width/2-dirty.X,(int)(p.Y*sy)-tile.Height/2-dirty.Y,0,0);
  }
  // Shift individual rows around the root of each stem. Alpha is already
  // premultiplied. Only touch pixels in the invalidated rectangle.
@@ -160,6 +219,7 @@ sealed class Garden:IDisposable {
   }
   Bloom=still>.48f?near:-1;
   int n=eco?9:fireflies.Length;
+  bool restart=force||n>activeLights;activeLights=n;
   Rectangle screen=new Rectangle(Point.Empty,frame.Size);
   for(int i=0;i<Count;i++){
    open[i]+=((Bloom==i?1:0)-open[i])*(1-(float)Math.Exp(-dt*4));
@@ -168,12 +228,15 @@ sealed class Garden:IDisposable {
    here=here.IsEmpty?r:Rectangle.Union(here,r);
   }
   for(int i=0;i<n;i++){
-   double a=i*2.4+time*(.9+i*.075),r=21+i*2.85;
-   float x=(Bloom>=0?X(near):px)+(float)(r*Math.Cos(a)),y=(Bloom>=0?Y(near)-19:py)+(float)(r*Math.Sin(a)*.74+8*Math.Cos(i+time*3));
-   float k=1-(float)Math.Exp(-dt*(11-i*.46));
-   var p=force?new PointF(480,339):fireflies[i];p.X+=(x-p.X)*k;p.Y+=(y-p.Y)*k;fireflies[i]=p;
-   var fire=new Rectangle((int)((p.X-31)*sx),(int)((p.Y-31)*sy),(int)(64*sx),(int)(64*sy));here=here.IsEmpty?fire:Rectangle.Union(here,fire);
+   Fly(i,Bloom>=0?X(near):px,Bloom>=0?Y(near)-19:py,dt,restart);
+   var p=fireflies[i];var q=trail[i];
+   var fire=Rectangle.FromLTRB((int)((Math.Min(p.X,q.X)-33)*sx),(int)((Math.Min(p.Y,q.Y)-33)*sy),
+    (int)((Math.Max(p.X,q.X)+34)*sx),(int)((Math.Max(p.Y,q.Y)+34)*sy));
+   here=here.IsEmpty?fire:Rectangle.Union(here,fire);
   }
+  float burst=(still-.54f)/1.35f;
+  bool pollen=!eco&&burst>0&&burst<1;
+  if(pollen)here=Rectangle.Union(here,new Rectangle((int)((X(near)-96)*sx),(int)((Y(near)-143)*sy),(int)(192*sx),(int)(169*sy)));
   var dirty=force?screen:Rectangle.Intersect(screen,Rectangle.Union(here,previous));previous=here;
   using(var g=Graphics.FromImage(frame))g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);
   var dest=frame.LockBits(dirty,ImageLockMode.ReadWrite,frame.PixelFormat);
@@ -193,8 +256,20 @@ sealed class Garden:IDisposable {
   dest=frame.LockBits(dirty,ImageLockMode.ReadWrite,frame.PixelFormat);
   try{
    for(int i=0;i<n;i++){
-    var p=fireflies[i];var tile=sparks[(int)(6.5+6.49*Math.Sin(i*1.71+time*4))];
-    Stamp(tile,dest,(int)(p.X*sx)-tile.Width/2-dirty.X,(int)(p.Y*sy)-tile.Height/2-dirty.Y,0,0);
+    var p=fireflies[i];var q=trail[i];
+    int hue=i%5==1?1:i%4==3?2:0;
+    int level=(int)(5.8+3.99*Math.Sin(i*1.71+time*(2.25+i%5*.42)));
+    if(!eco&&Math.Abs(q.X-p.X)+Math.Abs(q.Y-p.Y)>4){
+     Glow(sparks[hue*Levels],dest,dirty,sx,sy,q);
+     Glow(sparks[hue*Levels+2],dest,dirty,sx,sy,new PointF(.55f*p.X+.45f*q.X,.55f*p.Y+.45f*q.Y));
+    }
+    Glow(sparks[hue*Levels+level],dest,dirty,sx,sy,p);
+   }
+   if(pollen)for(int j=0;j<12;j++){
+    double phase=j*2.4;
+    PointF p=new PointF(X(near)+(float)(Math.Sin(phase+burst)*burst*55),
+     Y(near)-12-(float)(burst*(55+35*Math.Cos(phase))));
+    Glow(sparks[(j%3)*Levels+(int)(4*(1-burst))],dest,dirty,sx,sy,p);
    }
   }finally{frame.UnlockBits(dest);}
   return dirty;

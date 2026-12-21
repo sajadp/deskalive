@@ -1,10 +1,12 @@
-﻿# Building DeskAlive 0.3.1
+﻿# Building DeskAlive 0.4.0
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
     .\build.ps1 -Test
 
-This compiles the gallery renderer, generates the thumbnail catalog, runs the lagoon and scene regression tests, regenerates the icon and builds DeskAlive.exe. For the standard offline build, run .\build.ps1 using the included icon. The local C# compiler uses /unsafe for bounded bitmap reads, compositing and scaling. The offline build needs no npm install.
+This compiles the gallery renderer, generates the thumbnail catalog, runs the lagoon, scene, startup and display regression tests, regenerates the icon and builds DeskAlive.exe. For the standard offline build, run .\build.ps1 using the included icon. The local C# compiler uses /unsafe for bounded bitmap reads, compositing and scaling. The offline build needs no npm install.
+
+DisplaysTest.cs uses a temporary profile and synthetic display snapshots. It also probes the attached screens with invisible windows in the PerMonitorV2 process. No layer attaches to Explorer in these checks. The test entry point is DisplayTest. The normal build skips all tests.
 
 ## Optional developer checks
 
@@ -14,12 +16,11 @@ Use a test account. Build the application first. Compile Acceptance.cs as a sepa
     & $c /nologo /target:exe /platform:x64 /win32manifest:app.manifest Acceptance.cs
     .\Acceptance.exe
 
-The default test saves local screenshots of the app using synthetic imagery. Passing --live explicitly activates a temporary desktop layer, switches themes and removes the layer. Do this only on a test desktop with other copies closed and sign-in disabled.
+The default test uses a temporary profile, creates synthetic imagery and removes its temporary files on exit. Passing --live explicitly activates a temporary desktop layer, switches themes and removes the layer. Do this only on a test desktop with other copies closed and sign-in disabled.
 
 The startup and version parsing test uses its own temporary directory. Add the argument web only for a public request to the release endpoint.
 
-    . .\build.ps1
-    & $compiler /nologo /unsafe /platform:x64 /main:OptionsTest /r:System.Net.Http.dll /r:System.Web.Extensions.dll OptionsTest.cs @scene Shell.cs GlowLagoon.cs Ui.cs Startup.cs Updates.cs
+    . .\build.ps1 -Test
     .\OptionsTest.exe
 
 Dot-sourcing the script exposes the same compiler, sources and resources for developer binaries.
@@ -30,6 +31,8 @@ Dot-sourcing the script exposes the same compiler, sources and resources for dev
     .\Preview.exe
 
 The benchmark uses a scripted pointer. Preview needs FFmpeg with libx264 on PATH, writes a silent local MP4, and generates PNGs. Both operate offscreen.
+
+For dual-display comparisons see [the measurements and reproduction steps](PERFORMANCE.md). The older BenchFinal harness above uses different workloads. Displays.cs contains the physical coordinate mapping and allocation guard. DisplaySettings.cs contains the local display profiles and role selection.
 
 ## Regenerating the poses
 

@@ -23,11 +23,38 @@ class OptionsTest {
    try{other.Disable();throw new Exception("foreign shortcut deleted");}catch(IOException){}
    store.Disable();
    Check(!store.Enabled()&&Directory.GetFiles(scratch).Length==0,"remove own shortcut");
+   int reports=0;
+   string sent=null;
+   Func<string,System.Threading.CancellationToken,System.Threading.Tasks.Task<bool>> mock=delegate(string json,System.Threading.CancellationToken token){
+    sent=json;reports++;return System.Threading.Tasks.Task.FromResult(reports!=1);
+   };
+   var utc=new DateTime(2026,12,20,20,0,0,DateTimeKind.Utc);
+   using(var u=new Usage(scratch,mock)){
+    u.Report(utc,true).Wait();
+    Check(reports==0&&!u.Enabled&&Directory.GetFiles(scratch).Length==0,"no report on unattended upgrade");
+    u.Activated();Check(u.Enabled,"automatic on activation");
+    u.Report(utc,false).Wait();Check(reports==0,"no report from preview");
+    u.Report(utc,true).Wait();u.Report(utc.AddMinutes(25),true).Wait();
+    Check(reports==1&&sent.EndsWith("\"first\":true}"),"failed delivery cooldown");
+   }
+   using(var u=new Usage(scratch,mock)){
+    string first=sent;u.Report(utc.AddHours(1),true).Wait();
+    Check(reports==2&&sent==first,"same receipt on retry after restart");
+    u.Report(utc.AddHours(2),true).Wait();Check(reports==2,"no duplicate");
+    u.Report(utc.AddHours(4),true).Wait();
+    Check(reports==3&&sent.Substring(0,44)!=first.Substring(0,44)&&sent.EndsWith("\"first\":false}"),"new receipt Monday UTC");
+    u.Report(utc.AddDays(10),false).Wait();Check(reports==3,"no report when inactive");
+   }
+   File.Delete(Path.Combine(scratch,"usage-v1.txt"));
    Directory.Delete(scratch);
    var current=new Version(Releases.VersionText);
    Check(Releases.Parse("{\"tag_name\":\"v0.3.0\"}")<current,"previous release");
-   Check(Releases.Parse("{\"tag_name\":\"v0.4.0\"}")>current,"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.3.1\"}")==current,"same release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.5.0\"}")>current,"new release");
+   Check(Releases.Parse("{\"tag_name\":\"0.4.0\"}")==current,"same release");
+   string asset="DeskAlive-0.5.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.5.0/"+asset;
+   string jsonAsset="{\"tag_name\":\"v0.5.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
+   Check(Releases.Read(jsonAsset).Download==url&&Releases.Read(jsonAsset.Replace("github.com","example.org")).Download==null,"exact ZIP or release fallback");
+   try{Releases.Read("{\"tag_name\":\"v0.5.0\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
    Check(Lagoon.FitsDisplay(new System.Drawing.Size(1920,1080))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3440,1440))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3840,2160)),"display sizes");
@@ -36,7 +63,7 @@ class OptionsTest {
    try{Releases.Parse("{\"tag_name\":\"preview\"}");throw new Exception();}catch(FormatException){}
    if(args.Length>0){
     var v=Releases.Latest().GetAwaiter().GetResult();
-    Console.WriteLine("GitHub response "+(v==null?"no public repo/release":v.ToString()));
+    Console.WriteLine("GitHub response "+(v==null?"no public repo/release":v.Version+" "+v.Download));
    }
    return 0;
   }catch(Exception e){Console.WriteLine(e);return 1;}

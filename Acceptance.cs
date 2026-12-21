@@ -6,7 +6,14 @@ using System.Reflection;
 using System.Diagnostics;
 class Acceptance {
  static Form app;
- static object Get(string name){return app.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(app);}
+ static object Get(string name){
+  if(name=="scene"||name=="layer"){
+   var items=(System.Collections.IList)Get("surfaces");
+   if(items.Count==0)return null;
+   return items[0].GetType().GetField(name=="scene"?"Scene":"Window").GetValue(items[0]);
+  }
+  return app.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(app);
+ }
  static void Wait(int ms){var watch=Stopwatch.StartNew();while(watch.ElapsedMilliseconds<ms){Application.DoEvents();System.Threading.Thread.Sleep(10);}}
  static void Check(bool success,string label){Console.WriteLine(label+" "+success);if(!success)throw new Exception(label);}
  static void Snap(string file){
@@ -16,9 +23,13 @@ class Acceptance {
  static long Count(){var s=Get("scene");return (long)s.GetType().GetField("Renders").GetValue(s);}
  [STAThread]static int Main(string[] args){
   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+  var original=Environment.CurrentDirectory;
+  var temp=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"DeskAlive-UI-"+Guid.NewGuid().ToString("N"))).FullName;
   try{
    var product=Assembly.LoadFrom(Path.GetFullPath("DeskAlive.exe"));
-   app=(Form)Activator.CreateInstance(product.GetType("Lagoon"));
+   Environment.CurrentDirectory=temp;
+   var screens=product.GetType("DisplayInfo").GetMethod("Capture").Invoke(null,null);
+   app=(Form)Activator.CreateInstance(product.GetType("Lagoon"),BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{false,temp,screens},null);
    app.Opacity=0;app.Show();Wait(300);
    Check(!(bool)Get("active")&&Get("scene")==null,"preview");
    using(var snap=new Bitmap(app.Width,app.Height)){app.DrawToBitmap(snap,new Rectangle(Point.Empty,app.Size));snap.Save("settings.png");}
@@ -71,6 +82,10 @@ class Acceptance {
    }
    ((Button)Get("exit")).PerformClick();return 0;
   }catch(Exception e){Console.WriteLine(e);return 1;}
-  finally{if(app!=null&&!app.IsDisposed)((Button)Get("exit")).PerformClick();}
+  finally{
+   if(app!=null&&!app.IsDisposed)((Button)Get("exit")).PerformClick();
+   Environment.CurrentDirectory=original;
+   Directory.Delete(temp,true);
+  }
  }
 }

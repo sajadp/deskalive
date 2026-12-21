@@ -96,7 +96,9 @@ sealed partial class Lagoon{
   Place(close,20,15,34,32);close.Text="×";close.Font=Face(21);close.Click+=delegate{Close();};
   Place(min,61,15,34,32);min.Text="−";min.Font=Face(19);min.Click+=delegate{WindowState=FormWindowState.Minimized;};
   Place(language,112,15,87,32);language.Font=Face(13,true);
-  Place(subtitle,418,14,395,35);subtitle.Font=Face(14);subtitle.ForeColor=Muted;
+  Place(privacy,209,15,164,32);privacy.Font=Face(12,true);privacy.Click+=delegate{UsageInfo();};
+  Place(resources,383,14,193,35);resources.Font=Face(12);resources.ForeColor=Muted;
+  Place(subtitle,586,14,231,35);subtitle.Font=Face(13);subtitle.ForeColor=Muted;
   Place(autostart,709,456,92,34);Place(startupText,804,455,214,36);
   autostart.Click+=delegate{ToggleLogin();};
   Place(checkBtn,709,509,144,36);Place(version,856,509,162,36);
@@ -113,6 +115,7 @@ sealed partial class Lagoon{
   }
   Place(title,208,74,448,33);title.Font=Face(21,true);
   Place(tag,29,75,160,29);tag.ForeColor=Chip.Purple;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
+  DisplayControls();
   Place(art,29,115,627,352);
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
   Place(tip,29,474,627,29);tip.ForeColor=Muted;tip.Font=Face(13);
@@ -127,7 +130,8 @@ sealed partial class Lagoon{
   Place(curve,455,540,115,27);Place(curveText,570,540,86,27);
   foreach(var control in new Control[]{choose,windows,blurText,tintText,bendText,curveText,glassGap})control.Font=Face(12);
   Place(modeTitle,390,575,266,27);modeTitle.ForeColor=Muted;modeTitle.Font=Face(13);
-  Place(eco,407,608,109,42);Place(balanced,522,608,134,42);
+  Place(autoPower,389,608,82,42);Place(eco,477,608,83,42);Place(balanced,566,608,90,42);
+  autoPower.Click+=delegate{manual=false;CheckPower();Labels();QueueSave();};
   Place(go,29,603,222,48);go.Primary=true;go.Font=Face(16,true);
   Place(exit,260,603,112,48);
   Place(status,29,567,359,29);status.ForeColor=Muted;status.Font=Face(12);
@@ -152,7 +156,7 @@ sealed partial class Lagoon{
   var old=photo;
   try{
    if(string.IsNullOrWhiteSpace(file))throw new System.IO.IOException();
-   photo=file;Glass(true);QueueSave();
+   photo=file;Glass(true);SaveRole();QueueSave();
   }catch{photo=old;MessageBox.Show(T("عکس باز نشد. یک فایل محلی JPG یا PNG انتخاب کن.","Choose a readable local JPG or PNG."));}
  }
  void Glass(bool reload){
@@ -162,17 +166,20 @@ sealed partial class Lagoon{
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;
   tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   if(demo!=null){demo.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);demo.Tick(art.PointToClient(Cursor.Position),.04f);art.Invalidate();}
-  if(scene!=null)scene.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
+  foreach(var s in surfaces)if(ThemeFor(s)==11&&(!reload||s.Plan.Role==selected))
+   s.Scene.Glass(reload?photo:profiles.Photos[(int)s.Plan.Role],blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
  void Pick(int index,int id){
   current=index;chosen=id;drag=-1;
   if(chosen==11&&photo==null)photo=Backdrop.WindowsImage();
-  UpdateStyle(true);Labels();QueueSave();
+  SaveRole();UpdateStyle(true);Labels();QueueSave();
  }
  string AttachmentMessage(){
   switch(issue){
-   case AttachmentIssue.Monitors:return T("فقط یک نمایشگر باید فعال باشد.","Use one active display.");
-   case AttachmentIssue.Resolution:return T("حداکثر وضوح مجاز ۳۸۴۰ در ۲۱۶۰ است.","Maximum resolution is 3840 × 2160.");
+   case AttachmentIssue.Monitors:return T("یک یا دو نمایشگر در حالت گسترش لازم است.","Use one display or two in Extend mode.");
+   case AttachmentIssue.Resolution:return T("حداکثر وضوح هر نمایشگر ۳۸۴۰ در ۲۱۶۰ است.","Up to 3840 × 2160 per display.");
+   case AttachmentIssue.SpanBudget:return T("سرتاسری از سقف ۹۶ مگابایت گذشت. «اصلی» را بزن.","Span exceeds 96 MiB. Select Primary or Secondary.");
+   case AttachmentIssue.Memory:return T("حافظه کافی نیست. وضوح را کاهش بده.","Not enough memory. Reduce display resolution.");
    case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۱۵۰ درصد بگذار.","Set display scaling to 100–150%.");
    case AttachmentIssue.Icons:return T("نمایش آیکن‌های دسکتاپ را روشن کن.","Enable Show desktop icons.");
    default:return T("اتصال ممکن نیست. فقط پیش‌نمایش فعال است.","Attachment unavailable. Preview only.");
@@ -186,13 +193,14 @@ sealed partial class Lagoon{
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
   library.Text=T("مجموعهٔ والپیپرها","Wallpaper gallery");
   tag.Text=T("●   پیش‌نمایش زنده","●   Live preview");
+  DisplayLabels();
   tip.Text=faces?T("ماوس را روی تصویر حرکت بده تا شخصیت با نگاهش دنبالت کند.","Move across the preview to see the character follow your pointer."):
    glass?T("عکس خودت یا تصویر فعلی ویندوز را انتخاب کن. پوشه‌های نمونه را جابه‌جا کن.","Choose a photo or the Windows wallpaper. Drag the sample folders to regroup the glass."):
    T("پوشه‌های نمونه را روی تصویر بکش و رها کن.","Drag and release sample folders in the preview.");
   subtitle.Text=T("والپیپر تعاملی ویندوز","Interactive wallpapers for Windows");
-  LoginText();UpdateText();
+  LoginText();UpdateText();UsageLabels();
   credit.Text=T("ساختهٔ سجاد پروانه   ↗","Made by Sajad Parvaneh   ↗");
-  modeTitle.Text=T("حالت مصرف","Performance");
+  modeTitle.Text=manual?T("حالت مصرف","Performance"):low?T("خودکار · کم‌مصرف","Auto · Eco"):T("خودکار · متعادل","Auto · Balanced");
   foreach(var l in new[]{title,library,tip,status,option,modeTitle,paddingTitle,blurText,tintText,glassGap,bendText,curveText,releaseInfo,startupText}){l.RightToLeft=fa?RightToLeft.Yes:RightToLeft.No;l.TextAlign=ContentAlignment.MiddleLeft;}
   boy.Text=T("پسر","Boy");girl.Text=T("دختر","Girl");option.Text=T("انتخاب شخصیت","Character");
   boy.Visible=girl.Visible=option.Visible=cast;
@@ -212,8 +220,9 @@ sealed partial class Lagoon{
   glassGap.Text=T("فاصله  ","Gap  ")+gap.Value;
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   eco.Text=T("کم‌مصرف","Eco");balanced.Text=T("متعادل","Balanced");
-  eco.Selected=low;balanced.Selected=!low;eco.Invalidate();balanced.Invalidate();
-  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):"";
+  eco.Selected=manual&&low;balanced.Selected=manual&&!low;eco.Invalidate();balanced.Invalidate();
+  status.ForeColor=error?Color.FromArgb(161,47,37):Muted;
+  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("با فعال‌سازی، آمار هفتگی خودکار ارسال می‌شود.","Activation starts automatic weekly usage reports.");
   go.Text=active?T("بازگشت به دسکتاپ","Hide settings"):T("فعال‌کردن والپیپر","Activate wallpaper");
   Invalidate();
  }

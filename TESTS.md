@@ -1,4 +1,25 @@
-﻿# DeskAlive 0.3.1 • Local verification
+﻿# DeskAlive 0.4.0 • Windows x64
+
+The release build passed `build.ps1 -Test` and the preview-only Acceptance harness with temporary settings. Tests cover no reports from preview or unattended upgrades, automatic reporting after activation, offline retries across restarts, weekly rollover and the exact GitHub ZIP URL. The suite uses a fake transport. Two separate live diagnostic requests to the reserved all-zero receipt produced one excluded row and zero active reports. No real user's usage is included in this verification. The physical checks listed below remain open. The performance data was collected on the earlier dual-display candidate.
+
+## Two-display candidate • Local verification
+
+This branch is based on 825f733. The [comparison report](PERFORMANCE.md) and [raw results](measurements/dual-display.csv) cover one Windows 10 x64 test PC and simulated layouts. The Windows 11 results below apply only to the earlier v0.3.1 build.
+
+## Automated checks in this branch
+
+On Windows 10 x64 build 19045 with one 1920 × 1080 monitor, the display probe reported 96 DPI. Reference and candidate executables were built separately for AMD64. The original PR's DisplaysTest was also compiled separately. Reference preview tests used temporary test copies with redirected storage paths. The candidate injects temporary profile paths before form initialization. No live wallpaper, real login item or desktop icon was changed.
+
+The display suite checks negative X and Y origins, per-display DPI and icon offsets, seams and gaps, a spanning ice bridge, covered-screen suspension, independent pictures, startup compatibility, malformed JSON, the 96 MiB boundary, 4K preflight, disconnect during pause and a simulated change of primary. The renderer smoke suite includes 3840 × 1080, 1920 × 2160, 3440 × 1440 and 3840 × 2160.
+
+## Outstanding physical checks
+
+1. On a disposable desktop, attach two physical displays in Extend mode. Test Windows 10 and Windows 11 including the raised Progman path. Set A to 100% and B to 150%, then reverse. Move B to the left and above with offsets. Verify child bounds, pointer alignment and folder centers at the seam with temporary folders. Confirm independent photos, pause and resume.
+2. Change the primary with the gallery open and closed. Disconnect and reconnect, including while paused. Confirm no duplicate surfaces, stale photo or tray entries. Check the single-screen controls and role restoration. Restart Explorer, lock and resume, then test opt-in sign-in in a throwaway account.
+3. Try 2 × 1080p Span, then a 2 × 4K bounding box. Confirm the message, preview and return to independent mode. Observe peak use during theme changes and reconnects. Test partial cover, full cover, wake and sustained idle separately.
+4. Measure private bytes, working set, CPU, GPU, DWM and battery drain on physical hardware under repeatable workloads, including a wallpaper-off baseline. Keep brightness, refresh rates, power source, power settings and duration fixed.
+
+## Historical results for 0.3.1
 
 Windows 11 x64 build 28000.3782, one 3440 × 1440 display, 100% scaling. The executable is unsigned.
 
