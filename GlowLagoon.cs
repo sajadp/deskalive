@@ -8,6 +8,9 @@ using Microsoft.Win32;
 using H=System.IntPtr;
 [assembly:System.Reflection.AssemblyVersion("0.3.0.0")]
 [assembly:System.Reflection.AssemblyProduct("DeskAlive")]
+[assembly:System.Reflection.AssemblyTitle("DeskAlive")]
+[assembly:System.Reflection.AssemblyCompany("Sajad Parvaneh")]
+[assembly:System.Reflection.AssemblyCopyright("Copyright © 2026 Sajad Parvaneh. All rights reserved.")]
 sealed partial class Lagoon:Form {
  [STAThread] static void Main(string[] args){
   bool ok;

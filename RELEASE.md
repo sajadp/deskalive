@@ -20,4 +20,6 @@ Extract `DeskAlive-0.3.0-win-x64.zip` and open `DeskAlive.exe`. Choose **English
 
 **Windows ZIP · SHA-256**
 
-`31cc36a68214f3c1e5b41c0f3303bc4eadc7846e375217314822d6b0aba1ae0e`
+`606f5e4e5fdd6a33a3a3e73e0c8459535ef1c3844307849ae24723f04cd1ba62`
+
+[© 2026 Sajad Parvaneh · All rights reserved](https://github.com/sajadp/deskalive/blob/main/COPYRIGHT.md)

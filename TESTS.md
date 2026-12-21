@@ -2,6 +2,10 @@
 
 Unsigned Windows x64 preview. Tests ran on Windows 10 Pro build 19045 with six logical processors.
 
+## Build identification
+
+The EXE file properties list Sajad Parvaneh as author and include the copyright notice. This is descriptive metadata. There is no Authenticode signature on this preview. The release includes the SHA-256 checksum of the portable ZIP.
+
 ## Checked
 
 - An automated WinForms harness loaded the compiled assembly, selected all six cards, switched between single characters, tried both UI languages, Eco and Balanced, passed a local synthetic picture to the photo loader and exercised all five glass controls. Initial startup was off. No screenshot of a personal desktop was used.

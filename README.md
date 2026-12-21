@@ -89,3 +89,5 @@ If DeskAlive earned a spot on your desktop, a star helps others find it.
 </div>
 
 Made by [Sajad Parvaneh](https://sajadparvaneh.ir/) · ساختهٔ [سجاد پروانه](https://sajadparvaneh.ir/)
+
+[© 2026 Sajad Parvaneh · All rights reserved · تمامی حقوق محفوظ است](COPYRIGHT.md)
