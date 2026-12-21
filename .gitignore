@@ -1,0 +1,12 @@
+﻿*.exe
+*.pdb
+*.mp4
+*.lnk
+node_modules/
+models/*.jpg
+/*.png
+/test-*/
+login.json
+*.tmp
+*.zip
+!media/DeskAlive-Share-720p.mp4

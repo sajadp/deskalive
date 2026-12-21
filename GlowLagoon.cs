@@ -1,0 +1,221 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using Microsoft.Win32;
+using H=System.IntPtr;
+[assembly:System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly:System.Reflection.AssemblyProduct("DeskAlive")]
+sealed partial class Lagoon:Form {
+ [STAThread] static void Main(string[] args){
+  bool ok;
+  using(var mutex=new System.Threading.Mutex(true,@"Local\GlowLagoon01",out ok)){
+   if(!ok){MessageBox.Show("DeskAlive is already running. Check the tray.\nبرنامه در کنار ساعت ویندوز فعال است.");return;}
+   Application.EnableVisualStyles();
+   Application.SetCompatibleTextRenderingDefault(false);
+   Application.Run(new Lagoon(args.Length==1&&args[0]=="--login"));
+  }
+ }
+ [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Power p);
+ [StructLayout(LayoutKind.Sequential)]struct Power{public byte ac,flags,percent,saver; public int time,full;}
+ [DllImport("user32.dll")] static extern uint RegisterWindowMessage(string message);
+ [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+ readonly uint taskbar=RegisterWindowMessage("TaskbarCreated");
+ NotifyIcon tray=new NotifyIcon();
+ ContextMenuStrip menu=new ContextMenuStrip();
+ ToolStripMenuItem mode=new ToolStripMenuItem(),pause=new ToolStripMenuItem(),stop=new ToolStripMenuItem(),open=new ToolStripMenuItem(),quit=new ToolStripMenuItem();
+ Timer timer=new Timer();
+ Stopwatch clock=Stopwatch.StartNew();
+ Label title=new Label(),tip=new Label(),status=new Label();
+ Chip language=new Chip(),eco=new Chip(),balanced=new Chip(),go=new Chip(),exit=new Chip();
+ readonly Label paddingTitle=new Label();
+ readonly Dial padding=new Dial{Minimum=54,Maximum=78,Value=64};
+ int chosen=13;
+ float radius=64;
+ PictureBox art=new PictureBox();
+ Scene demo,scene;
+ Shell shell;
+ Layer layer;
+ bool fa=true,paused,locked,sleep,saver,manual,low,active,visible,recover,done,error;
+ long check,scan,last,draw,powerCheck,retry;
+ int attempt,drag=-1;
+ float unit;
+ List<Point> samples=new List<Point>();
+ string T(string f,string e){return fa?f:e;}
+ int U(int n){return (int)Math.Round(n*unit);}
+ public Lagoon():this(false){}
+ public Lagoon(bool loginArg){
+  current=1;LayoutUi();InitLogin(loginArg);
+  language.Click+=delegate{fa=!fa;Labels();QueueSave();};
+  eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
+  go.Click+=delegate{if(active){Hide();DropDemo();}else Start();};
+  exit.Click+=delegate{Quit();};
+  art.MouseDown+=delegate(object o,MouseEventArgs e){if(Studio.Free(chosen))return;for(int i=0;i<samples.Count;i++)if(Math.Abs(samples[i].X-e.X)<U(35)&&Math.Abs(samples[i].Y-e.Y)<U(35))drag=i;};
+  art.MouseMove+=delegate(object o,MouseEventArgs e){if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
+  art.MouseUp+=delegate{drag=-1;if(demo!=null)demo.Set(samples,false);};
+  art.Paint+=delegate(object o,PaintEventArgs e){
+   if(Studio.Free(chosen))return;
+   foreach(Point p in samples){
+    DrawFolder(e.Graphics,p);
+   }
+  };
+  menu.Items.AddRange(new ToolStripItem[]{open,pause,mode,stop,new ToolStripSeparator(),quit});
+  open.Click+=delegate{Settings();};pause.Click+=delegate{paused=!paused;Labels();};
+  mode.Click+=delegate{Mode(!low);};stop.Click+=delegate{End();SaveNow();Settings();};quit.Click+=delegate{Quit();};
+  tray.Icon=Icon;tray.ContextMenuStrip=menu;tray.DoubleClick+=delegate{Settings();};
+  SystemEvents.SessionSwitch+=Session;SystemEvents.PowerModeChanged+=PowerChange;SystemEvents.DisplaySettingsChanged+=Display;
+  timer.Tick+=delegate{try{Tick();}catch{Recover();}};timer.Interval=40;
+  CheckPower();Labels();
+  Shown+=delegate{if(restore){restore=false;Start();}else Preview();timer.Start();
+  };
+ }
+ void LoadGlass(){
+  try{Glass(true);}catch{photo="";Glass(true);MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Showing built-in glass."));}
+ }
+ void UpdateStyle(bool style){
+  paddingTitle.Text=T("شعاع جزیره  ","Island radius  ")+radius+" px";
+  if(style&&demo!=null)Samples();
+  foreach(var item in new[]{demo,scene})if(item!=null){
+   if(style){item.Change(chosen);if(item==demo)item.Set(samples,true);}else item.ResizeShore(radius);
+  }
+  if(active&&scene!=null&&!Studio.Free(chosen)&&visible&&!paused&&!saver){
+   try{Read(true);}catch{Recover();}
+  }
+  if(chosen==11){LoadGlass();}
+  if(demo!=null){demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
+  if(scene!=null&&layer!=null&&!paused&&!saver&&visible){
+   layer.Blit(scene.Tick(Cursor.Position,.04f));
+  }
+ }
+ void Samples(){
+  samples.Clear();if(Studio.Free(chosen))return;samples.Add(new Point(U(132),U(121)));samples.Add(new Point(U(471),U(222)));
+  if(chosen==11||chosen==16){
+   samples.Add(new Point(U(208),U(121)));samples.Add(new Point(U(132),U(205)));samples.Add(new Point(U(208),U(205)));
+   if(chosen==16)samples[1]=new Point(U(515),U(220));
+  }
+ }
+ void Preview(){
+  if(demo!=null)return;
+  Samples();
+  demo=new Scene(art.Size,unit,chosen,radius);demo.Eco=low;demo.Set(samples,true);if(chosen==11)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;
+ }
+ void DropDemo(){art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
+ void Settings(){Preview();Show();WindowState=FormWindowState.Normal;Activate();Labels();}
+ void Labels(){
+  language.Text=fa?"English":"فارسی";
+  paddingTitle.Text=T("شعاع جزیره  ","Radius  ")+radius+" px";
+  Decorate();
+  exit.Text=quit.Text=T("خروج","Quit");open.Text=T("تنظیمات","Settings");stop.Text=T("غیرفعال‌کردن","Deactivate");
+  mode.Text=low?"Balanced  ·  30 fps":"Eco  ·  20 fps";
+  pause.Text=paused?T("ادامه","Resume"):T("توقف موقت","Pause");
+  tray.Text="DeskAlive • "+(paused||saver?"Paused":low?"Eco":"Balanced");
+ }
+ void Mode(bool value){manual=true;low=value;Labels();QueueSave();}
+ void CheckPower(){
+  Power p;if(!GetSystemPowerStatus(out p))return;
+  bool prev=low,old=saver;
+  if(!manual)low=p.ac==0;saver=p.saver==1;
+  if(prev!=low||old!=saver)Labels();
+ }
+ void Session(object o,SessionSwitchEventArgs e){
+  if(e.Reason==SessionSwitchReason.SessionLock||e.Reason==SessionSwitchReason.ConsoleDisconnect)locked=true;
+  if(e.Reason==SessionSwitchReason.SessionUnlock||e.Reason==SessionSwitchReason.ConsoleConnect)locked=false;
+ }
+ void PowerChange(object o,PowerModeChangedEventArgs e){
+  if(e.Mode==PowerModes.Suspend)sleep=true;
+  if(e.Mode==PowerModes.Resume){sleep=false;if(active)recover=true;}
+  powerCheck=0;
+ }
+ void Display(object o,EventArgs e){if(active)recover=true;}
+ protected override void WndProc(ref Message m){if(m.Msg==taskbar&&active)recover=true;base.WndProc(ref m);}
+ void Read(bool instant){
+  List<Point> pts=shell.Read();
+  Point origin=Point.Empty,spacing;
+  if(!Host.ClientToScreen(Host.list,ref origin))throw new Exception();
+  shell.folder.GetSpacing(out spacing);
+  int half=Math.Max(8,(int)Math.Round((spacing.X-44*scene.Scale)/2));
+  for(int i=0;i<pts.Count;i++)pts[i]=new Point(pts[i].X+origin.X+half,pts[i].Y+origin.Y+half+(int)(9*scene.Scale));
+  scene.Set(pts,instant);
+ }
+ void Start(){
+  try{
+   var size=Screen.PrimaryScreen.Bounds.Size;
+   if(Screen.AllScreens.Length!=1||size.Width>1920||size.Height>1080)throw new NotSupportedException();
+   Host.Find(true);
+   if(!Host.Valid()||!Host.IsWindowVisible(Host.list))throw new NotSupportedException();
+   float scale=Host.GetDpiForWindow(Host.list)/96f;
+   if(scale<1||scale>1.51)throw new NotSupportedException();
+   shell=new Shell();DropDemo();
+   scene=new Scene(size,scale,chosen,radius);scene.Eco=low;
+   if(!Studio.Free(chosen))Read(true);else scene.Set(new List<Point>(),true);if(chosen==11)LoadGlass();scene.Tick(Cursor.Position,.04f);
+   layer=new Layer(Host.back,size);layer.Frame=scene.Frame;layer.Attach();
+   layer.Blit(new Rectangle(Point.Empty,size));
+   active=true;error=false;recover=false;attempt=0;check=scan=0;
+   tray.Visible=true;Hide();Labels();SaveNow();
+  }catch(Exception ex){
+   System.Diagnostics.Debug.WriteLine(ex);
+   End();error=true;Settings();
+  }
+ }
+ void End(){
+  active=false;recover=false;paused=false;tray.Visible=false;
+  if(layer!=null){layer.Frame=null;layer.Dispose();layer=null;}
+  if(scene!=null){scene.Dispose();scene=null;}
+  if(shell!=null){shell.Dispose();shell=null;}
+ }
+ void Recover(){
+  if(!active)return;
+  bool hold=paused;End();paused=hold;active=true;recover=true;retry=clock.ElapsedMilliseconds+1600;attempt++;tray.Visible=true;
+ }
+ bool Exposed(){
+  if(!Host.IsWindowVisible(Host.list))return false;
+  Size z=scene.Frame.Size;
+  for(int i=0;i<5;i++)for(int j=0;j<4;j++)if(Host.WindowFromPoint(new Point(16+(z.Width-32)*i/4,16+(z.Height-96)*j/3))==Host.list)return true;
+  return false;
+ }
+ void Tick(){
+  long now=clock.ElapsedMilliseconds;
+  if(saveAt>0&&now>=saveAt)SaveNow();
+  if(now>=powerCheck){CheckPower();powerCheck=now+2000;}
+  if(locked||sleep){timer.Interval=500;return;}
+  if(recover){
+   if(layer!=null){Recover();return;}
+   if(now>=retry){
+    if(Host.Find(false)!=H.Zero||Host.list!=H.Zero)Start();
+    else if(++attempt>12){End();error=true;Settings();}else retry=now+1000;
+   }
+   return;
+  }
+  if(active&&now>=check){
+   if(layer.IsDisposed||!layer.IsHandleCreated||!Host.Valid()||Host.GetParent(layer.Handle)!=Host.back){Recover();return;}
+   visible=Exposed();check=now+(visible?110:380);
+  }
+  float dt=Math.Min(.09f,(now-last)/1000f);last=now;
+  Point mouse=Cursor.Position;
+  if(paused||saver){timer.Interval=300;return;}
+  int limit=low?50:34;
+  if(Visible&&WindowState!=FormWindowState.Minimized&&demo!=null){
+   Point p=art.PointToClient(mouse);
+   if(!art.ClientRectangle.Contains(p))p=new Point(U(312),U(171));
+   demo.Eco=low;
+   var r=demo.Tick(p,dt);if(!r.IsEmpty||drag>=0)art.Invalidate();
+  }
+  if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
+  timer.Interval=limit;
+  if(!Studio.Free(chosen)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
+  scene.Eco=low;
+  if(now+2<draw)return;
+  var area=scene.Tick(mouse,dt);draw=now+limit;
+  if(!area.IsEmpty){
+   layer.Blit(area);
+   if(scene.SurfChanged&&area.Size!=scene.Frame.Size)layer.BlitShore(scene.ShoreBoxes);
+  }
+ }
+ void Quit(){done=true;Close();}
+ protected override void OnFormClosing(FormClosingEventArgs e){
+  if(!done&&active&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();DropDemo();return;}
+  if(saveAt>0)SaveNow();timer.Stop();SystemEvents.SessionSwitch-=Session;SystemEvents.DisplaySettingsChanged-=Display;SystemEvents.PowerModeChanged-=PowerChange;End();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();catalog.Dispose();base.OnFormClosing(e);
+ }
+}

@@ -1,0 +1,77 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Collections.Generic;
+using System.Reflection;
+class Smoke {
+ static void Check(bool state,string text){if(!state)throw new Exception(text);Console.WriteLine(text+" OK");}
+ static Bitmap New(Size sz){return new Bitmap(sz.Width,sz.Height,PixelFormat.Format32bppPArgb);}
+ static void Crop(){
+  // Check 2x scaling against a 1:1 reference sampled with bilinear weights.
+  using(var a=New(new Size(960,540)))using(var b=New(new Size(1920,1080))){
+   int error=0;
+   foreach(int id in new[]{10,20})foreach(int pose in new[]{1,295,589}){
+    Gaze.Draw(a,id,pose,false);Gaze.Draw(b,id,pose,false);
+    for(int y=30;y<=409;y+=9)for(int x=315;x<645;x+=7){
+     Color sample=b.GetPixel(x*2+1,y*2+1);
+     int expected=(9*a.GetPixel(x,y).R+3*a.GetPixel(x+1,y).R+3*a.GetPixel(x,y+1).R+a.GetPixel(x+1,y+1).R)/16;
+     error=Math.Max(error,Math.Abs(sample.R-expected));
+    }
+   }
+   Check(error<=1,"Full HD pose / reference max channel delta "+error);
+  }
+ }
+ static void Main(){
+  Check(Worlds.Ids.Length==6&&new HashSet<int>(Worlds.Ids).Count==6,"six themes");
+  Crop();
+  var sz=new Size(960,540);var target=new Point(732,315);
+  var pts=new List<Point>{new Point(150,205),new Point(226,205),new Point(150,289),new Point(226,289),new Point(771,355)};
+  foreach(int id in new[]{10,13,20}){
+   var gaze=new Gaze();
+   using(var frame=New(sz))using(var land=New(sz)){
+    Gaze.Draw(land,id);
+    bool blink=false;
+    for(int i=0;i<80;i++){
+     gaze.Update(frame,land,id,target,.04f,i==0);
+     if(gaze.Lid>.95f)blink=true;
+    }
+    Check(blink&&gaze.Lid==0&&gaze.Grin>.96f,"blink and smile "+id);
+    for(int i=0;i<12;i++)gaze.Update(frame,land,id,new Point(260+i,110),.04f,false);
+    Check(gaze.Grin<.04f,"release "+id);
+   }
+  }
+  using(var scene=new Scene(sz,1,16)){
+   scene.Set(pts,true);
+   Check(scene.Links==4,"ice joined");
+   var coast=(Coast)typeof(Scene).GetField("coast",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(scene);
+   Check(coast.Dry(188,247),"solid ice grid");
+   var a=new Polar();var b=new Polar();a.Layout(coast,pts,1,sz);b.Layout(coast,pts,1,sz);
+   for(int i=0;i<42;i++){
+    a.Render(scene.Frame,scene.Land,coast,new Point(34,70),.05f,1,i==0,false);
+    b.Render(scene.Frame,scene.Land,coast,new Point(906,395),.05f,1,i==0,false);
+   }
+   Check(a.Penguins>0&&a.DolphinPosition==b.DolphinPosition&&Math.Abs(a.BeamAngle-b.BeamAngle)>1,"penguins and independent dolphin / beam");
+   foreach(int id in new[]{16,21,11}){
+    scene.Change(id);scene.Eco=true;
+    if(id==11){
+     Color before=scene.Land.GetPixel(112,201);
+     scene.Glass(null,28,133,14,false,85,40);
+     Check(scene.Land.GetPixel(112,201)!=before&&scene.Land.GetPixel(488,410)==scene.Water.GetPixel(488,410),"lens mask and tint");
+    }
+    for(int i=0;i<200;i++)scene.Tick(target,.04f);
+    var n=scene.Renders;
+    for(int i=0;i<100;i++)scene.Tick(target,.04f);
+    Check(n==scene.Renders,"Eco settles "+id);
+    for(int i=0;i<8;i++)scene.Tick(new Point(120,250),.05f);
+    Check(scene.Renders>n,"wakes "+id);
+   }
+  }
+  using(var g=new Garden())using(var f=New(sz))using(var bg=New(sz)){
+   Garden.Sky(bg);
+   for(int n=0;n<40;n++)g.Render(f,bg,new Point(120,350),.04f,n==0,false);
+   int left=g.Bloom;
+   for(int n=0;n<40;n++)g.Render(f,bg,new Point(850,400),.04f,false,false);
+   Check(left>=0&&g.Bloom>left,"nearest flower changes");
+  }
+ }
+}
