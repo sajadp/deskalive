@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using H=System.IntPtr;
-[assembly:System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion(Releases.VersionText+".0")]
 [assembly:System.Reflection.AssemblyProduct("DeskAlive")]
 [assembly:System.Reflection.AssemblyTitle("DeskAlive")]
 [assembly:System.Reflection.AssemblyCompany("Sajad Parvaneh")]
@@ -142,14 +142,23 @@ sealed partial class Lagoon:Form {
   for(int i=0;i<pts.Count;i++)pts[i]=new Point(pts[i].X+origin.X+half,pts[i].Y+origin.Y+half+(int)(9*scene.Scale));
   scene.Set(pts,instant);
  }
+ enum AttachmentIssue { Explorer, Monitors, Resolution, Scaling, Icons }
+ AttachmentIssue issue;
+ // Bound the three native-resolution scene buffers to 32 MiB each.
+ internal static bool FitsDisplay(Size size){
+  return size.Width>0&&size.Height>0&&size.Width<=3840&&size.Height<=2160;
+ }
  void Start(){
   try{
+   issue=AttachmentIssue.Explorer;
    var size=Screen.PrimaryScreen.Bounds.Size;
-   if(Screen.AllScreens.Length!=1||size.Width>1920||size.Height>1080)throw new NotSupportedException();
+   if(Screen.AllScreens.Length!=1){issue=AttachmentIssue.Monitors;throw new NotSupportedException();}
+   if(!FitsDisplay(size)){issue=AttachmentIssue.Resolution;throw new NotSupportedException();}
    Host.Find(true);
-   if(!Host.Valid()||!Host.IsWindowVisible(Host.list))throw new NotSupportedException();
+   if(!Host.Valid())throw new NotSupportedException();
+   if(!Host.IsWindowVisible(Host.list)){issue=AttachmentIssue.Icons;throw new NotSupportedException();}
    float scale=Host.GetDpiForWindow(Host.list)/96f;
-   if(scale<1||scale>1.51)throw new NotSupportedException();
+   if(scale<1||scale>1.51){issue=AttachmentIssue.Scaling;throw new NotSupportedException();}
    shell=new Shell();DropDemo();
    scene=new Scene(size,scale,chosen,radius);scene.Eco=low;
    if(!Studio.Free(chosen))Read(true);else scene.Set(new List<Point>(),true);if(chosen==11)LoadGlass();scene.Tick(Cursor.Position,.04f);

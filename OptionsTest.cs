@@ -24,8 +24,15 @@ class OptionsTest {
    store.Disable();
    Check(!store.Enabled()&&Directory.GetFiles(scratch).Length==0,"remove own shortcut");
    Directory.Delete(scratch);
-   Check(Releases.Parse("{\"tag_name\":\"v0.4.0\"}")>new Version(0,3,0),"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.3.0\"}")==new Version(0,3,0),"same release");
+   var current=new Version(Releases.VersionText);
+   Check(Releases.Parse("{\"tag_name\":\"v0.3.0\"}")<current,"previous release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.4.0\"}")>current,"new release");
+   Check(Releases.Parse("{\"tag_name\":\"0.3.1\"}")==current,"same release");
+   Check(Lagoon.FitsDisplay(new System.Drawing.Size(1920,1080))&&
+         Lagoon.FitsDisplay(new System.Drawing.Size(3440,1440))&&
+         Lagoon.FitsDisplay(new System.Drawing.Size(3840,2160)),"display sizes");
+   Check(!Lagoon.FitsDisplay(new System.Drawing.Size(3841,2160))&&
+         !Lagoon.FitsDisplay(new System.Drawing.Size(3840,2161)),"buffer limits");
    try{Releases.Parse("{\"tag_name\":\"preview\"}");throw new Exception();}catch(FormatException){}
    if(args.Length>0){
     var v=Releases.Latest().GetAwaiter().GetResult();

@@ -9,7 +9,7 @@ using System.Text;
 class Gaze{
  static int[][] offsets=new int[21][];
  public static Rectangle Active(Size size,int id){
-  float k=Math.Max(size.Width/960f,size.Height/540f);
+  float k=size.Height/540f;
   int half=(int)Math.Ceiling(k*(id==13?153:167));
   int top=(int)(size.Height*.5f-(id==13?190:248)*k);
   int end=(int)Math.Ceiling(size.Height*.5f+(id==13?45:145)*k);
@@ -18,13 +18,21 @@ class Gaze{
  // Linear RGB-channel interpolation over a bounded 32-bit bitmap section.
  // All pixel coordinates are clamped before reading the four neighbours.
  static unsafe void Stretch(Bitmap image,Bitmap canvas,Rectangle area){
-  int w=image.Width,h=image.Height;float step=Math.Min(960f/canvas.Width,540f/canvas.Height);
+  int w=image.Width,h=image.Height;float step=540f/canvas.Height;
   var src=image.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
   try{
    var dst=canvas.LockBits(area,ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
    try{
     int[] map=new int[area.Width];
-    for(int x=0;x<area.Width;x++)map[x]=Math.Max(0,Math.Min(256*(w-1)-1,(int)(256*(w*.5f+(x+area.X+.5f-canvas.Width*.5f)*step-.5f))));
+    // Fit the character by height. On ultrawide screens, stretch only the
+    // outer background beyond the pose and facial features.
+    float halfWidth=canvas.Width*.5f*step;
+    for(int x=0;x<area.Width;x++){
+     float dx=(x+area.X+.5f-canvas.Width*.5f)*step;
+     if(halfWidth>480&&Math.Abs(dx)>300)
+      dx=Math.Sign(dx)*(300+(Math.Abs(dx)-300)*180/(halfWidth-300));
+     map[x]=Math.Max(0,Math.Min(256*(w-1)-1,(int)(256*(w*.5f+dx-.5f))));
+    }
     for(int y=0;y<area.Height;y++){
      int fy=Math.Max(0,Math.Min(256*(h-1)-1,(int)(256*((h==416?254f:270f)+(y+area.Y+.5f-canvas.Height*.5f)*step-.5f))));
      uint* row0=(uint*)((byte*)src.Scan0+(fy>>8)*src.Stride);
@@ -166,7 +174,7 @@ class Gaze{
   if(!force&&!head&&Math.Abs(lid-previousLid)<.002f&&Math.Abs(grin-previousSmile)<.006f&&Math.Abs(ex-oldX)+Math.Abs(ey-oldY)<.001f&&Math.Abs(hx-oldU)+Math.Abs(hy-oldV)<.001f)return Rectangle.Empty;
   if(head&&id!=13)Draw(land,id,index,false);
   previousLid=lid;previousSmile=grin;pose=index;
-  float z=Math.Max(frame.Width/960f,frame.Height/540f);
+  float z=frame.Height/540f;
   Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):head?Active(frame.Size,id):
    Rectangle.Intersect(new Rectangle(Point.Empty,frame.Size),new Rectangle(frame.Width/2-(int)(144*z),frame.Height/2-(int)(177*z),(int)(288*z),(int)(298*z)));
   using(var g=Graphics.FromImage(frame)){

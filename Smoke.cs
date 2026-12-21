@@ -21,9 +21,26 @@ class Smoke {
    Check(error<=1,"Full HD pose / reference max channel delta "+error);
   }
  }
+ static void LargeDisplay(Size size,float scale){
+  var bounds=new Rectangle(Point.Empty,size);
+  Check(Gaze.Active(size,10).Top>0&&Gaze.Active(size,20).Top>0,"headroom "+size);
+  var points=new List<Point>{new Point(38,32),new Point(size.Width-83,size.Height-70),new Point(size.Width-7,size.Height-70)};
+  using(var scene=new Scene(size,scale,13)){
+   foreach(int id in new[]{13,10,20,11,16,0,21}){
+    scene.Change(id);
+    scene.Set(Studio.Free(id)?new List<Point>():points,true);
+    var first=scene.Tick(Point.Empty,.04f);
+    Check(first==bounds&&scene.Frame.GetPixel(size.Width-1,size.Height-1).A==255,size+" first frame "+id);
+    var update=scene.Tick(new Point(size.Width-1,size.Height-1),.05f);
+    Check(update.IsEmpty||bounds.Contains(update),"bounded update "+id);
+   }
+  }
+ }
  static void Main(){
   Check(Worlds.Ids.Length==6&&new HashSet<int>(Worlds.Ids).Count==6,"six themes");
   Crop();
+  LargeDisplay(new Size(3440,1440),1);
+  LargeDisplay(new Size(3840,2160),1.5f);
   var sz=new Size(960,540);var target=new Point(732,315);
   var pts=new List<Point>{new Point(150,205),new Point(226,205),new Point(150,289),new Point(226,289),new Point(771,355)};
   foreach(int id in new[]{10,13,20}){

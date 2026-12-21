@@ -1,4 +1,14 @@
-﻿# DeskAlive 0.3.0 • Local verification
+﻿# DeskAlive 0.3.1 • Local verification
+
+Windows 11 x64 build 28000.3782, one 3440 × 1440 display, 100% scaling. The executable is unsigned.
+
+- The 0.3.0 gallery opened, but Activate wallpaper returned to preview on this display. The old size check rejected it before attachment.
+- Two temporary solid colors tested composition behind Explorer icons. For each color, the original child window matched 0 of 114 sampled points on an exposed horizontal line. The opaque layered child matched 109 of 114. Only points hit-testing to the icon list were counted. The tolerance was a summed RGB difference below 20. No desktop image was saved.
+- The 0.3.1 acceptance test verified the gallery, English and Persian controls, a synthetic photo, native-size attachment, the layered style on the raised desktop, six scene switches, pause, resume and deactivation.
+- All six scenes and both character variants rendered offscreen at 3440 × 1440 (100%) and 3840 × 2160 (150%). The tests covered full first frames and bounded updates. The Full HD pose comparison, lagoon tests at three scales, scene tests, display limits, version parsing and temporary shortcut tests passed.
+- A physical 4K display, Windows 10 with this patch, sign-in, reboot, sleep, Explorer restart and long-duration performance were not retested. Multiple active monitors remain unsupported.
+
+## Historical results for 0.3.0
 
 Unsigned Windows x64 preview. Tests ran on Windows 10 Pro build 19045 with six logical processors.
 

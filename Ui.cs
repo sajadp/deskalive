@@ -100,7 +100,7 @@ sealed partial class Lagoon{
   Place(autostart,709,456,92,34);Place(startupText,804,455,214,36);
   autostart.Click+=delegate{ToggleLogin();};
   Place(checkBtn,709,509,144,36);Place(version,856,509,162,36);
-  version.Text="DeskAlive   0.3.0";version.Font=Face(14,true);
+  version.Text="DeskAlive   "+Releases.VersionText;version.Font=Face(14,true);
   checkBtn.Click+=delegate{CheckRelease();};
   Place(releaseInfo,709,549,309,29);releaseInfo.ForeColor=Muted;releaseInfo.Font=Face(13);
   Place(credit,709,604,309,44);credit.Font=Face(13,true);
@@ -169,6 +169,15 @@ sealed partial class Lagoon{
   if(chosen==11&&photo==null)photo=Backdrop.WindowsImage();
   UpdateStyle(true);Labels();QueueSave();
  }
+ string AttachmentMessage(){
+  switch(issue){
+   case AttachmentIssue.Monitors:return T("فقط یک نمایشگر باید فعال باشد.","Use one active display.");
+   case AttachmentIssue.Resolution:return T("حداکثر وضوح مجاز ۳۸۴۰ در ۲۱۶۰ است.","Maximum resolution is 3840 × 2160.");
+   case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۱۵۰ درصد بگذار.","Set display scaling to 100–150%.");
+   case AttachmentIssue.Icons:return T("نمایش آیکن‌های دسکتاپ را روشن کن.","Enable Show desktop icons.");
+   default:return T("اتصال ممکن نیست. فقط پیش‌نمایش فعال است.","Attachment unavailable. Preview only.");
+  }
+ }
  void Decorate(){
   for(int i=0;i<tiles.Length;i++){
    tiles[i].Text=fa?Worlds.Fa[i]:Worlds.En[i];tiles[i].Selected=i==current;tiles[i].Invalidate();
@@ -204,7 +213,7 @@ sealed partial class Lagoon{
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   eco.Text=T("کم‌مصرف","Eco");balanced.Text=T("متعادل","Balanced");
   eco.Selected=low;balanced.Selected=!low;eco.Invalidate();balanced.Invalidate();
-  status.Text=error?T("اتصال ممکن نیست. فقط پیش‌نمایش فعال است.","Attachment unavailable. Preview only."):saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):"";
+  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):"";
   go.Text=active?T("بازگشت به دسکتاپ","Hide settings"):T("فعال‌کردن والپیپر","Activate wallpaper");
   Invalidate();
  }

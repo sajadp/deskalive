@@ -54,6 +54,12 @@ class Acceptance {
     Check((bool)Get("active")&&!app.Visible&&((NotifyIcon)Get("tray")).Visible,"live attachment");
     var layer=(Form)Get("layer");
     Check(layer.IsHandleCreated&&Get("shell")!=null,"native layer");
+    Check(layer.ClientSize==Screen.PrimaryScreen.Bounds.Size,"full desktop size");
+    var host=product.GetType("Host");
+    if((bool)host.GetField("raised").GetValue(null)){
+     var flags=(int)host.GetMethod("Style").Invoke(null,new object[]{layer.Handle,-20});
+     Check((flags&0x80000)!=0,"layered child on raised desktop");
+    }
     ((ToolStripMenuItem)Get("open")).PerformClick();Wait(200);
     foreach(int i in new[]{5,2,0,1,4,3}){Pick(i);Wait(180);Check((bool)Get("active")&&Get("scene")!=null,"live switch "+i);}
     ((ToolStripMenuItem)Get("pause")).PerformClick();long frames=Count();Wait(380);

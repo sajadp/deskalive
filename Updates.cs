@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 static class Releases {
+ public const string VersionText="0.3.1";
  public const string Repo="sajadp/deskalive",Author="https://sajadparvaneh.ir/";
  public const string Site="https://github.com/"+Repo+"/releases/latest";
  public const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
@@ -20,7 +21,7 @@ static class Releases {
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   using(var client=new HttpClient()){
    client.Timeout=TimeSpan.FromSeconds(8);client.MaxResponseContentBufferSize=1024*1024;
-   client.DefaultRequestHeaders.UserAgent.ParseAdd("DeskAlive/0.3.0");
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("DeskAlive/"+VersionText);
    using(var answer=await client.GetAsync(Api).ConfigureAwait(false)){
     if(answer.StatusCode==HttpStatusCode.NotFound)return null;
     answer.EnsureSuccessStatusCode();
@@ -32,7 +33,7 @@ static class Releases {
 sealed partial class Lagoon {
  int checkState;
  Version latest;
- static readonly Version currentVersion=new Version(0,3,0);
+ static readonly Version currentVersion=new Version(Releases.VersionText);
  void Visit(string url){
   try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}
   catch{MessageBox.Show(this,url,"DeskAlive");}

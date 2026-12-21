@@ -1,4 +1,4 @@
-﻿# Building DeskAlive 0.3.0
+﻿# Building DeskAlive 0.3.1
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
@@ -47,4 +47,4 @@ The generator serves local geometry over loopback. Three.js 0.187.0 and playwrig
 
 Scene.cs dispatches scene changes. Coast.cs and Habitat.cs draw terrain and ocean layers. Polar.cs, Garden.cs, Glass.cs and Gaze.cs implement the scene interactions. Shell.cs isolates the Windows Explorer integration. GlowLagoon.cs retains the original internal class name and implements the DeskAlive lifecycle. Ui.cs, Startup.cs and Updates.cs implement the gallery, opt-in sign-in and the manual release check.
 
-The repository and author link live in Updates.cs. Publish stable versions as vMAJOR.MINOR.PATCH when ready. Keep the assembly, manifest, currentVersion and HTTP user agent in sync.
+The repository and author link live in Updates.cs. Publish stable versions as vMAJOR.MINOR.PATCH when ready. Update Releases.VersionText and app.manifest together. The assembly, settings, version check and HTTP user agent use VersionText.

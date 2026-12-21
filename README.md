@@ -4,7 +4,7 @@
 
 **Interactive wallpapers for Windows** · **والپیپر تعاملی ویندوز**
 
-[**Download for Windows x64**](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-0.3.0-win-x64.zip) · [**دانلود نسخهٔ ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-0.3.0-win-x64.zip) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.3.0) · [راهنمای فارسی](#فارسی)
+[**Download for Windows x64**](https://github.com/sajadp/deskalive/releases/download/v0.3.1/DeskAlive-0.3.1-win-x64.zip) · [**دانلود نسخهٔ ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.3.1/DeskAlive-0.3.1-win-x64.zip) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.3.1) · [راهنمای فارسی](#فارسی)
 
 [![Two folders joining on a single island in DeskAlive](media/DeskAlive-Islands.webp)](https://github.com/sajadp/deskalive/raw/refs/heads/main/media/DeskAlive-Share-720p.mp4)
 
@@ -20,17 +20,17 @@ Move two folders together and their islands join. Guide a lighthouse beam across
 
 </div>
 
-> **v0.3.0 · Unsigned preview** — One x64 Windows PC with a single display up to 1920 × 1080, scaling 100–150% and .NET Framework 4.8. Live desktop attachment was verified on Windows 10 Pro build 19045. Windows 11 testing is pending.
+> **v0.3.1 · Unsigned preview** — Windows x64, .NET Framework 4.8, one display up to 3840 × 2160 at 100–150% scaling. Live attachment tested on Windows 11 build 28000 at 3440 × 1440. The 4K check ran offscreen.
 >
-> نسخهٔ آزمایشی بدون امضای دیجیتال است. اتصال به دسکتاپ در ویندوز ۱۰ بررسی شده و آزمایش ویندوز ۱۱ هنوز انجام نشده است.
+> نسخهٔ آزمایشی امضای دیجیتال ندارد. اتصال به دسکتاپ روی ویندوز ۱۱ با وضوح ۳۴۴۰ در ۱۴۴۰ بررسی شد. آزمون 4K خارج از دسکتاپ انجام شد.
 
 ## Get started
 
-1. [Download the portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-0.3.0-win-x64.zip), extract it to a permanent folder and open `DeskAlive.exe`. Select **English** in the upper left if needed.
+1. [Download the portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.3.1/DeskAlive-0.3.1-win-x64.zip), extract it to a permanent folder and open `DeskAlive.exe`. Select **English** in the upper left if needed.
 2. Select a wallpaper. Move your pointer across the preview, or drag the sample folders in **Glow Lagoon**, **Polar Light** or **Liquid Glass**.
 3. Choose **Activate wallpaper**. Double-click the purple tray icon to reopen settings. Right-click for **Pause**, **Deactivate** or **Quit**.
 
-[Gallery and controls](media/gallery.png) · [English guide](Readme-en.txt) · [Build from source](BUILD.md) · [Test report](TESTS.md) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.3.0/SHA256SUMS.txt)
+[Gallery and controls](media/gallery.png) · [English guide](Readme-en.txt) · [Build from source](BUILD.md) · [Test report](TESTS.md) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.3.1/SHA256SUMS.txt)
 
 ## Six scenes to try
 
@@ -60,7 +60,7 @@ Move two folders together and their islands join. Guide a lighthouse beam across
 
 ### راه‌اندازی سریع
 
-۱. [فایل ZIP ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-0.3.0-win-x64.zip) را در یک پوشهٔ ثابت از حالت فشرده خارج کن و فایل <bdi dir="ltr">DeskAlive.exe</bdi> را باز کن. برای اجرای والپیپر به اینترنت، حساب کاربری یا دسترسی مدیر نیاز نداری.
+۱. [فایل ZIP ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.3.1/DeskAlive-0.3.1-win-x64.zip) را در یک پوشهٔ ثابت از حالت فشرده خارج کن و فایل <bdi dir="ltr">DeskAlive.exe</bdi> را باز کن. برای اجرای والپیپر به اینترنت، حساب کاربری یا دسترسی مدیر نیاز نداری.
 
 ۲. از بین شش تم یکی را انتخاب کن. در تالاب و قطب، پوشه‌های نمونه را جابه‌جا کن تا جزیره‌ها به هم وصل شوند. در حالت شیشه‌ای، عکس خودت را انتخاب کن و میزان ماتی، تیرگی، فاصله، شکست نور و گردی گوشه‌ها را تغییر بده.
 
@@ -70,7 +70,7 @@ Move two folders together and their islands join. Guide a lighthouse beam across
 
 برنامه برای رسم جزیره‌ها مختصات آیکن‌ها را می‌خواند و چیدمان دسکتاپ را تغییر نمی‌دهد. اجرای خودکار پیش‌فرض خاموش است و فقط با تأیید تو فعال می‌شود. در این حالت تنظیمات و مسیر عکس روی رایانهٔ خودت ذخیره می‌شوند. پیش از جابه‌جایی پوشهٔ برنامه، این گزینه را خاموش کن.
 
-این نسخه برای یک نمایشگر تا وضوح ۱۹۲۰ در ۱۰۸۰ و مقیاس ۱۰۰ تا ۱۵۰ درصد طراحی شده و به دات‌نت فریم‌ورک ۴٫۸ نیاز دارد. اگر اتصال به دسکتاپ ممکن نباشد، همچنان می‌توانی از پیش‌نمایش استفاده کنی.
+این نسخه برای یک نمایشگر تا وضوح ۳۸۴۰ در ۲۱۶۰ و مقیاس ۱۰۰ تا ۱۵۰ درصد طراحی شده و به دات‌نت فریم‌ورک ۴٫۸ نیاز دارد. اگر اتصال به دسکتاپ ممکن نباشد، همچنان می‌توانی از پیش‌نمایش استفاده کنی.
 
 [راهنمای کامل فارسی](Readme-fa.txt) · [تصویر تنظیمات](media/gallery.png) · [گزارش مشکل](https://github.com/sajadp/deskalive/issues/new/choose)
 

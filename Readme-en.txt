@@ -1,6 +1,6 @@
-﻿DeskAlive 0.3.0 • Interactive wallpapers for Windows • x64 preview
+﻿DeskAlive 0.3.1 • Interactive wallpapers for Windows • x64 preview
 
-Extract the ZIP into a permanent local folder. Quit any running copy of Glow Lagoon from the tray first. Open DeskAlive.exe as a regular user and select English. Explore the six wallpapers in the preview. Switch between Milo and Miro to show one character at a time. Move your mouse, then pause for a smile. Hover over the meadow and wait for the nearest flower to bloom.
+Extract the ZIP into a permanent local folder. Quit any running copy of DeskAlive or Glow Lagoon from the tray first. Open DeskAlive.exe as a regular user and select English. Explore the six wallpapers in the preview. Switch between Milo and Miro to show one character at a time. Move your mouse, then pause for a smile. Hover over the meadow and wait for the nearest flower to bloom.
 
 Drag the example folders in Glow Lagoon, Liquid Glass or Polar Light. In the polar scene only the lighthouse beam follows your pointer. Eco stops this scene after about six seconds without pointer input. For glass, choose the Windows image or a local JPG, PNG or BMP. Adjust blur, tint, gap, refraction and corners. Photos use a centered cover crop.
 
@@ -10,7 +10,7 @@ Launch at sign-in is off by default. Click Off and confirm to create DeskAlive.l
 
 Wallpaper rendering works offline. Explorer provides icon coordinates. DeskAlive does not rearrange icons or open desktop files for layout. Check updates contacts GitHub only on request. No automatic download or installation. The author link opens your browser.
 
-Unsigned x64 preview using .NET Framework 4.8. One monitor up to 1920 × 1080 at 100–150% scaling. Live attachment tested on Windows 10 Pro build 19045 only. Windows 11, clean-machine installation and actual login were not tested. If the Windows shell is unsupported the gallery remains available in preview.
+Unsigned x64 preview using .NET Framework 4.8. Use one monitor up to 3840 × 2160 at 100–150% scaling with desktop icons visible. Live attachment was tested on Windows 11 build 28000 at 3440 × 1440 and 100%. The 4K check ran offscreen. If attachment fails, the gallery remains available in preview.
 
 Made by Sajad Parvaneh
 https://sajadparvaneh.ir/

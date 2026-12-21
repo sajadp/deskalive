@@ -95,11 +95,19 @@ class Layer:Form {
  [DllImport("user32.dll")] static extern H SetParent(H h,H p);
  [DllImport("user32.dll",EntryPoint="SetWindowLongW")] static extern int SetStyle(H h,int i,int value);
  [DllImport("user32.dll")] static extern bool SetWindowPos(H h,H after,int x,int y,int w,int ht,int flags);
+ [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(H h,uint key,byte alpha,uint flags);
  public void Attach(){
   H h=Handle;
   SetStyle(h,-16,0x44000000);
   SetParent(h,owner);
   if(owner==H.Zero||Host.GetParent(h)!=owner)throw new NotSupportedException();
+  // On raised desktops Progman has no GDI backing surface. Give our child
+  // its own opaque layered surface below DefView and above WorkerW.
+  if(Host.raised){
+   const int WS_EX_LAYERED=0x80000;
+   SetStyle(h,-20,Host.Style(h,-20)|WS_EX_LAYERED);
+   if(!SetLayeredWindowAttributes(h,0,255,2))throw new NotSupportedException();
+  }
   if(!SetWindowPos(h,Host.raised?Host.def:H.Zero,0,0,Width,Height,0x70)||!Host.IsWindowVisible(h))throw new NotSupportedException();
  }
  protected override bool ShowWithoutActivation{get{return true;}}
