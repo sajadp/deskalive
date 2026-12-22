@@ -47,7 +47,7 @@ class DisplayTest {
   Check(!DisplayInfo.Same(left,new[]{a})&&DisplayInfo.Same(left,new[]{a,b}),"stable and disconnected snapshots");
   DisplayPlan[] unused;
   Check(DisplayPlan.Create(new[]{a,ScreenAt(960,0,0)},DisplayRole.Primary,out unused)==AttachmentIssue.Scaling&&
-        DisplayPlan.Create(new[]{a,ScreenAt(960,0,192)},DisplayRole.Primary,out unused)==AttachmentIssue.Scaling,"bad or unsupported secondary scale");
+        DisplayPlan.Create(new[]{a,ScreenAt(960,0,336)},DisplayRole.Primary,out unused)==AttachmentIssue.Scaling,"bad or unsupported secondary scale");
   Check(DisplayPlan.Create(new[]{a,b,above[1]},DisplayRole.Primary,out unused)==AttachmentIssue.Monitors,"three displays unsupported");
  }
  public static DisplayInfo[] Pair4K(){
@@ -55,6 +55,20 @@ class DisplayTest {
  }
  static void Budget(){
   DisplayPlan[] plan;
+  foreach(var size in new[]{new Size(5120,1440),new Size(1920,1920),new Size(1080,1920),new Size(2160,3840),new Size(5120,2880),new Size(7680,4320),new Size(4320,7680)}){
+   foreach(int dpi in new[]{96,120,144,168,192,240,288}){
+    var p=Plan(new[]{ScreenAt(0,0,dpi,true,"variable",size.Width,size.Height)},DisplayRole.Primary)[0];
+    if(!DisplayPlan.WithinBudget(p.Canvas)||p.Scale*p.Factor!=dpi/96f||p.Local(new Point(size.Width-1,size.Height-1))!=new Point(p.Canvas.Width-1,p.Canvas.Height-1))throw new Exception("scaled display");
+   }
+   Check(true,"native or bounded canvas and pointer at seven DPIs "+size);
+  }
+  using(var layer=new Layer(IntPtr.Zero,new Size(40,30)){Factor=2})
+  using(var src=new Bitmap(20,15))
+  using(var dst=new Bitmap(40,30)){
+   layer.Frame=src;src.SetPixel(19,14,Color.Purple);src.SetPixel(7,5,Color.Tomato);
+   using(var g=Graphics.FromImage(dst)){layer.Copy(g,new Rectangle(7,5,13,10));}
+   Check(dst.GetPixel(39,29).ToArgb()==Color.Purple.ToArgb()&&dst.GetPixel(14,10).ToArgb()==Color.Tomato.ToArgb()&&dst.GetPixel(13,10).A==0,"scaled dirty rectangle to final pixel");
+  }
   Check(DisplayPlan.WithinBudget(new Size(4096,2048))&&!DisplayPlan.WithinBudget(new Size(4097,2048))&&
         !DisplayPlan.WithinBudget(new Size(int.MaxValue,int.MaxValue))&&!DisplayPlan.WithinBudget(new Size(0,1)),"96 MiB inclusive and overflow guard");
   Check(DisplayPlan.Create(Pair4K(),DisplayRole.Span,out plan)==AttachmentIssue.SpanBudget&&plan==null,"two 4K span rejected before allocating");

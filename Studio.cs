@@ -11,10 +11,13 @@ sealed class Studio {
   path.AddArc(r.X,r.Y,d,d,180,90);path.AddArc(r.Right-d,r.Top,d,d,270,90);
   path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.Left,r.Bottom-d,d,d,90,90);path.CloseFigure();return path;
  }
- public static bool Free(int id){return Faces(id)||id==21;}
+ public static bool Free(int id){return Faces(id)||id==21||id==22||id==23||id==24||id==25;}
  public static void Background(Bitmap canvas,int id){
   if(Faces(id))Gaze.Draw(canvas,id);
   else if(id==21)Garden.Sky(canvas);
+  else if(id==22)Snow.PaintVillage(canvas);
+  else if(id==23)Snow.PaintVillage(canvas,"loft");
+  else if(id==24||id==25)Aurora.Backdrop(canvas);
   else Glass.Surface(canvas);
  }
  readonly Gaze gaze=new Gaze();

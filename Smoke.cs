@@ -26,7 +26,7 @@ class Smoke {
   Check(Gaze.Active(size,10).Top>0&&Gaze.Active(size,20).Top>0,"headroom "+size);
   var points=new List<Point>{new Point(38,32),new Point(size.Width-83,size.Height-70),new Point(size.Width-7,size.Height-70)};
   using(var scene=new Scene(size,scale,13)){
-   foreach(int id in new[]{13,10,20,11,16,0,21}){
+   foreach(int id in new[]{13,10,20,11,16,0,21,22,23,24,25}){
     scene.Change(id);
     scene.Set(Studio.Free(id)?new List<Point>():points,true);
     var first=scene.Tick(Point.Empty,.04f);
@@ -37,8 +37,15 @@ class Smoke {
   }
  }
  static void Main(){
-  Check(Worlds.Ids.Length==6&&new HashSet<int>(Worlds.Ids).Count==6,"six themes");
+  Check(Worlds.Ids.Length==10&&new HashSet<int>(Worlds.Ids).Count==10,"ten themes");
   Crop();
+  LargeDisplay(new Size(800,600),1);
+  LargeDisplay(new Size(1366,768),1.25f);
+  LargeDisplay(new Size(1200,1200),1.5f);
+  LargeDisplay(new Size(1080,1920),1.25f);
+  LargeDisplay(new Size(2160,3840),2);
+  LargeDisplay(new Size(5120,1440),1.5f);
+  LargeDisplay(new Size(2560,1440),1.75f);
   LargeDisplay(new Size(3840,1080),1);
   LargeDisplay(new Size(1920,2160),1);
   LargeDisplay(new Size(3440,1440),1);

@@ -35,7 +35,7 @@ sealed partial class Lagoon:Form {
  Chip language=new Chip(),eco=new Chip(),balanced=new Chip(),go=new Chip(),exit=new Chip();
  readonly Label paddingTitle=new Label();
  readonly Dial padding=new Dial{Minimum=54,Maximum=78,Value=64};
- int chosen=13;
+ int chosen=22;
  float radius=64;
  PictureBox art=new PictureBox();
  Scene demo;
@@ -51,21 +51,33 @@ sealed partial class Lagoon:Form {
  public Lagoon():this(false){}
  public Lagoon(bool loginArg):this(loginArg,null,DisplayInfo.Capture()){}
  internal Lagoon(bool loginArg,string sandbox,DisplayInfo[] initial){
-  current=1;LayoutUi();InitLogin(loginArg,sandbox);
+  current=Array.IndexOf(Worlds.Ids,chosen);LayoutUi();InitLogin(loginArg,sandbox);
   var local=sandbox??Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
   var dir=String.IsNullOrEmpty(local)?null:System.IO.Path.Combine(local,"DeskAlive");
   usage=new Usage(dir,sandbox==null?null:new Func<string,System.Threading.CancellationToken,System.Threading.Tasks.Task<bool>>(
    delegate{return System.Threading.Tasks.Task.FromResult(false);}));
   InitDisplays(dir,initial);
+  InitWorld(dir,sandbox!=null);
   nextProbe=clock.ElapsedMilliseconds+5000;
   language.Click+=delegate{fa=!fa;Labels();QueueSave();};
   eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
-  go.Click+=delegate{if(active){Hide();DropDemo();}else Start(true);};
+  go.Click+=delegate{if(active){Hide();DropDemo();}else{paused=false;Start(true);}};
   exit.Click+=delegate{Quit();};
-  art.MouseDown+=delegate(object o,MouseEventArgs e){if(Studio.Free(chosen))return;for(int i=0;i<samples.Count;i++)if(Math.Abs(samples[i].X-e.X)<U(35)&&Math.Abs(samples[i].Y-e.Y)<U(35))drag=i;};
-  art.MouseMove+=delegate(object o,MouseEventArgs e){if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
-  art.MouseUp+=delegate{drag=-1;if(demo!=null)demo.Set(samples,false);};
+  art.MouseDown+=delegate(object o,MouseEventArgs e){
+   if(chosen==22){SnowClick(e);return;}
+   if(chosen==23&&demo!=null&&e.Button==MouseButtons.Left){demo.HoldYarn(true);demo.Tick(e.Location,.075f);return;}
+   if(Studio.Free(chosen))return;
+   for(int i=0;i<samples.Count;i++)if(Math.Abs(samples[i].X-e.X)<U(35)&&Math.Abs(samples[i].Y-e.Y)<U(35))drag=i;
+  };
+  art.MouseMove+=delegate(object o,MouseEventArgs e){if(chosen==22)DragSample(e.Location);if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
+  art.MouseUp+=delegate(object o,MouseEventArgs e){
+   if(chosen==22){ReleaseSnow();return;}
+   if(chosen==23&&demo!=null){demo.HoldYarn(false);demo.Tick(e.Location,.075f);return;}
+   drag=-1;if(demo!=null)demo.Set(samples,false);
+  };
   art.Paint+=delegate(object o,PaintEventArgs e){
+   if(chosen==22)PaintTestWindow(e.Graphics);
+   if(chosen==24)for(int x=0;x<4;x++)for(int y=0;y<2;y++)DrawFolder(e.Graphics,new Point(U(219+x*81),U(158+y*76)));
    if(Studio.Free(chosen))return;
    foreach(Point p in samples){
     DrawFolder(e.Graphics,p);
@@ -97,13 +109,14 @@ sealed partial class Lagoon:Form {
     if(Studio.Free(chosen))s.Scene.Set(new List<Point>(),true);
    }
   }
+  if(style)try{SyncRugs();}catch(NotSupportedException){End();error=true;issue=AttachmentIssue.Explorer;}
   if(active&&NeedsIcons(false)){
    try{Read(true);}catch{Recover();}
   }
   if(chosen==11)LoadGlass();
-  if(demo!=null){demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
+  if(demo!=null){PreparePreviewSnow(Point.Empty);demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
   if(active&&!paused&&!saver&&visible)
-   foreach(var s in surfaces)s.Draw(Cursor.Position,.04f,low);
+   foreach(var s in surfaces){ApplyWorld(s.Scene);s.Draw(Cursor.Position,.04f,Throttle);}
  }
  void Samples(){
   samples.Clear();if(Studio.Free(chosen))return;samples.Add(new Point(U(132),U(121)));samples.Add(new Point(U(471),U(222)));
@@ -115,9 +128,9 @@ sealed partial class Lagoon:Form {
  void Preview(){
   if(demo!=null)return;
   Samples();
-  demo=new Scene(art.Size,unit,chosen,radius);demo.Eco=low;demo.Set(samples,true);if(chosen==11)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;
+  demo=new Scene(art.Size,unit,chosen,radius);ApplyWorld(demo);PreparePreviewSnow(Point.Empty);demo.Set(samples,true);if(chosen==11)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;SyncRugs();
  }
- void DropDemo(){art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
+ void DropDemo(){ClearPreviewRug();previewLayer=null;art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
  void Settings(){Preview();Show();WindowState=FormWindowState.Normal;Activate();Labels();}
  void Labels(){
   language.Text=fa?"English":"فارسی";
@@ -126,9 +139,10 @@ sealed partial class Lagoon:Form {
   exit.Text=quit.Text=T("خروج","Quit");open.Text=T("تنظیمات","Settings");stop.Text=T("غیرفعال‌کردن","Deactivate");
   mode.Text=low?"Balanced  ·  30 fps":"Eco  ·  20 fps";
   pause.Text=paused?T("ادامه","Resume"):T("توقف موقت","Pause");
-  tray.Text="DeskAlive • "+(paused||saver?"Paused":low?"Eco":"Balanced");
+  tray.Text="DeskAlive • "+(paused||saver?"Paused":Throttle?"Eco":"Balanced");
+  InspectorText();
  }
- void Mode(bool value){manual=true;low=value;Labels();QueueSave();}
+ void Mode(bool value){manual=true;low=value;Labels();QueueSave();ChangedWorld(false);}
  void CheckPower(){
   Power p;if(!GetSystemPowerStatus(out p))return;
   ApplyPower(p.ac,p.saver);
@@ -186,6 +200,7 @@ sealed partial class Lagoon:Form {
    if(NeedsIcons(false))Read(true);
    var mouse=Cursor.Position;
    foreach(var s in surfaces)s.Show(mouse,desktop);
+   SyncRugs();
    active=true;error=false;recover=false;attempt=0;check=scan=draw=0;
    if(manualActivation)usage.Activated();
    tray.Visible=true;Hide();Labels();SaveNow();
@@ -196,7 +211,7 @@ sealed partial class Lagoon:Form {
   }
  }
  void End(){
-  active=false;visible=false;recover=false;paused=false;tray.Visible=false;
+  HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=false;
   foreach(var surface in surfaces)surface.Dispose();
   surfaces.Clear();
   if(shell!=null){shell.Dispose();shell=null;}
@@ -215,6 +230,7 @@ sealed partial class Lagoon:Form {
   if(desktop!=SystemInformation.VirtualScreen||!Host.Valid(desktop))return false;
   visible=false;
   foreach(var s in surfaces){
+   if(s.Rug!=null&&!s.Rug.Attached)return false;
    var w=s.Window;
    if(w==null||w.IsDisposed||!w.IsHandleCreated||Host.GetParent(w.Handle)!=Host.back)return false;
    bool show=false;
@@ -229,10 +245,13 @@ sealed partial class Lagoon:Form {
  }
  void Tick(){
   long now=clock.ElapsedMilliseconds;
+  if(saveRugAt>0&&now>=saveRugAt)StoreRug();
+  if(previewRug!=null)previewRug.Frozen=paused||saver;
+  foreach(var s in surfaces)if(s.Rug!=null)s.Rug.Frozen=paused||saver;
   if(saveAt>0&&now>=saveAt)SaveNow();
   if(now>=powerCheck){CheckPower();powerCheck=now+2000;}
-  if(locked||sleep){timer.Interval=500;return;}
-  SampleResources(now);
+  if(saveWorldAt>0&&now>=saveWorldAt)SaveWorld();
+  if(locked||sleep){Rest();timer.Interval=500;return;}
   ProbeDisplays(now);
   if(recover){
    if(surfaces.Count!=0){Recover();return;}
@@ -247,35 +266,47 @@ sealed partial class Lagoon:Form {
    check=now+(visible?110:380);
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
+  bool preview=Visible&&WindowState!=FormWindowState.Minimized&&demo!=null;
+  if(paused||saver||!preview&&(!active||!visible)){Rest();return;}
   Point mouse=Cursor.Position;
-  if(paused||saver){timer.Interval=300;return;}
+  ProcessWorld(now,dt);
   if(active&&visible&&usage.Enabled&&now>=usageAfter){usageAfter=now+60000;ReportUsage();}
   if(previousPointer!=mouse){previousPointer=mouse;lastMotion=now;}
-  int limit=low?50:34;
-  if(!Visible&&now-lastMotion>5000)limit=low?90:66;
-  if(Visible&&WindowState!=FormWindowState.Minimized&&demo!=null){
+  int limit=loadGuard.Critical?90:Throttle?50:34;
+  bool snowMotion=now<movingUntil;
+  foreach(var view in surfaces)if(view.Exposed&&view.Scene.Winter!=null&&view.Scene.Winter.Plowing)snowMotion=true;
+  if(now-lastMotion>5000&&!snowMotion&&drag<0&&(demo==null||demo.Winter==null||!demo.Winter.Holding))limit=Math.Max(limit,Throttle?90:66);
+  if(!preview&&active&&renderMs>0)limit=Math.Max(limit,Math.Min(160,(int)(renderMs*(Throttle?3.2:2.2))));
+  if(preview){
    Point p=art.PointToClient(mouse);
-   if(!art.ClientRectangle.Contains(p))p=new Point(U(312),U(171));
-   demo.Eco=low;
-   var r=demo.Tick(p,dt);if(!r.IsEmpty||drag>=0)art.Invalidate();
+   if(!art.ClientRectangle.Contains(p))p=chosen==22?new Point(-1,-1):new Point(art.Width/2,art.Height/2);
+   ApplyWorld(demo);PreparePreviewSnow(p);
+   var r=demo.Tick(p,dt);if(!r.IsEmpty||demo.Winter!=null&&demo.Winter.Changed>0||demo.Air.DamageCount>0||drag>=0)art.Invalidate();
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
   if(NeedsIcons(true)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
   if(now+2<draw)return;
   draw=now+limit;
-  foreach(var s in surfaces)s.Draw(mouse,dt,low);
+  UpdateLedges(now,mouse);
+  foreach(var s in surfaces)if(s.Exposed){ApplyWorld(s.Scene);s.Draw(mouse,dt,Throttle);}
+  ShowPowder();
+  renderMs+=((clock.ElapsedMilliseconds-now)-renderMs)*.14;
  }
  void Quit(){done=true;Close();}
  protected override void OnFormClosing(FormClosingEventArgs e){
   if(!done&&active&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();DropDemo();return;}
+  if(saveRugAt>0)StoreRug();
   if(saveAt>0)SaveNow();
+  if(saveWorldAt>0)SaveWorld();
   timer.Stop();base.OnFormClosing(e);
  }
  protected override void Dispose(bool disposing){
   if(disposing&&!IsDisposed){
    SystemEvents.SessionSwitch-=Session;SystemEvents.DisplaySettingsChanged-=Display;SystemEvents.PowerModeChanged-=PowerChange;
    if(usage!=null)usage.Dispose();
+   DisposeSnowUi();
+   if(saveRugAt>0)StoreRug();
    End();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
   }
   base.Dispose(disposing);

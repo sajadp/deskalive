@@ -5,41 +5,66 @@ using System.Windows.Forms;
 using System.Reflection;
 using System.Runtime.InteropServices;
 class Chip:Button{
- public static Color Purple=Color.FromArgb(97,75,222),Ink=Color.FromArgb(35,35,59);
+ public static Color Accent=Color.FromArgb(102,68,219),Ink=Color.FromArgb(34,32,55);
  public int Tile=-1;
- public bool Selected,Primary;
+ public bool Selected,Primary,Quiet,IconOnly,Toggle;
+ public Mark Glyph=Mark.None;
+ public float Unit=1;
  public Bitmap Catalog;
- bool hot;
+ bool hot,down;
  public Chip(){
   FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;Cursor=Cursors.Hand;UseVisualStyleBackColor=false;
   SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint,true);
  }
  protected override void OnMouseEnter(EventArgs e){hot=true;Invalidate();base.OnMouseEnter(e);}
- protected override void OnMouseLeave(EventArgs e){hot=false;Invalidate();base.OnMouseLeave(e);}
+ protected override void OnMouseLeave(EventArgs e){hot=down=false;Invalidate();base.OnMouseLeave(e);}
+ protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);down=true;Invalidate();}
+ protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);down=false;Invalidate();}
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.Clear(Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-  float u=Tile>=0?Width/150f:Math.Min(Height/36f,2);
-  var r=new RectangleF(1,1,Width-2,Height-2);
-  Color fill=Primary?(hot?Color.FromArgb(77,53,206):Purple):Selected?Color.FromArgb(233,231,255):hot?Color.FromArgb(241,241,253):Color.White;
-  using(var path=Studio.Round(r,11*u))using(var b=new SolidBrush(fill))
-  using(var pen=new Pen(Selected||Primary?Purple:Color.FromArgb(222,224,237),Selected?2*u:1)){
-   g.FillPath(b,path);g.DrawPath(pen,path);
-  }
-  var label=ClientRectangle;
-  if(Tile>=0){
-   int gap=(int)(4*u);int cut=(int)(Height-27*u);
-   var frame=new Rectangle(gap,gap,Width-2*gap,cut-gap);var st=g.Save();
-   using(var p=Studio.Round(frame,8*u))g.SetClip(p);
-   g.DrawImage(Catalog,frame,new Rectangle(Tile%2*280,Tile/2*158,280,158),GraphicsUnit.Pixel);g.Restore(st);
-   if(Selected){
-    float x=Width-18*u,y=17*u;
-    g.FillEllipse(Brushes.White,x-9*u,y-9*u,18*u,18*u);
-    using(var pen=new Pen(Purple,2*u))g.DrawLines(pen,new[]{new PointF(x-4*u,y),new PointF(x-u,y+3*u),new PointF(x+4*u,y-3*u)});
+  float u=Unit;int pad=Math.Max(1,(int)Math.Ceiling(u*1.6f));
+  var r=new Rectangle(pad,pad,Width-pad*2,Height-pad*2);
+  Color fill=Primary?(hot?Color.FromArgb(83,50,198):Accent):Selected?Color.FromArgb(234,228,255):hot?Color.FromArgb(237,234,250):Color.FromArgb(247,247,252);
+  if(down)fill=Primary?Color.FromArgb(77,47,181):Color.FromArgb(220,214,249);
+  Color tone=!Enabled?Color.FromArgb(123,117,143):Primary?Color.White:Selected?Accent:Quiet&&!hot?Color.FromArgb(87,82,111):Ink;
+  bool rtl=RightToLeft==RightToLeft.Yes;
+  var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis;
+  if(rtl)flags|=TextFormatFlags.RightToLeft;
+  if(Toggle){
+   var track=new RectangleF(Width/2-21*u,Height/2-12*u,42*u,24*u);
+   using(var t=Studio.Round(track,12*u))using(var b=new SolidBrush(Selected?Accent:hot?Color.FromArgb(147,143,164):Color.FromArgb(173,170,191)))g.FillPath(b,t);
+   g.FillEllipse(Brushes.White,Width/2+(Selected?0:-18*u),Height/2-9*u,18*u,18*u);
+  }else if(Tile>=0){
+   var state=g.Save();
+   using(var path=Studio.Round(r,14*u)){
+    g.SetClip(path);int w=(int)Math.Round(158.0*r.Width/r.Height);
+    w=Math.Min(280,w);
+    g.DrawImage(Catalog,r,new Rectangle(Tile%2*280+(280-w)/2,Tile/2*158,w,158),GraphicsUnit.Pixel);
+    using(var shade=new LinearGradientBrush(new Point(0,Height/2),new Point(0,Height),Color.FromArgb(0,6,11,24),Color.FromArgb(240,6,11,24)))
+     g.FillRectangle(shade,0,Height/2,Width,Height);
+    if(hot)using(var b=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(b,path);
+    g.Restore(state);
+    using(var edge=new Pen(Selected?Accent:Color.FromArgb(hot?170:36,255,255,255),u*(Selected?2.5f:1)))g.DrawPath(edge,path);
    }
-   label=new Rectangle(0,cut,Width,Height-cut);
+   if(Selected){
+    float x=rtl?19*u:Width-19*u;
+    using(var b=new SolidBrush(Accent))g.FillEllipse(b,x-10*u,9*u,20*u,20*u);
+    Symbols.Draw(g,Mark.Check,x,19*u,15*u,Color.White);
+   }
+   TextRenderer.DrawText(g,Text,Font,new Rectangle((int)(13*u),Height-(int)(36*u),Width-(int)(26*u),(int)(29*u)),Color.White,flags|(rtl?TextFormatFlags.Right:TextFormatFlags.Left));
+  }else{
+   if(!Quiet||hot||Selected||down)using(var path=Studio.Round(r,12*u))using(var b=new SolidBrush(fill)){
+    g.FillPath(b,path);
+    if(!Primary&&!Quiet)using(var pen=new Pen(Selected?Color.FromArgb(95,Accent):Color.FromArgb(224,221,237),u))g.DrawPath(pen,path);
+   }
+   int reserve=Glyph==Mark.None?0:(int)(25*u);
+   if(Glyph!=Mark.None){
+    float word=IconOnly?0:Math.Min(Width-reserve,TextRenderer.MeasureText(g,Text,Font,new Size(3000,1000),TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width)+7*u;
+    Symbols.Draw(g,Glyph,(Width+(rtl?word:-word))*.5f,Height*.5f,(IconOnly?21:18)*u,tone);
+   }
+   if(!IconOnly)TextRenderer.DrawText(g,Text,Font,new Rectangle(rtl?0:reserve,0,Width-reserve,Height),tone,flags|TextFormatFlags.HorizontalCenter);
   }
-  TextRenderer.DrawText(g,Text,Font,label,Primary?Color.White:Selected?Purple:Ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix);
-  if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-5,-5));
+  if(Focused&&ShowFocusCues)using(var p=new Pen(Primary?Color.White:Accent,2*u))using(var edge=Studio.Round(Rectangle.Inflate(r,-3,-3),9*u))g.DrawPath(p,edge);
  }
 }
 class Dial:Control{
@@ -55,18 +80,19 @@ class Dial:Control{
  protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Left||e.KeyCode==Keys.Right)Set(Value+(e.KeyCode==Keys.Left?-1:1));}
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+  if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-1,-1));
   int y=Height/2,x=10+(Width-20)*(Value-Minimum)/(Maximum-Minimum);
-  using(var p=new Pen(Color.FromArgb(221,222,238),Height*.16f)){
-   p.StartCap=p.EndCap=LineCap.Round;g.DrawLine(p,10,y,Width-10,y);p.Color=Chip.Purple;g.DrawLine(p,10,y,x,y);
+  using(var p=new Pen(Color.FromArgb(222,219,237),Height*.16f)){
+   p.StartCap=p.EndCap=LineCap.Round;g.DrawLine(p,10,y,Width-10,y);p.Color=Chip.Accent;g.DrawLine(p,10,y,x,y);
    g.FillEllipse(Brushes.White,x-7,y-7,14,14);p.Width=3;g.DrawEllipse(p,x-7,y-7,14,14);
   }
  }
 }
 sealed partial class Lagoon{
- readonly Color Paper=Color.FromArgb(248,248,253),Muted=Color.FromArgb(95,99,123);
+ readonly Color Paper=Color.FromArgb(255,255,255),Muted=Color.FromArgb(89,84,117);
  Chip[] tiles=new Chip[Worlds.Ids.Length];
  Chip autostart=new Chip(),checkBtn=new Chip(),credit=new Chip();
- Label startupText=new Label(),releaseInfo=new Label(),version=new Label(),bendText=new Label(),curveText=new Label(),subtitle=new Label();
+ Label startupText=new Label(),releaseInfo=new Label(),version=new Label(),bendText=new Label(),curveText=new Label();
  Dial bend=new Dial{Value=68},curve=new Dial{Minimum=5,Maximum=44,Value=27};
  Chip boy=new Chip(),girl=new Chip(),choose=new Chip(),windows=new Chip(),min=new Chip(),close=new Chip();
  Label library=new Label(),option=new Label(),blurText=new Label(),tintText=new Label(),tag=new Label(),modeTitle=new Label();
@@ -82,64 +108,76 @@ sealed partial class Lagoon{
  void Place(Control c,int x,int y,int w,int h){
   c.Bounds=new Rectangle(U(x),U(y),U(w),U(h));c.BackColor=Paper;c.ForeColor=Chip.Ink;
   if(c is Label)((Label)c).TextAlign=ContentAlignment.MiddleRight;
+  if(c is Chip)((Chip)c).Unit=unit;
+  c.TabIndex=Controls.Count;
   Controls.Add(c);
  }
+ readonly ToolTip hints=new ToolTip{InitialDelay=380,ReshowDelay=120,AutoPopDelay=6500};
+ readonly Chip gear=new Chip(),play=new Chip(),sample=new Chip(),plowBtn=new Chip(),clearSnow=new Chip(),toss=new Chip();
+ readonly Label density=new Label();
+ readonly Dial snowAmount=new Dial{Minimum=5,Maximum=100,Value=60};
+ readonly Dial wind=new Dial{Minimum=-100,Maximum=100,Value=-14};
+ readonly Label windLabel=new Label();
+ void NameButton(Chip b,string label,Mark glyph,bool icon=false){
+  b.Glyph=glyph;b.IconOnly=icon;b.Text=b.AccessibleName=label;hints.SetToolTip(b,label);b.Invalidate();
+ }
  void LayoutUi(){
-  using(var g=CreateGraphics())unit=Math.Min(g.DpiX/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-12)/674f,(Screen.PrimaryScreen.WorkingArea.Width-12)/1040f));
+  using(var g=CreateGraphics())unit=Math.Min(g.DpiX/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-12)/676f,(Screen.PrimaryScreen.WorkingArea.Width-12)/1128f));
   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;
-  ClientSize=new Size(U(1040),U(674));StartPosition=FormStartPosition.CenterScreen;
+  ClientSize=new Size(U(1128),U(676));StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);Text="DeskAlive";
   using(var f=new Font("Vazir",12))family=f.Name=="Vazir"?"Vazir":"Segoe UI";
   BackColor=Paper;Font=Face(14);DoubleBuffered=true;
-  using(var path=Studio.Round(ClientRectangle,U(17)))Region=new Region(path);
+  using(var path=Studio.Round(ClientRectangle,U(19)))Region=new Region(path);
   using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("catalog"))using(var img=Image.FromStream(s))catalog=new Bitmap(img);
-  Place(close,20,15,34,32);close.Text="×";close.Font=Face(21);close.Click+=delegate{Close();};
-  Place(min,61,15,34,32);min.Text="−";min.Font=Face(19);min.Click+=delegate{WindowState=FormWindowState.Minimized;};
-  Place(language,112,15,87,32);language.Font=Face(13,true);
-  Place(privacy,209,15,164,32);privacy.Font=Face(12,true);privacy.Click+=delegate{UsageInfo();};
-  Place(resources,383,14,193,35);resources.Font=Face(12);resources.ForeColor=Muted;
-  Place(subtitle,586,14,231,35);subtitle.Font=Face(13);subtitle.ForeColor=Muted;
-  Place(autostart,709,456,92,34);Place(startupText,804,455,214,36);
-  autostart.Click+=delegate{ToggleLogin();};
-  Place(checkBtn,709,509,144,36);Place(version,856,509,162,36);
-  version.Text="DeskAlive   "+Releases.VersionText;version.Font=Face(14,true);
-  checkBtn.Click+=delegate{CheckRelease();};
-  Place(releaseInfo,709,549,309,29);releaseInfo.ForeColor=Muted;releaseInfo.Font=Face(13);
-  Place(credit,709,604,309,44);credit.Font=Face(13,true);
-  credit.Click+=delegate{Visit(Releases.Author);};
-  Place(library,715,72,303,34);library.Font=Face(18,true);
-  for(int i=0;i<tiles.Length;i++){
-   int key=i;var item=tiles[i]=new Chip{Tile=i,Catalog=catalog};
-   Place(item,709+(1-i%2)*159,115+i/2*109,150,100);
-   item.Font=Face(13,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
+  Place(close,12,10,44,44);close.Click+=delegate{Close();};
+  Place(min,57,10,44,44);min.Click+=delegate{WindowState=FormWindowState.Minimized;};
+  Place(language,116,10,102,44);language.Glyph=Mark.Globe;
+  Place(gear,225,10,44,44);gear.Click+=delegate{OpenPage(1-page);};
+  foreach(var b in new[]{close,min,gear,language,exit})b.Quiet=true;
+  Place(resources,290,11,208,42);resources.Font=Face(13);resources.ForeColor=Muted;resources.TextAlign=ContentAlignment.MiddleLeft;
+  resources.Cursor=Cursors.Hand;resources.Click+=delegate{OpenPage(1);};
+  Place(library,758,73,342,45);library.Font=Face(19,true);
+  int[] order={8,9,6,7,5,3,4,2,1,0};
+  for(int n=0;n<order.Length;n++){
+   int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
+   Place(item,754+(1-n%2)*180,122+n/2*106,172,99);
+   item.Font=Face(14,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
-  Place(title,208,74,448,33);title.Font=Face(21,true);
-  Place(tag,29,75,160,29);tag.ForeColor=Chip.Purple;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
-  DisplayControls();
-  Place(art,29,115,627,352);
+  Place(title,410,73,294,43);title.Font=Face(21,true);
+  Place(play,23,73,44,44);play.Quiet=true;play.Click+=delegate{paused=!paused;Labels();};
+  Place(tag,74,74,171,42);tag.ForeColor=Chip.Accent;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
+  DisplayControls();RugControls();
+  Place(art,26,125,680,382);art.AccessibleName="DeskAlive";
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
-  Place(tip,29,474,627,29);tip.ForeColor=Muted;tip.Font=Face(13);
-  Place(option,410,514,246,36);option.Font=Face(14,true);
-  Place(boy,179,514,130,38);Place(girl,29,514,140,38);
-  Place(paddingTitle,359,517,297,32);Place(padding,30,517,298,31);
-  Place(choose,29,505,96,32);Place(windows,130,505,106,32);
-  Place(gap,29,540,119,27);Place(glassGap,152,540,84,27);
-  Place(blur,244,506,115,27);Place(blurText,360,506,89,27);
-  Place(tint,244,540,115,27);Place(tintText,360,540,89,27);
-  Place(bend,455,506,115,27);Place(bendText,570,506,86,27);
-  Place(curve,455,540,115,27);Place(curveText,570,540,86,27);
-  foreach(var control in new Control[]{choose,windows,blurText,tintText,bendText,curveText,glassGap})control.Font=Face(12);
-  Place(modeTitle,390,575,266,27);modeTitle.ForeColor=Muted;modeTitle.Font=Face(13);
-  Place(autoPower,389,608,82,42);Place(eco,477,608,83,42);Place(balanced,566,608,90,42);
-  autoPower.Click+=delegate{manual=false;CheckPower();Labels();QueueSave();};
-  Place(go,29,603,222,48);go.Primary=true;go.Font=Face(16,true);
-  Place(exit,260,603,112,48);
-  Place(status,29,567,359,29);status.ForeColor=Muted;status.Font=Face(12);
+  Place(tip,28,511,676,32);tip.ForeColor=Muted;tip.Font=Face(14);
+  Place(sample,24,544,46,44);Place(plowBtn,78,544,125,44);Place(clearSnow,211,544,46,44);
+  Place(wind,270,544,128,44);Place(windLabel,401,544,75,44);
+  Place(snowAmount,483,544,126,44);Place(density,612,544,92,44);
+  wind.Changed=delegate{options.Look.Wind=wind.Value;ChangedWorld(false);SnowLabels();};
+  snowAmount.Changed=delegate{options.Look.SnowDensity=snowAmount.Value;ChangedWorld(false);SnowLabels();};
+  sample.Click+=delegate{ToggleSample();};
+  plowBtn.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.Sweep();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.Sweep();};
+  clearSnow.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.ResetFigure();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.ResetFigure();};
+  Place(toss,26,544,162,44);toss.Click+=delegate{if(demo!=null)demo.Toss();foreach(var s in surfaces)s.Scene.Toss();};
+  Place(option,321,544,383,44);option.Font=Face(14);
+  Place(boy,153,544,121,44);Place(girl,26,544,121,44);
+  Place(paddingTitle,399,544,305,44);Place(padding,26,544,337,44);
+  Place(choose,25,514,108,38);Place(windows,138,514,108,38);
+  Place(gap,25,552,126,37);Place(glassGap,152,552,94,37);
+  Place(blur,261,514,114,37);Place(blurText,378,514,96,37);
+  Place(tint,261,552,114,37);Place(tintText,378,552,96,37);
+  Place(bend,491,514,114,37);Place(bendText,608,514,96,37);
+  Place(curve,491,552,114,37);Place(curveText,608,552,96,37);
+  foreach(var control in new Control[]{choose,windows,blurText,tintText,bendText,curveText,glassGap})control.Font=Face(13);
+  Place(go,466,607,242,52);go.Primary=true;go.Font=Face(16,true);go.Glyph=Mark.Monitor;
+  Place(exit,20,610,44,46);
+  Place(status,72,605,379,55);status.ForeColor=Muted;status.Font=Face(13);status.Click+=delegate{if(!active&&!error)UsageInfo();};status.Cursor=Cursors.Hand;
   boy.Click+=delegate{Pick(0,10);};girl.Click+=delegate{Pick(0,20);};
   choose.Click+=delegate{using(var dialog=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.png;*.bmp",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)Photo(dialog.FileName);};
   windows.Click+=delegate{Photo(Backdrop.WindowsImage());};
-  padding.Changed=delegate{radius=padding.Value;UpdateStyle(false);QueueSave();};
-  gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();};
+  padding.Changed=delegate{radius=padding.Value;UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
+  gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.Y<U(62)){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
  }
  void DrawFolder(Graphics g,Point p){
@@ -170,68 +208,100 @@ sealed partial class Lagoon{
    s.Scene.Glass(reload?photo:profiles.Photos[(int)s.Plan.Role],blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
  void Pick(int index,int id){
-  current=index;chosen=id;drag=-1;
-  if(chosen==11&&photo==null)photo=Backdrop.WindowsImage();
-  SaveRole();UpdateStyle(true);Labels();QueueSave();
+  current=index;chosen=id;drag=-1;nextEdges=0;sampleVisible=true;previewLayer=null;sampleShift=Point.Empty;draggingSample=false;
+  if(chosen==11&&photo==null)photo=testMode?"":Backdrop.WindowsImage();
+  SaveRole();UpdateStyle(true);Labels();QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;
  }
  string AttachmentMessage(){
   switch(issue){
    case AttachmentIssue.Monitors:return T("یک یا دو نمایشگر در حالت گسترش لازم است.","Use one display or two in Extend mode.");
-   case AttachmentIssue.Resolution:return T("حداکثر وضوح هر نمایشگر ۳۸۴۰ در ۲۱۶۰ است.","Up to 3840 × 2160 per display.");
+   case AttachmentIssue.Resolution:return T("وضوح نمایشگر خارج از محدوده است. وضوح پایین‌تری انتخاب کن.","Unsupported display size. Try a lower resolution.");
    case AttachmentIssue.SpanBudget:return T("سرتاسری از سقف ۹۶ مگابایت گذشت. «اصلی» را بزن.","Span exceeds 96 MiB. Select Primary or Secondary.");
    case AttachmentIssue.Memory:return T("حافظه کافی نیست. وضوح را کاهش بده.","Not enough memory. Reduce display resolution.");
-   case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۱۵۰ درصد بگذار.","Set display scaling to 100–150%.");
+   case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۳۰۰ درصد بگذار.","Set display scaling to 100–300%.");
    case AttachmentIssue.Icons:return T("نمایش آیکن‌های دسکتاپ را روشن کن.","Enable Show desktop icons.");
    default:return T("اتصال ممکن نیست. فقط پیش‌نمایش فعال است.","Attachment unavailable. Preview only.");
   }
  }
+ void SnowLabels(){
+  NameButton(sample,sampleVisible?T("جمع کردن پنجرهٔ نمونه","Minimize sample window"):T("نمایش پنجرهٔ نمونه","Show sample window"),Mark.Window,true);
+  sample.Selected=sampleVisible;
+  hints.SetToolTip(sample,T("روی برف مکث کن، گلوله را جابه‌جا کن و برای رها شدن مکث کن. در پیش‌نمایش می‌توانی از کلیک هم استفاده کنی.","Hover to pick up snow, move it and pause to drop. In preview you can also click and drag."));
+  NameButton(plowBtn,T("برف‌روب","Plow"),Mark.Truck);
+  NameButton(clearSnow,T("پاک کردن آدم‌برفی","Clear snowman"),Mark.Reset,true);
+  density.Text=T("برف","Snow")+"  "+snowAmount.Value+"%";
+  windLabel.Text=T("باد","Wind")+"  "+(wind.Value<0?"←":wind.Value>0?"→":"·")+" "+Math.Abs(wind.Value);
+  wind.AccessibleName=windLabel.Text;
+  snowAmount.AccessibleName=density.Text;
+ }
  void Decorate(){
   for(int i=0;i<tiles.Length;i++){
-   tiles[i].Text=fa?Worlds.Fa[i]:Worlds.En[i];tiles[i].Selected=i==current;tiles[i].Invalidate();
+   var b=tiles[i];b.Text=fa?Worlds.Fa[i]:Worlds.En[i];b.Selected=i==current;b.Invalidate();
+   int j=i==8||i==6||i==5||i==4||i==1?0:1;b.Left=U(754+(fa?1-j:j)*180);
   }
-  bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen);
+  foreach(Control c in Controls)if(c is Chip||c is Label){
+   if(c==resources||c==version||c==tag)continue;
+   c.RightToLeft=fa?RightToLeft.Yes:RightToLeft.No;
+   if(c is Label)((Label)c).TextAlign=ContentAlignment.MiddleLeft;
+  }
+  bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
-  library.Text=T("مجموعهٔ والپیپرها","Wallpaper gallery");
-  tag.Text=T("●   پیش‌نمایش زنده","●   Live preview");
-  DisplayLabels();
-  tip.Text=faces?T("ماوس را روی تصویر حرکت بده تا شخصیت با نگاهش دنبالت کند.","Move across the preview to see the character follow your pointer."):
-   glass?T("عکس خودت یا تصویر فعلی ویندوز را انتخاب کن. پوشه‌های نمونه را جابه‌جا کن.","Choose a photo or the Windows wallpaper. Drag the sample folders to regroup the glass."):
-   T("پوشه‌های نمونه را روی تصویر بکش و رها کن.","Drag and release sample folders in the preview.");
-  subtitle.Text=T("والپیپر تعاملی ویندوز","Interactive wallpapers for Windows");
+  if(page==0)library.SetBounds(U(758),U(73),U(342),U(45));
+  library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
+  NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
+  NameButton(gear,T("تنظیمات","Settings"),Mark.Tune,true);gear.Selected=page==1;
+  NameButton(exit,T("خروج از برنامه","Quit DeskAlive"),Mark.Power,true);
+  NameButton(play,paused?T("ادامه","Resume"):T("مکث","Pause"),paused?Mark.Play:Mark.Pause,true);
+  tag.Text=paused?T("مکث","Paused"):T("پیش‌نمایش زنده","Live preview");
+  DisplayLabels();RugLabels();
+  tip.Visible=!glass;
+  tip.Text=faces?T("ماوس را حرکت بده و برای یک لبخند مکث کن.","Move the pointer, then pause for a smile."):
+   chosen==24?T("وسط فرش را بکش تا جابه‌جا شود. گوشهٔ پایین راست را بکش یا روی آن کلیک کن.","Drag the rug to move it. Pull or click the lower-right fold to reveal your icons."):
+   chosen==25?T("ماوس را زیر شفق بکش و بازتابش را روی آب ببین.","Sweep the sky to bend the light. Skim the water to make ripples."):
+   cat?T("سرش را نوازش کن یا با یک حرکت سریع کاموا را برایش پرت کن.","Stroke the kitten’s head or flick the yarn across the rug."):
+   snow?T("روی لبه بکش تا برف بریزد. برای آدم‌برفی، مکث کن و سه گلوله روی هم بگذار.","Brush the edge to clear snow. Hover to lift a ball and stack three for a snowman."):
+   chosen==21?T("کنار یک گل مکث کن تا شب‌تاب‌ها دورش جمع شوند.","Pause by a flower to gather fireflies."):
+   chosen==16?T("نور فانوس را بچرخان یا پوشه‌ها را به هم نزدیک کن تا یخ‌ها یکی شوند.","Guide the beam or move folders together to join the ice."):
+   T("پوشه‌ها را به هم نزدیک کن تا جزیره‌ها یکی شوند.","Drag the folders together to join the islands.");
   LoginText();UpdateText();UsageLabels();
-  credit.Text=T("ساختهٔ سجاد پروانه   ↗","Made by Sajad Parvaneh   ↗");
-  modeTitle.Text=manual?T("حالت مصرف","Performance"):low?T("خودکار · کم‌مصرف","Auto · Eco"):T("خودکار · متعادل","Auto · Balanced");
-  foreach(var l in new[]{title,library,tip,status,option,modeTitle,paddingTitle,blurText,tintText,glassGap,bendText,curveText,releaseInfo,startupText}){l.RightToLeft=fa?RightToLeft.Yes:RightToLeft.No;l.TextAlign=ContentAlignment.MiddleLeft;}
-  boy.Text=T("پسر","Boy");girl.Text=T("دختر","Girl");option.Text=T("انتخاب شخصیت","Character");
+  NameButton(credit,T("ساختهٔ سجاد پروانه","Made by Sajad Parvaneh"),Mark.Link);
+  modeTitle.Text=loadGuard.Critical?T("فشار حافظه","Memory pressure"):loadGuard.Limited?T("کاهش مصرف","Reduced detail"):workHours?T("ساعات تمرکز","Quiet hours"):T("مصرف انرژی","Energy");
+  boy.Text=T("پسر","Boy");girl.Text=T("دختر","Girl");option.Text=T("شخصیت","Character");
   boy.Visible=girl.Visible=option.Visible=cast;
   girl.Selected=chosen==20;boy.Selected=chosen==10;boy.Invalidate();girl.Invalidate();
   padding.Visible=paddingTitle.Visible=chosen==0||chosen==16;
-  option.Bounds=new Rectangle(U(410),U(514),U(246),U(36));option.ForeColor=Chip.Ink;
-  if(faces)tip.Text=T("ماوس را حرکت بده و کمی مکث کن تا لبخندش را ببینی.","Move the pointer, then pause for a smile.");
-  if(chosen==16)tip.Text=T("نور فانوس را بچرخان یا پوشه‌ها را به هم نزدیک کن تا یخ‌ها یکی شوند.","Guide the beam or drag folders together to join the ice.");
-  if(chosen==21||chosen==13){
-   option.Visible=true;option.Bounds=new Rectangle(U(29),U(509),U(627),U(45));option.ForeColor=Chip.Purple;
-   if(chosen==21)tip.Text=T("روی گل‌ها حرکت کن و کنار یکی از آن‌ها مکث کن.","Brush past the flowers, then pause beside one.");
-   option.Text=chosen==21?T("شب‌تاب‌ها دور نزدیک‌ترین گل جمع می‌شوند و گل باز می‌شود.","Fireflies gather around the nearest flower as it blooms."):T("غول برفی با چشم‌هایش رد ماوس را می‌گیرد و گاهی پلک می‌زند.","Snow Puff tracks the pointer and blinks occasionally.");
-  }
+  padding.AccessibleName=paddingTitle.Text;
+  hints.SetToolTip(art,null);
+  toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
+  foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
+  if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
+  if(chosen==21||chosen==13||chosen==25||cat){
+   tip.SetBounds(U(201),U(522),U(503),U(68));
+  }else tip.SetBounds(U(28),U(511),U(676),U(32));
   bend.Visible=curve.Visible=bendText.Visible=curveText.Visible=gap.Visible=glassGap.Visible=blurText.Visible=blur.Visible=tintText.Visible=tint.Visible=windows.Visible=choose.Visible=glass;
-  choose.Text=T("انتخاب عکس","Choose photo");windows.Text=T("تصویر ویندوز","Windows photo");
+  NameButton(choose,T("عکس","Photo"),Mark.Photo);NameButton(windows,T("ویندوز","Windows"),Mark.Grid);
   bendText.Text=T("شکست  ","Bend  ")+bend.Value;curveText.Text=T("گردی  ","Corners  ")+curve.Value;
   glassGap.Text=T("فاصله  ","Gap  ")+gap.Value;
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
+  blur.AccessibleName=blurText.Text;gap.AccessibleName=glassGap.Text;tint.AccessibleName=tintText.Text;bend.AccessibleName=bendText.Text;curve.AccessibleName=curveText.Text;
   eco.Text=T("کم‌مصرف","Eco");balanced.Text=T("متعادل","Balanced");
   eco.Selected=manual&&low;balanced.Selected=manual&&!low;eco.Invalidate();balanced.Invalidate();
-  status.ForeColor=error?Color.FromArgb(161,47,37):Muted;
+  status.ForeColor=error?Color.FromArgb(164,52,32):Muted;
   status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("با فعال‌سازی، آمار هفتگی خودکار ارسال می‌شود.","Activation starts automatic weekly usage reports.");
   go.Text=active?T("بازگشت به دسکتاپ","Hide settings"):T("فعال‌کردن والپیپر","Activate wallpaper");
   Invalidate();
  }
  protected override void OnPaint(PaintEventArgs e){
   base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var p=new Pen(Color.FromArgb(224,225,238),1)){g.DrawLine(p,0,U(62),Width,U(62));g.DrawLine(p,U(684),U(62),U(684),Height);g.DrawLine(p,U(709),U(446),U(1018),U(446));g.DrawLine(p,U(709),U(498),U(1018),U(498));g.DrawLine(p,U(29),U(571),U(656),U(571));}
-  using(var f=new Font("Segoe UI",21*unit,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"DeskAlive",f,new Rectangle(U(793),U(8),U(176),U(46)),Chip.Ink,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
-  using(var b=new SolidBrush(Chip.Purple))using(var path=Studio.Round(new Rectangle(U(980),U(12),U(38),U(38)),U(12)))g.FillPath(b,path);
-  using(var p=new Pen(Color.White,2.4f*unit)){p.StartCap=p.EndCap=LineCap.Round;for(int j=0;j<2;j++){int y=30+j*6;g.DrawBezier(p,U(988),U(y),U(996),U(y-9),U(1001),U(y+9),U(1010),U(y-2));}}
-  using(var brush=new SolidBrush(Color.Aquamarine))g.FillEllipse(brush,U(1003),U(19),U(5),U(5));
+  using(var p=new Pen(Color.FromArgb(230,228,242),unit)){
+   g.DrawLine(p,0,U(64),Width,U(64));g.DrawLine(p,U(730),U(64),U(730),Height);
+   g.DrawLine(p,U(27),U(595),U(705),U(595));g.DrawLine(p,U(109),U(21),U(109),U(43));
+   if(page==1)foreach(int y in new[]{291,444,518})g.DrawLine(p,U(758),U(y),U(1100),U(y));
+  }
+  using(var f=new Font("Segoe UI",21*unit,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"DeskAlive",f,new Rectangle(U(856),U(7),U(198),U(47)),Chip.Ink,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
+  var icon=new Rectangle(U(1062),U(13),U(38),U(38));
+  using(var b=new LinearGradientBrush(icon,Color.FromArgb(143,113,249),Color.FromArgb(86,54,203),55f))
+  using(var path=Studio.Round(icon,U(12)))g.FillPath(b,path);
+  Symbols.Draw(g,Mark.Wave,U(1081),U(31),U(29),Paper);
  }
 }

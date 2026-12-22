@@ -85,21 +85,9 @@ sealed partial class Lagoon {
  }
  void UsageInfo(){
   MessageBox.Show(this,T(
-   "پس از اولین فعال‌سازی دستی، برنامه برای شمارش والپیپرهای فعال هر هفته یک کد تصادفی تازه و اینکه این اولین گزارش است یا نه به n8n.daastanam.ir می‌فرستد. گزارش خودکار است. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد.\n\nهیچ نام فایل، شناسهٔ دستگاه یا آماری از مصرف سیستم ارسال نمی‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. کدها پس از حدود سه هفته پاک می‌شوند و فقط آمار کلی در گیت‌هاب منتشر می‌شود. بدون اینترنت هم می‌توانی از والپیپر استفاده کنی.",
-   "After the first manual activation, active wallpapers automatically report a fresh random weekly receipt and a first-report flag to n8n.daastanam.ir. Preview alone sends nothing.\n\nNo filenames, device ID or performance data are sent. The server sees your IP during the connection. Receipts expire after about three weeks. Only totals are public on GitHub. Wallpapers also work offline."),
+   "پس از اولین فعال‌سازی دستی، برنامه برای شمارش والپیپرهای فعال هر هفته یک کد تصادفی تازه و اینکه این اولین گزارش است یا نه به سرور آمار می‌فرستد. گزارش خودکار است. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد.\n\nهیچ نام فایل، شناسهٔ دستگاه یا آماری از مصرف سیستم ارسال نمی‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. کدها پس از حدود سه هفته پاک می‌شوند و فقط آمار کلی در گیت‌هاب منتشر می‌شود. بدون اینترنت هم می‌توانی از والپیپر استفاده کنی.",
+   "After the first manual activation, active wallpapers automatically report a fresh random weekly receipt and a first-report flag to the statistics service. Preview alone sends nothing.\n\nNo filenames, device ID or performance data are sent. The server sees your IP during the connection. Receipts expire after about three weeks. Only totals are public on GitHub. Wallpapers also work offline."),
    "DeskAlive",MessageBoxButtons.OK,MessageBoxIcon.Information);
  }
  async void ReportUsage(){await usage.Report(DateTime.UtcNow,active&&!recover&&visible);}
- void SampleResources(long now){
-  if(!Visible||WindowState==FormWindowState.Minimized||now<sampleAfter)return;
-  sampleAfter=now+2000;
-  try{
-   using(var p=Process.GetCurrentProcess()){
-    long cpu=(long)p.TotalProcessorTime.TotalMilliseconds;
-    string load=priorTime==0?"…":((cpu-priorCpu)*100.0/((now-priorTime)*Environment.ProcessorCount)).ToString("0.0")+"%";
-    resources.Text="CPU  "+load+"     RAM  "+(p.WorkingSet64/1048576)+" MiB";
-    priorCpu=cpu;priorTime=now;
-   }
-  }catch(System.ComponentModel.Win32Exception){resources.Text="";}
- }
 }

@@ -1,4 +1,12 @@
-﻿# DeskAlive 0.4.0 • Windows x64
+﻿# DeskAlive 0.6.0
+
+[Windows x64 checks, rug hit testing and limitations](TEST-0.6.0.md)
+
+## DeskAlive 0.5.0
+
+[Windows x64 checks and resource measurements](TEST-0.5.0.md) cover the earlier local test package.
+
+## DeskAlive 0.4.0 • Windows x64
 
 The release build passed `build.ps1 -Test` and the preview-only Acceptance harness with temporary settings. Tests cover no reports from preview or unattended upgrades, automatic reporting after activation, offline retries across restarts, weekly rollover and the exact GitHub ZIP URL. The suite uses a fake transport. Two separate live diagnostic requests to the reserved all-zero receipt produced one excluded row and zero active reports. No real user's usage is included in this verification. The physical checks listed below remain open. The performance data was collected on the earlier dual-display candidate.
 

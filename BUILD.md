@@ -1,10 +1,12 @@
-﻿# Building DeskAlive 0.4.0
+﻿# Building DeskAlive 0.6.0
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
     .\build.ps1 -Test
 
 This compiles the gallery renderer, generates the thumbnail catalog, runs the lagoon, scene, startup and display regression tests, regenerates the icon and builds DeskAlive.exe. For the standard offline build, run .\build.ps1 using the included icon. The local C# compiler uses /unsafe for bounded bitmap reads, compositing and scaling. The offline build needs no npm install.
+
+WorldTests.cs covers rug clipping, sizing and saved profiles, aurora wake and rest, the snow model, wind, window motion, plowing, kitten gestures and rest, the settings panel, power controls and local preferences. It also exercises legacy preset and climate helpers. The current UI omits the former editor, automatic weather and audio input. The build embeds the snow village, kitten atlas and room under models. Keep these files with the source. Measure-Worlds.ps1 takes a local path to the v0.4.0 source as -Baseline and runs a separate process for each simulated scenario.
 
 DisplaysTest.cs uses a temporary profile and synthetic display snapshots. It also probes the attached screens with invisible windows in the PerMonitorV2 process. No layer attaches to Explorer in these checks. The test entry point is DisplayTest. The normal build skips all tests.
 
@@ -24,6 +26,11 @@ The startup and version parsing test uses its own temporary directory. Add the a
     .\OptionsTest.exe
 
 Dot-sourcing the script exposes the same compiler, sources and resources for developer binaries.
+
+    & $compiler @appFlags /main:EdgeProbe /out:EdgeProbe.exe EdgeProbe.cs @runtime @scene @assets
+    .\EdgeProbe.exe
+
+EdgeProbe moves one transparent test window outside the virtual desktop and checks the native window frame, snow loss and particle spill. It does not verify live Explorer compositing. On success it prints both positions and a spill rectangle and exits with code 0.
 
     & $compiler /nologo /unsafe /platform:x64 /optimize+ /out:BenchFinal.exe BenchFinal.cs @scene @assets
     .\BenchFinal.exe

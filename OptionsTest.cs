@@ -48,18 +48,20 @@ class OptionsTest {
    File.Delete(Path.Combine(scratch,"usage-v1.txt"));
    Directory.Delete(scratch);
    var current=new Version(Releases.VersionText);
-   Check(Releases.Parse("{\"tag_name\":\"v0.3.0\"}")<current,"previous release");
-   Check(Releases.Parse("{\"tag_name\":\"v0.5.0\"}")>current,"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.4.0\"}")==current,"same release");
-   string asset="DeskAlive-0.5.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.5.0/"+asset;
-   string jsonAsset="{\"tag_name\":\"v0.5.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
+   Check(Releases.Parse("{\"tag_name\":\"v0.4.0\"}")<current,"previous release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.7.0\"}")>current,"new release");
+   Check(Releases.Parse("{\"tag_name\":\"0.6.0\"}")==current,"same release");
+   string asset="DeskAlive-0.7.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.7.0/"+asset;
+   string jsonAsset="{\"tag_name\":\"v0.7.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
    Check(Releases.Read(jsonAsset).Download==url&&Releases.Read(jsonAsset.Replace("github.com","example.org")).Download==null,"exact ZIP or release fallback");
-   try{Releases.Read("{\"tag_name\":\"v0.5.0\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
+   try{Releases.Read("{\"tag_name\":\"v0.7.0\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
    Check(Lagoon.FitsDisplay(new System.Drawing.Size(1920,1080))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3440,1440))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3840,2160)),"display sizes");
-   Check(!Lagoon.FitsDisplay(new System.Drawing.Size(3841,2160))&&
-         !Lagoon.FitsDisplay(new System.Drawing.Size(3840,2161)),"buffer limits");
+   Check(Lagoon.FitsDisplay(new System.Drawing.Size(2160,3840))&&
+         Lagoon.FitsDisplay(new System.Drawing.Size(7680,4320))&&
+         !Lagoon.FitsDisplay(new System.Drawing.Size(8192,8192))&&
+         !Lagoon.FitsDisplay(new System.Drawing.Size(0,2161)),"portrait and bounded high resolution");
    try{Releases.Parse("{\"tag_name\":\"preview\"}");throw new Exception();}catch(FormatException){}
    if(args.Length>0){
     var v=Releases.Latest().GetAwaiter().GetResult();

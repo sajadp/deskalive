@@ -9,12 +9,17 @@ using System.Web.Script.Serialization;
 sealed class DisplaySettings {
  public int Slot=1;
  public int[] Themes;
+ public int[] RugStyle={0,0,0},RugSize={78,78,78},RugX={5000,5000,5000},RugY={5000,5000,5000};
+ static bool Range(int[] v,int lo,int hi){
+  return v!=null&&v.Length==3&&Array.TrueForAll(v,n=>n>=lo&&n<=hi);
+ }
  public string[] Photos;
  public DisplayRole Selected(int count){
   return count==2?(DisplayRole)Slot:DisplayRole.Primary;
  }
  public bool Valid(){
   if(Slot<0||Slot>2||Themes==null||Photos==null||Themes.Length!=3||Photos.Length!=3)return false;
+  if(!Range(RugStyle,0,2)||!Range(RugSize,25,95)||!Range(RugX,0,10000)||!Range(RugY,0,10000))return false;
   foreach(int theme in Themes)if(theme!=20&&Array.IndexOf(Worlds.Ids,theme)<0)return false;
   return true;
  }
@@ -54,7 +59,7 @@ sealed partial class Lagoon {
   for(int i=0;i<displayButtons.Length;i++){
    var role=(DisplayRole)i;
    var button=displayButtons[i];
-   Place(button,29+123*i,73,116,34);
+   Place(button,74+110*i,74,108,42);
    button.Font=Face(13,true);
    button.Click+=delegate{ChooseRole(role);};
   }
@@ -62,12 +67,15 @@ sealed partial class Lagoon {
  void DisplayLabels(){
   bool dual=displays!=null&&displays.Length==2;
   tag.Visible=!dual;
-  title.Bounds=dual?new Rectangle(U(403),U(74),U(253),U(33)):new Rectangle(U(208),U(74),U(448),U(33));
+  title.Bounds=new Rectangle(U(fa?410:26),U(73),U(294),U(43));
+  tag.Left=U(fa?74:496);play.Left=U(fa?23:664);tag.TextAlign=fa?ContentAlignment.MiddleLeft:ContentAlignment.MiddleRight;
   displayButtons[0].Text=T("سرتاسری","Span");
   displayButtons[1].Text=T("اصلی","Primary");
-  displayButtons[2].Text=T("نمایشگر دوم","Secondary");
+  displayButtons[2].Text=T("دوم","Second");
   for(int i=0;i<displayButtons.Length;i++){
    var b=displayButtons[i];b.Enabled=b.Visible=dual;
+   b.Left=U((fa?74:329)+110*i);
+   b.Glyph=i==0?Mark.Span:i==1?Mark.One:Mark.Two;
    b.Selected=(int)selected==i;b.Invalidate();
   }
  }
@@ -86,10 +94,10 @@ sealed partial class Lagoon {
   profiles.Themes[(int)selected]=chosen;
   profiles.Photos[(int)selected]=photo;
   // A legacy single-screen installation without a display profile still
-  // writes nothing unless startup was explicitly enabled.
+  // writes nothing unless startup or rug settings were chosen.
   if(displays.Length!=2&&!File.Exists(settingsFile)){
    for(int i=0;i<3;i++){profiles.Themes[i]=chosen;profiles.Photos[i]=photo;}
-   return;
+   if(chosen!=24)return;
   }
   try{profiles.Write(settingsFile);profileError=false;}
   catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);profileError=true;}
@@ -135,6 +143,7 @@ sealed partial class Lagoon {
    int id=profiles.Themes[slot];
    var surface=new DisplaySurface(output,id,radius,low);
    surfaces.Add(surface);
+   ApplyWorld(surface.Scene);
    if(Studio.Free(id))surface.Scene.Set(new System.Collections.Generic.List<Point>(),true);
    if(id==11){
     try{surface.Scene.Glass(profiles.Photos[slot],blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);}

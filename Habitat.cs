@@ -18,7 +18,11 @@ sealed class Habitat {
  {0x051429,0x236469,0x84b9b2,0x102e34,0x355d53,0x082329,0x1f5a48,0x8dc695,0xd1fff5},
  {0x117d97,0x65e2d4,0xffedc4,0xbe965e,0xf5dda2,0x26432a,0x5b892e,0xcce36a,0xffffff}};
  public int Id;
- public int this[int n]{get{return tones[Id==16?4:Id,n];}}
+ public SkyState Sky;
+ public int this[int n]{get{
+  int c=tones[Id==16?4:Id,n];
+  return Id==0&&Sky!=null&&n>=3&&n<=7?Sky.Foliage(c,n):c;
+ }}
  public Habitat(int id){Id=id;}
  public static Color C(int rgb,int alpha=255){return Color.FromArgb(alpha,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
  public static int Mix(int a,int b,double t){

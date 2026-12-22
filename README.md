@@ -4,25 +4,29 @@
 
 **Interactive wallpapers for Windows** · **والپیپر تعاملی ویندوز**
 
-[**Download for Windows x64**](https://github.com/sajadp/deskalive/releases/download/v0.4.0/DeskAlive-0.4.0-win-x64.zip) · [**دانلود نسخهٔ ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.4.0/DeskAlive-0.4.0-win-x64.zip) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.4.0) · [راهنمای فارسی](#فارسی)
+[**Download for Windows x64**](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-0.6.0-win-x64.zip) · [**دانلود نسخهٔ ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-0.6.0-win-x64.zip) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.6.0) · [راهنمای فارسی](#فارسی)
 
-[![Two folders joining on a single island in DeskAlive](media/DeskAlive-Islands.webp)](https://github.com/sajadp/deskalive/raw/refs/heads/main/media/DeskAlive-Share-720p.mp4)
+**Hide the mess under a Persian rug. Pull a corner to get your icons back.**
+
+[![A Persian rug folds back to reveal sample desktop folders](media/Rug.webp)](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-Rug.mp4)
+
+[**Watch the rug demo · 13s**](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-Rug.mp4) · [**See all ten wallpapers**](media/DeskAlive-06.png)
 
 [**Watch the 32-second film**](https://github.com/sajadp/deskalive/raw/refs/heads/main/media/DeskAlive-Share-720p.mp4) · [**تماشای ویدیوی معرفی**](https://github.com/sajadp/deskalive/raw/refs/heads/main/media/DeskAlive-Share-720p.mp4) · [Full HD](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
 
 </div>
 
-Move two folders together and their islands join. Guide a lighthouse beam across the ice. Hold the pointer still and a character smiles back. DeskAlive brings six interactive scenes to the space behind your Windows icons.
+DeskAlive brings **ten interactive wallpapers** to Windows. Drag the middle of a rug to move it, then pull the lower-right fold. Click the remaining corner to put it back. Choose Toranj, Lotus or Chaharbagh and set the size from 25% to 95%. The rug covers icons visually. Your files and icon positions stay put.
 
 <div dir="rtl">
 
-دو پوشه را به هم نزدیک کن تا جزیره‌هایشان یکی شوند. نور فانوس را روی آب بچرخان یا کنار یک گل مکث کن تا شب‌تاب‌ها دورش جمع شوند. با DeskAlive می‌توانی هر شش محیط را پیش از فعال‌سازی، در پنجرهٔ برنامه امتحان کنی.
+دسکتاپت شلوغ شده؟ یک فرش ایرانی روی آیکن‌ها پهن کن. وسطش را بکش تا جابه‌جا شود و گوشهٔ پایین راست را تا بزن تا به پوشه‌ها برسی. از بین ترنج، نیلوفر و چهارباغ انتخاب کن. اندازه و جای فرش برای هر نقش نمایشگر جدا ذخیره می‌شود. هر ده والپیپر را می‌توانی پیش از فعال‌سازی امتحان کنی.
 
 </div>
 
-> **v0.4.0 · Windows x64** · Unsigned portable ZIP for .NET Framework 4.8. Each display up to 3840 × 2160 at 100–150% scaling. Two-monitor operation is experimental and tested in simulation only. Span checks its three main buffers against a 96 MiB limit before allocation.
+> **v0.6.0 · Windows x64** · Unsigned portable ZIP, .NET Framework 4.8. Rendering works offline. Live rug checks ran on one Windows 10 screen. Dual displays remain experimental. [Test results and limits](TEST-0.6.0.md)
 >
-> این نسخه امضای دیجیتال ندارد. پشتیبانی دو نمایشگر آزمایشی است و هنوز روی دو مانیتور واقعی تأیید نشده است. در حالت سرتاسری، برنامه پیش از ساخت تصویر سقف ۹۶ مگابایت دودویی را برای سه بافر اصلی بررسی می‌کند.
+> نسخهٔ پرتابل امضای دیجیتال ندارد. اجرای والپیپر آفلاین است. فرش روی یک نمایشگر ویندوز ۱۰ آزمایش شد. پشتیبانی دو نمایشگر فقط شبیه‌سازی شده است.
 
 **[Weekly statistics · آمار هفتگی](STATS.md)** · Automatic weekly reporting starts after manual activation. [Details](#privacy-and-control)
 
@@ -30,7 +34,7 @@ Move two folders together and their islands join. Guide a lighthouse beam across
 
 ## Dual displays · پشتیبانی دو نمایشگر
 
-Select **Primary** or **Secondary** to set a wallpaper on each display in Extend mode. Choose **Span** for a continuous scene. The app hides these controls when only one display is available. [CPU and RAM measurements, test limits and battery status](PERFORMANCE.md).
+Select **Primary** or **Second** to set a wallpaper on each display in Extend mode. Choose **Span** for a continuous scene. The app hides these controls when only one display is available. [CPU and RAM measurements, test limits and battery status](PERFORMANCE.md).
 
 Thanks to [@bootramp](https://github.com/bootramp) for identifying the missing dual-display support and implementing the first solution in [PR #1](https://github.com/sajadp/deskalive/pull/1). We reworked it on the v0.3.1 codebase with per-display DPI, independent visibility checks and a memory limit for Span.
 
@@ -44,16 +48,20 @@ Thanks to [@bootramp](https://github.com/bootramp) for identifying the missing d
 
 ## Get started
 
-1. [Download the portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.4.0/DeskAlive-0.4.0-win-x64.zip), extract it to a permanent folder and open `DeskAlive.exe`. Select **English** in the upper left if needed.
+1. [Download the portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-0.6.0-win-x64.zip), extract it to a permanent folder and open `DeskAlive.exe`. Select **English** in the upper left if needed.
 2. Select a wallpaper. Move your pointer across the preview, or drag the sample folders in **Glow Lagoon**, **Polar Light** or **Liquid Glass**.
 3. Choose **Activate wallpaper**. Double-click the purple tray icon to reopen settings. Right-click for **Pause**, **Deactivate** or **Quit**.
 
-[Gallery and controls](media/gallery.png) · [English guide](Readme-en.txt) · [Build from source](BUILD.md) · [Test report](TESTS.md) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.4.0/SHA256SUMS.txt)
+[Gallery and controls](media/DeskAlive-06.png) · [English guide](Readme-en.txt) · [Build from source](BUILD.md) · [Test report](TESTS.md) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.6.0/SHA256SUMS.txt)
 
-## Six scenes to try
+## Ten scenes to try
 
 | Wallpaper | Interaction |
 |---|---|
+| **Persian Rug** | Move, resize or lift a woven rug. Use the round arrow to unfold and recenter it. |
+| **Northern Lights** | Sweep the sky to bend a curtain of light. Skim the lake to send a ripple through its reflection. |
+| **Snowfall** | Set wind and snowfall. Shake snow off a window, build a snowman or send the yellow plow across the desktop. |
+| **Kitten & Yarn** | Stroke a forehead, toss some yarn, then watch the kitten settle down for a nap. |
 | **Glow Lagoon** | Move folders closer to connect their islands. Lead a lantern fish around the coast. |
 | **Polar Light** | Aim the lighthouse beam while a dolphin swims its own route and penguins stroll on the ice. |
 | **Liquid Glass** | [Use your own photo](media/glass.png) and adjust blur, tint, spacing, refraction and corners. |
@@ -69,7 +77,7 @@ Thanks to [@bootramp](https://github.com/bootramp) for identifying the missing d
 
 - Wallpaper rendering runs locally. No account or admin privileges needed. The app reads icon positions through Explorer and leaves your files and icon arrangement alone.
 - **Launch at sign-in** is off by default. Enabling it requires confirmation and saves the chosen settings and photo path locally. Turn it off before moving the folder.
-- After the first manual activation, an active, visible wallpaper automatically sends a fresh random weekly receipt and a first-report flag to n8n.daastanam.ir. Preview alone sends nothing. The local record in %LOCALAPPDATA%\DeskAlive\usage-v1.txt prevents duplicate submissions across restarts. The server sees network addresses during transport. The workflow retains receipts for about three weeks and publishes aggregate counts only. No device ID, file names, cursor positions or performance readings are sent. Rendering still works offline.
+- After the first manual activation, an active, visible wallpaper automatically sends a fresh random weekly receipt and a first-report flag to the statistics service. Preview alone sends nothing. The local record in %LOCALAPPDATA%\DeskAlive\usage-v1.txt prevents duplicate submissions across restarts. The server sees network addresses during transport. The workflow retains receipts for about three weeks and publishes aggregate counts only. No device ID, file names, cursor positions or performance readings are sent. Rendering still works offline.
 - **Check updates** contacts GitHub on demand. Older builds open the latest release page on a second click. Starting with v0.4.0, a second click opens the matching ZIP when available. Quit the old copy before extracting the new one. There is no automatic installer.
 - **Auto** selects Eco on battery and Balanced on AC. The CPU and RAM readings in settings are local process samples. CPU is normalized to all logical processors and RAM is the working set.
 - **Eco** reduces activity. If the desktop shell is unsupported, the preview remains available. See [testing notes](TESTS.md) for limitations.
@@ -80,9 +88,9 @@ Thanks to [@bootramp](https://github.com/bootramp) for identifying the missing d
 
 ### راه‌اندازی سریع
 
-۱. [فایل ZIP ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.4.0/DeskAlive-0.4.0-win-x64.zip) را در یک پوشهٔ ثابت از حالت فشرده خارج کن و فایل <bdi dir="ltr">DeskAlive.exe</bdi> را باز کن. برای اجرای والپیپر به اینترنت، حساب کاربری یا دسترسی مدیر نیاز نداری.
+۱. [فایل ZIP ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-0.6.0-win-x64.zip) را در یک پوشهٔ ثابت از حالت فشرده خارج کن و فایل <bdi dir="ltr">DeskAlive.exe</bdi> را باز کن. برای اجرای والپیپر به اینترنت، حساب کاربری یا دسترسی مدیر نیاز نداری.
 
-۲. از بین شش تم یکی را انتخاب کن. در تالاب و قطب، پوشه‌های نمونه را جابه‌جا کن تا جزیره‌ها به هم وصل شوند. در حالت شیشه‌ای، عکس خودت را انتخاب کن و میزان ماتی، تیرگی، فاصله، شکست نور و گردی گوشه‌ها را تغییر بده.
+۲. از بین ده تم یکی را انتخاب کن. در تالاب و قطب، پوشه‌های نمونه را جابه‌جا کن تا جزیره‌ها به هم وصل شوند. در حالت شیشه‌ای، عکس خودت را انتخاب کن و میزان ماتی، تیرگی، فاصله، شکست نور و گردی گوشه‌ها را تغییر بده.
 
 ۳. «فعال‌کردن والپیپر» را بزن. برای باز کردن تنظیمات روی آیکن بنفش کنار ساعت دوبار کلیک کن. با راست‌کلیک می‌توانی انیمیشن را متوقف کنی، والپیپر را غیرفعال کنی یا از برنامه خارج شوی.
 
@@ -90,13 +98,13 @@ Thanks to [@bootramp](https://github.com/bootramp) for identifying the missing d
 
 برنامه برای رسم جزیره‌ها مختصات آیکن‌ها را می‌خواند و چیدمان دسکتاپ را تغییر نمی‌دهد. اجرای خودکار پیش‌فرض خاموش است و فقط با تأیید تو فعال می‌شود. در این حالت تنظیمات و مسیر عکس روی رایانهٔ خودت ذخیره می‌شوند. پیش از جابه‌جایی پوشهٔ برنامه، این گزینه را خاموش کن.
 
-پس از اولین فعال‌سازی دستی، وقتی والپیپر فعال و قابل‌دیدن باشد، هر هفته یک کد تصادفی تازه و وضعیت اولین گزارش به‌طور خودکار به n8n.daastanam.ir ارسال می‌شود. در پیش‌نمایش گزارشی ارسال نمی‌شود. برنامه برای جلوگیری از شمارش تکراری، وضعیت را در %LOCALAPPDATA%\DeskAlive\usage-v1.txt نگه می‌دارد. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. کدها پس از حدود سه هفته پاک می‌شوند و فقط آمار کلی در گیت‌هاب منتشر می‌شود. شناسهٔ دستگاه، نام فایل‌ها، مختصات ماوس و مصرف سیستم ارسال نمی‌شوند. والپیپر آفلاین هم کار می‌کند.
+پس از اولین فعال‌سازی دستی، وقتی والپیپر فعال و قابل‌دیدن باشد، هر هفته یک کد تصادفی تازه و وضعیت اولین گزارش به‌طور خودکار به سرور آمار ارسال می‌شود. در پیش‌نمایش گزارشی ارسال نمی‌شود. برنامه برای جلوگیری از شمارش تکراری، وضعیت را در %LOCALAPPDATA%\DeskAlive\usage-v1.txt نگه می‌دارد. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. کدها پس از حدود سه هفته پاک می‌شوند و فقط آمار کلی در گیت‌هاب منتشر می‌شود. شناسهٔ دستگاه، نام فایل‌ها، مختصات ماوس و مصرف سیستم ارسال نمی‌شوند. والپیپر آفلاین هم کار می‌کند.
 
 با «بررسی نسخه» ریلیز جدید را پیدا کن. در نسخه‌های قدیمی، کلیک دوم صفحهٔ ریلیز را باز می‌کند. از نسخهٔ ۰٫۴٫۰، اگر فایل نسخهٔ جدید پیدا شود با کلیک دوم می‌توانی ZIP را مستقیم بگیری. حالت خودکار روی باتری به کم‌مصرف برمی‌گردد. اعداد پردازنده و حافظه در نوار بالا مربوط به خود برنامه‌اند.
 
-این نسخه برای یک یا دو نمایشگر تا وضوح ۳۸۴۰ در ۲۱۶۰ و مقیاس ۱۰۰ تا ۱۵۰ درصد طراحی شده و به دات‌نت فریم‌ورک ۴٫۸ نیاز دارد. اگر اتصال به دسکتاپ ممکن نباشد، همچنان می‌توانی از پیش‌نمایش استفاده کنی.
+برنامه به دات‌نت فریم‌ورک ۴٫۸ نیاز دارد. در حالت مستقل، وضوح رندر برای نمایشگرهای بزرگ ممکن است نصف شود. برای دو نمایشگر 4K از حالت مستقل استفاده کن. اگر اتصال به دسکتاپ ممکن نباشد، همچنان می‌توانی از پیش‌نمایش استفاده کنی.
 
-[راهنمای کامل فارسی](Readme-fa.txt) · [تصویر تنظیمات](media/gallery.png) · [گزارش مشکل](https://github.com/sajadp/deskalive/issues/new/choose)
+[راهنمای کامل فارسی](Readme-fa.txt) · [تصویر تنظیمات](media/DeskAlive-06.png) · [گزارش مشکل](https://github.com/sajadp/deskalive/issues/new/choose)
 
 </div>
 
@@ -111,6 +119,8 @@ If DeskAlive earned a spot on your desktop, a star helps others find it.
 اگر DeskAlive روی دسکتاپت ماندگار شد، با یک ستاره کمک کن بقیه هم پیدایش کنند.
 
 </div>
+
+Built in C# with WinForms, Win32 and GDI+. The rug patterns and aurora are drawn procedurally.
 
 Created and directed by [Sajad Parvaneh](https://sajadparvaneh.ir/) · Developed with GPT-6.3 Astra
 

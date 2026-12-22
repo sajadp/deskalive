@@ -71,11 +71,12 @@ sealed class Polar {
   for(int z=-1;z<=1;z+=2)Dot(g,0x041934,14,z*5,1.1f,1.1f);
   for(int i=1;i<=5;i++)Dot(g,0xc5ffff,-31-i*4,(float)Math.Sin(t*5-i)*4,1.9f-i*.24f,1.9f-i*.24f,160-i*25);
  }
- static void Beacon(Graphics g,float direction,float length){
+ public float Energy;
+ void Beacon(Graphics g,float direction,float length){
   var st=g.Save();g.TranslateTransform(0,-13);g.RotateTransform(direction*57.29578f);
   for(int i=0;i<6;i++){
    float w=length*(.215f-.029f*i);
-   using(var b=new LinearGradientBrush(new PointF(0,0),new PointF(length,0),C(0xffedac,58),C(0xffedac,0)))g.FillPolygon(b,new[]{new PointF(0,-4),new PointF(length,-w),new PointF(length,w),new PointF(0,4)});
+   using(var b=new LinearGradientBrush(new PointF(0,0),new PointF(length,0),C(0xffedac,58+(int)(84*Energy)),C(0xffedac,0)))g.FillPolygon(b,new[]{new PointF(0,-4),new PointF(length,-w),new PointF(length,w),new PointF(0,4)});
   }
   g.Restore(st);
   Dot(g,0x082a45,4,34,32,14,144);Dot(g,0x64b5c8,0,30,31,13);Dot(g,0xf2ffff,0,26,31,13);

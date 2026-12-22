@@ -90,7 +90,9 @@ static class Host {
 }
 class Layer:Form {
  H owner;
- public Layer(H parent,Size size){owner=parent;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Bounds=new Rectangle(Point.Empty,size);BackColor=Color.FromArgb(8,27,51);}
+ readonly Size output;
+ public int Factor=1;
+ public Layer(H parent,Size size){owner=parent;output=size;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;Bounds=new Rectangle(Point.Empty,size);BackColor=Color.FromArgb(8,27,51);}
  protected override CreateParams CreateParams {get{var c=base.CreateParams;c.ExStyle=0x080000a0;return c;}}
  [DllImport("user32.dll")] static extern H SetParent(H h,H p);
  [DllImport("user32.dll",EntryPoint="SetWindowLongW")] static extern int SetStyle(H h,int i,int value);
@@ -108,23 +110,76 @@ class Layer:Form {
    SetStyle(h,-20,Host.Style(h,-20)|WS_EX_LAYERED);
    if(!SetLayeredWindowAttributes(h,0,255,2))throw new NotSupportedException();
   }
-  if(!SetWindowPos(h,Host.raised?Host.def:H.Zero,x,y,Frame.Width,Frame.Height,0x70)||!Host.IsWindowVisible(h))throw new NotSupportedException();
+  if(!SetWindowPos(h,Host.raised?Host.def:H.Zero,x,y,output.Width,output.Height,0x70)||!Host.IsWindowVisible(h))throw new NotSupportedException();
   Rectangle client;
-  if(!Host.GetClientRect(h,out client)||client.Size!=Frame.Size)throw new NotSupportedException();
+  if(!Host.GetClientRect(h,out client)||client.Size!=output)throw new NotSupportedException();
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  public Bitmap Frame;
+ internal void Copy(Graphics g,Rectangle r){
+  if(Factor==1){g.DrawImage(Frame,r,r,GraphicsUnit.Pixel);return;}
+  g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+  g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
+  g.DrawImage(Frame,new Rectangle(r.X*Factor,r.Y*Factor,r.Width*Factor,r.Height*Factor),r,GraphicsUnit.Pixel);
+ }
  [DllImport("user32.dll")] static extern bool ValidateRect(H h,H rect);
- public void BlitShore(Rectangle[] areas){
+ [DllImport("user32.dll")] static extern H GetDC(H hwnd);
+ [DllImport("user32.dll")] static extern int ReleaseDC(H hwnd,H dc);
+ [StructLayout(LayoutKind.Sequential)]
+ struct DibInfo {
+  public uint Size;
+  public int Width,Height;
+  public ushort Planes,Bits;
+  public uint Compression,Bytes;
+  public int XResolution,YResolution;
+  public uint Used,Important;
+ }
+ [DllImport("gdi32.dll")]
+ static extern unsafe int SetDIBitsToDevice(H dc,int x,int y,int w,int h,int sx,int sy,int start,int rows,int* bits,ref DibInfo info,int colors);
+ Rectangle[] snowAreas;
+ int[] scratch;
+ // The snow frame is opaque. Copy only the merged dirty strips to the
+ // desktop, without hundreds of GDI+ image conversions per update.
+ public unsafe void BlitSnow(Snow snow){
+  if(Frame==null||!IsHandleCreated||snow.Changed==0)return;
+  if(snowAreas==null)snowAreas=new Rectangle[snow.Damage.Length];
+  int count=snow.Coalesce(snowAreas);
+  if(Factor!=1||Host.raised){BlitShore(snowAreas,count);return;}
+  if(scratch==null)scratch=new int[65536];
+  var hwnd=Handle;var dc=GetDC(hwnd);
+  if(dc==H.Zero){BlitShore(snowAreas,count);return;}
+  try{
+   var info=new DibInfo{Size=40,Planes=1,Bits=32};
+   var src=Frame.LockBits(new Rectangle(Point.Empty,Frame.Size),System.Drawing.Imaging.ImageLockMode.ReadOnly,Frame.PixelFormat);
+   try{
+    fixed(int* buffer=scratch)for(int i=0;i<count;i++){
+     var r=snowAreas[i];
+     if(r.Width<1||r.Height<1||r.Left<0||r.Top<0||r.Right>src.Width||r.Bottom>src.Height||r.Width>scratch.Length)continue;
+     int step=scratch.Length/r.Width;
+     for(int y=r.Top;y<r.Bottom;y+=step){
+      int rows=Math.Min(step,r.Bottom-y);int* dst=buffer;
+      for(int v=0;v<rows;v++){
+       int* p=(int*)((byte*)src.Scan0+(y+v)*src.Stride)+r.Left;
+       for(int j=0;j<r.Width;j++)*dst++=*p++;
+      }
+      info.Width=r.Width;info.Height=-rows;
+      SetDIBitsToDevice(dc,r.Left,y,r.Width,rows,0,0,0,rows,buffer,ref info,0);
+     }
+    }
+   }finally{Frame.UnlockBits(src);}
+  }finally{ReleaseDC(hwnd,dc);}
+ }
+ public void BlitShore(Rectangle[] areas,int count=-1){
   if(Frame==null||!IsHandleCreated)return;
-  using(Graphics g=Graphics.FromHwnd(Handle))foreach(var box in areas){
+  using(Graphics g=Graphics.FromHwnd(Handle))for(int i=0;i<(count<0?areas.Length:count);i++){
+   var box=areas[i];
    var r=Rectangle.Intersect(box,new Rectangle(Point.Empty,Frame.Size));
-   if(r.Width>0&&r.Height>0)g.DrawImage(Frame,r,r,GraphicsUnit.Pixel);
+   if(r.Width>0&&r.Height>0)Copy(g,r);
   }
  }
  public void Blit(Rectangle r){
   if(Frame==null||r.IsEmpty||!IsHandleCreated)return;
-  using(Graphics g=Graphics.FromHwnd(Handle))g.DrawImage(Frame,r,r,GraphicsUnit.Pixel);
+  using(Graphics g=Graphics.FromHwnd(Handle))Copy(g,r);
  }
  protected override void WndProc(ref Message m){
   if(m.Msg==15&&Frame!=null){Blit(new Rectangle(Point.Empty,Frame.Size));ValidateRect(Handle,H.Zero);m.Result=H.Zero;return;}

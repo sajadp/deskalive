@@ -62,13 +62,21 @@ sealed class DisplayPlan {
  public readonly DisplayRole Role;
  public readonly Rectangle Area;
  public readonly float Scale;
+ public readonly int Factor;
+ public readonly Size Canvas;
  public const long BufferLimit=96L*1024*1024;
  DisplayPlan(DisplayRole role,Rectangle area,float scale){
-  Role=role;Area=area;Scale=scale;
+  Role=role;Area=area;
+  // Independent 5K/8K output can render at half resolution. Span must
+  // always pass the original full-resolution 96 MiB preflight.
+  Factor=role!=DisplayRole.Span&&!WithinBudget(area.Size)?2:1;
+  Canvas=new Size((area.Width+Factor-1)/Factor,(area.Height+Factor-1)/Factor);
+  Scale=scale/Factor;
  }
- public Point Local(Point screen){return new Point(screen.X-Area.X,screen.Y-Area.Y);}
+ public Point Local(Point screen){return new Point((screen.X-Area.X)/Factor,(screen.Y-Area.Y)/Factor);}
  public static bool FitsDisplay(Size size){
-  return size.Width>0&&size.Height>0&&size.Width<=3840&&size.Height<=2160;
+  return size.Width>=320&&size.Height>=320&&size.Width<=8192&&size.Height<=8192&&
+   WithinBudget(new Size((size.Width+1)/2,(size.Height+1)/2));
  }
  public static bool WithinBudget(Size size){
   // Divide first, so even malformed positive Int32 dimensions cannot wrap.
@@ -79,7 +87,7 @@ sealed class DisplayPlan {
   if(devices.Length<1||devices.Length>2||!devices[0].Primary)return AttachmentIssue.Monitors;
   foreach(var d in devices){
    if(!FitsDisplay(d.Bounds.Size))return AttachmentIssue.Resolution;
-   if(d.Dpi<96||d.Dpi>144)return AttachmentIssue.Scaling;
+   if(d.Dpi<96||d.Dpi>288)return AttachmentIssue.Scaling;
   }
   var a=devices[0];
   var first=new DisplayPlan(DisplayRole.Primary,a.Bounds,a.Scale);
@@ -112,13 +120,16 @@ sealed class DisplaySurface:IDisposable {
  public readonly DisplayPlan Plan;
  public readonly Scene Scene;
  public Layer Window;
+ public RugWindow Rug;
+ public void ClearRug(){if(Rug!=null){Rug.Dispose();Rug=null;}}
+ public List<Lip> Ledges;
  public bool Exposed;
  Point last;
  public DisplaySurface(DisplayPlan plan,int theme,float radius,bool eco){
-  if(!DisplayPlan.WithinBudget(plan.Area.Size))throw new ArgumentOutOfRangeException("plan");
+  if(!DisplayPlan.WithinBudget(plan.Canvas))throw new ArgumentOutOfRangeException("plan");
   Plan=plan;
-  last=new Point(plan.Area.Width/2,plan.Area.Height/2);
-  Scene=new Scene(plan.Area.Size,plan.Scale,theme,radius);
+  last=new Point(plan.Canvas.Width/2,plan.Canvas.Height/2);
+  Scene=new Scene(plan.Canvas,plan.Scale,theme,radius);
   Scene.Eco=eco;
  }
  public Point Pointer(Point screen){
@@ -128,19 +139,26 @@ sealed class DisplaySurface:IDisposable {
  }
  public void Show(Point screen,Rectangle desktop){
   Scene.Tick(Pointer(screen),.04f);
-  Window=new Layer(Host.back,Plan.Area.Size){Frame=Scene.Frame};
+  Window=new Layer(Host.back,Plan.Area.Size){Frame=Scene.Frame,Factor=Plan.Factor};
   Window.Attach(Plan.Area.Left-desktop.Left,Plan.Area.Top-desktop.Top);
-  Window.Blit(new Rectangle(Point.Empty,Plan.Area.Size));
+  Window.Blit(new Rectangle(Point.Empty,Plan.Canvas));
  }
  public void Draw(Point screen,float dt,bool eco){
   if(!Exposed)return;
   Scene.Eco=eco;
   var dirty=Scene.Tick(Pointer(screen),dt);
-  if(dirty.IsEmpty||Window==null)return;
+  if(Window==null)return;
   Window.Blit(dirty);
+  if(Scene.Winter!=null&&Scene.Winter.Changed>0&&dirty.Size!=Scene.Frame.Size)
+   Window.BlitSnow(Scene.Winter);
+  if(Scene.Air.DamageCount>0&&dirty.Size!=Scene.Frame.Size){
+   int count=Scene.Air.CompactDamage(dirty);
+   if(count>0)Window.BlitShore(Scene.Air.Damage,count);
+  }
   if(Scene.SurfChanged&&dirty.Size!=Scene.Frame.Size)Window.BlitShore(Scene.ShoreBoxes);
  }
  public void Dispose(){
+  ClearRug();
   if(Window!=null){Window.Frame=null;Window.Dispose();Window=null;}
   Scene.Dispose();
  }

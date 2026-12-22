@@ -17,7 +17,7 @@ foreach($variant in @('base','pr','revised')){
     $out=New-Item -ItemType Directory -Path (Join-Path $work.FullName $variant)
     $names=@('GlowLagoon.cs','Ui.cs','Startup.cs','Updates.cs','Shell.cs','Scene.cs','Coast.cs','Habitat.cs','Studio.cs','Worlds.cs','Gaze.cs','Polar.cs','Glass.cs','Garden.cs')
     if($variant -ne 'base'){$names+='Displays.cs'}
-    if($variant -eq 'revised'){$names+=@('DisplaySettings.cs','Usage.cs')}
+    if($variant -eq 'revised'){$names+=@('DisplaySettings.cs','Usage.cs','Adaptive.cs','Climate.cs','Living.cs','Atmosphere.cs','Snow.cs','Kitten.cs','Carpet.cs','Aurora.cs','Inspector.cs','SnowWindows.cs','Symbols.cs','RugWindow.cs')}
     foreach($name in $names){
         $text=[IO.File]::ReadAllText((Join-Path $source $name))
         $text=$text.Replace('Environment.GetFolderPath(Environment.SpecialFolder.Startup)','Environment.CurrentDirectory').Replace('Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)','Environment.CurrentDirectory')
@@ -31,7 +31,7 @@ foreach($variant in @('base','pr','revised')){
     Push-Location $out.FullName
     try{
         # Use the same embedded preview catalog in all three instrumented processes.
-        & $compiler /nologo /unsafe /platform:x64 /optimize+ "/define:$symbol" /main:DisplayBench /out:Bench.exe "/win32manifest:$source\app.manifest" "/resource:$PSScriptRoot\catalog.png,catalog" /r:System.Net.Http.dll /r:System.Web.Extensions.dll "$PSScriptRoot\DisplayBench.cs" @names
+        & $compiler /nologo /unsafe /platform:x64 /optimize+ "/define:$symbol" /main:DisplayBench /out:Bench.exe "/win32manifest:$source\app.manifest" "/resource:$PSScriptRoot\catalog.png,catalog" "/resource:$PSScriptRoot\models\snow.png,snow" "/resource:$PSScriptRoot\models\kitten.png,kitten" "/resource:$PSScriptRoot\models\loft.png,loft" /r:System.Net.Http.dll /r:System.Web.Extensions.dll "$PSScriptRoot\DisplayBench.cs" @names
         if($LASTEXITCODE){throw "Compile failed for $variant"}
     }finally{Pop-Location}
 }

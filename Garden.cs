@@ -48,6 +48,7 @@ sealed class Garden:IDisposable {
  readonly PointF[] fireflies=new PointF[Swarm];
  Point last;
  int activeLights;
+ public float Energy;
  float still,time,elapsed;
  Rectangle previous;
  public int Bloom{get;private set;}
@@ -70,14 +71,31 @@ sealed class Garden:IDisposable {
    using(var b=new LinearGradientBrush(new PointF(x,y),new PointF(x+dx,y+dy),C(bottom),C(tip)))g.FillPath(b,p);
   }
  }
- public static void Sky(Bitmap surface){
+ int season=2;
+ public void SetSeason(int value){if(season!=value){season=value;Dispose();}}
+ static void SquarePixels(Graphics g,float x,float y){
+  using(var t=g.Transform){
+   var m=t.Elements;float k=Math.Min(m[0],m[3]);
+   g.TranslateTransform(x,y);g.ScaleTransform(k/m[0],k/m[3]);g.TranslateTransform(-x,-y);
+  }
+ }
+ public static void Sky(Bitmap surface,SkyState sky=null){
   using(var g=Graphics.FromImage(surface)){
    g.ScaleTransform(surface.Width/960f,surface.Height/540f);g.SmoothingMode=SmoothingMode.AntiAlias;
    var rng=new Random(8291);
    using(var b=new LinearGradientBrush(new RectangleF(0,-1,960,545),Color.Black,Color.White,90f)){
-    b.InterpolationColors=new ColorBlend{Colors=new[]{C(0x0c1336),C(0x323574),C(0xa06294),C(0xffaf95),C(0x161b42)},Positions=new[]{0f,.34f,.53f,.67f,1f}};
+    float sun=sky==null||sky.Original?0:sky.Day;
+    float warm=sky==null||sky.Original?0:sky.Warm;
+    int[] night={0x0c1336,0x323574,0xa06294,0xffaf95,0x161b42};
+    int[] day={0x296eae,0x79c7e5,0xe0ecda,0xffe2b7,0x234648};
+    int[] dusk={0x38386f,0x975a88,0xff986b,0xffce7a,0x391c42};
+    var palette=new Color[5];
+    for(int i=0;i<5;i++)palette[i]=C(Habitat.Mix(Habitat.Mix(night[i],day[i],sun),dusk[i],warm));
+    b.InterpolationColors=new ColorBlend{Colors=palette,Positions=new[]{0f,.34f,.53f,.67f,1f}};
     g.FillRectangle(b,-1,-1,962,542);
    }
+   bool daylight=sky!=null&&!sky.Original&&(sky.Day>.45f||sky.Warm>.65f);
+   if(!daylight){
    Light(g,682,127,290,0x7d90fe,105);
    Light(g,273,213,218,0x8256d4,93);
    Light(g,365,286,148,0xff9284,86);
@@ -91,16 +109,34 @@ sealed class Garden:IDisposable {
     int x=rng.Next(960),y=rng.Next(287);float r=(float)Math.Pow(rng.NextDouble(),4)*1.25f+.45f;
     Disc(g,x,y,r,0xfef1e3,rng.Next(72,235));if(r>1.55)Light(g,x,y,r*6,0xffe6c6,100);
    }
+   var moonPose=g.Save();SquarePixels(g,680,125);
    Light(g,680,125,124,0xffcdad,109);Light(g,680,125,63,0xffeaaf,135);
    using(var moon=new GraphicsPath()){
     moon.AddBezier(696,98,654,109,663,157,707,144);
     moon.AddBezier(707,144,663,184,633,98,696,98);
     using(var brush=new SolidBrush(C(0xffefd0)))g.FillPath(brush,moon);
    }
+   g.Restore(moonPose);
+   }else{
+    float sunX=130+700*sky.Sun,sunY=249-150*(float)Math.Sin(Math.PI*sky.Sun);
+    var sunPose=g.Save();SquarePixels(g,sunX,sunY);
+    Light(g,sunX,sunY,205,0xffd591,145);Light(g,sunX,sunY,91,0xffdfad,162);
+    Disc(g,sunX,sunY,26,0xfff4cd,254);
+    g.Restore(sunPose);
+    for(int i=0;i<12;i++){
+     var st=g.Save();g.TranslateTransform(rng.Next(980),rng.Next(40,255));g.ScaleTransform(1,.16f);
+     Light(g,0,0,rng.Next(66,165),0xfffff0,sky.Weather==1?65:135);g.Restore(st);
+    }
+   }
    // Distant woodlands, haze and backlit meadow are drawn once per scene.
    for(int layer=0;layer<5;layer++){
     int[] tint={0x75588b,0x49477d,0x2a3865,0x15294d,0x0a1934};
-    using(var b=new SolidBrush(C(tint[layer]))){
+    int wood=tint[layer];
+    if(sky!=null){
+     wood=Habitat.Mix(wood,sky.Foliage(0x296657,6),.24+(sky.Original?0:sky.Day*.36));
+     if(layer<2&&daylight)wood=Habitat.Mix(wood,0x9ec0ce,.58);
+    }
+    using(var b=new SolidBrush(C(wood))){
      for(int x=-5;x<968;x+=3){
       float y=(float)(297+layer*31+29*Math.Sin(.008*x+layer*1.6)+16*Math.Cos(.019*x-layer*.9)+6*Math.Sin(.046*x+layer));
       g.FillRectangle(b,x,y,4,550-y);
@@ -116,7 +152,9 @@ sealed class Garden:IDisposable {
    }
    for(int i=0;i<400;i++){
     int x=rng.Next(960),height=rng.Next(25,172);
-    Blade(g,x,554,rng.Next(-65,67),-height,rng.Next(2,12),0x07142a,i<238?0x215663:0x102e45);
+    int tip=i<238?0x215663:0x102e45;
+    if(sky!=null)tip=sky.Foliage(tip,6);
+    Blade(g,x,554,rng.Next(-65,67),-height,rng.Next(2,12),0x07142a,tip);
    }
    for(int i=0;i<85;i++){
     int x=rng.Next(960),y=rng.Next(285,540),r=rng.Next(1,4);
@@ -125,14 +163,15 @@ sealed class Garden:IDisposable {
    }
   }
  }
- static void Flower(Graphics g,int i,float sway,float bloom){
+ void Flower(Graphics g,int i,float sway,float bloom){
   float x=X(i),y=Y(i)-bloom*10,tx=x+sway;int pink=i%3==0?0xff89b0:i%3==1?0x8be8ff:0xffb277;
+  pink=Habitat.Mix(pink,season==1?0xfda0cf:season==3?0xff802e:season==4?0xd5f4ff:pink,season==4?.74:.44);
   using(var pen=new Pen(C(0x439c95),2.6f))g.DrawBezier(pen,x,553,x-8,483,tx+6,y+62,tx,y);
   for(int j=0;j<3;j++){
    int side=(i+j)%2==0?1:-1;float a=.28f+.24f*j;
    Blade(g,x+sway*(1-a),y+(550-y)*a,side*(36+j*7),-36-j*5,12+j*2,0x0d404b,0x4ab4a1);
   }
-  var st=g.Save();g.TranslateTransform(tx,y);g.RotateTransform(sway*.65f+i*16);
+  var st=g.Save();SquarePixels(g,tx,y);g.TranslateTransform(tx,y);g.RotateTransform(sway*.65f+i*16);
   g.ScaleTransform((i%2==1?.86f:1)*(.87f+.49f*bloom),.87f+.49f*bloom);
   Light(g,0,0,48,pink,101+(int)(bloom*95));
   int petals=5+i%3;float h=19+6*bloom;
@@ -204,8 +243,8 @@ sealed class Garden:IDisposable {
  public Rectangle Render(Bitmap frame,Bitmap land,Point cursor,float dt,bool force,bool eco){
   if(force){time=still=0;Array.Clear(bend,0,Count);Array.Clear(open,0,Count);previous=Rectangle.Empty;}
   still=last==cursor?still+dt:0;last=cursor;elapsed+=dt;
-  if(!force&&(still>(eco?2.45f:4.7f)||elapsed<(eco?.071f:still>1.7?.098f:.040f)))return Rectangle.Empty;
-  dt=Math.Min(.15f,elapsed);elapsed=0;time+=dt;
+  if(!force&&((still>(eco?2.45f:4.7f)&&(eco||Energy<.03f))||elapsed<(eco?.071f:still>1.7?.098f:.040f)))return Rectangle.Empty;
+  dt=Math.Min(.15f,elapsed);elapsed=0;time+=dt*(1+Energy*.9f);
   float sx=frame.Width/960f,sy=frame.Height/540f,px=cursor.X/sx,py=cursor.Y/sy;
   Cache(sx,sy);
   Rectangle here=Rectangle.Empty;
@@ -258,7 +297,7 @@ sealed class Garden:IDisposable {
    for(int i=0;i<n;i++){
     var p=fireflies[i];var q=trail[i];
     int hue=i%5==1?1:i%4==3?2:0;
-    int level=(int)(5.8+3.99*Math.Sin(i*1.71+time*(2.25+i%5*.42)));
+    int level=Math.Min(9,(int)(5.8+Energy*5+3.99*Math.Sin(i*1.71+time*(2.25+i%5*.42))));
     if(!eco&&Math.Abs(q.X-p.X)+Math.Abs(q.Y-p.Y)>4){
      Glow(sparks[hue*Levels],dest,dirty,sx,sy,q);
      Glow(sparks[hue*Levels+2],dest,dirty,sx,sy,new PointF(.55f*p.X+.45f*q.X,.55f*p.Y+.45f*q.Y));

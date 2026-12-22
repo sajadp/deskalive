@@ -1,25 +1,17 @@
-﻿## DeskAlive v0.4.0 for Windows x64
+﻿## DeskAlive 0.6.0 · The Persian Rug
 
-[**Download for Windows x64 · دانلود مستقیم ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.4.0/DeskAlive-0.4.0-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.4.0/SHA256SUMS.txt) · [Demo · ویدیو](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
+[**Download for Windows x64 · دانلود ویندوز**](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-0.6.0-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.6.0/SHA256SUMS.txt) · [13-second demo](https://github.com/sajadp/deskalive/releases/download/v0.6.0/DeskAlive-Rug.mp4)
 
-## What changed
+A Persian rug for that folder called “Final FINAL”. Drag the middle to move it. Pull the lower-right corner to reach your icons, then click the remaining corner to lay the rug flat again. Choose Toranj, Lotus or Chaharbagh and resize it from 25% to 95%. Your files stay where you left them.
 
-- Set a different wallpaper on each of two displays or stretch one across both. Independent scenes use their own DPI and pause separately when covered. Span checks its three main buffers against 96 MiB before allocation.
-- Fireflies follow curved paths and light up around a flower when you pause. Eco uses fewer lights and skips the trails.
-- Auto switches to Eco on battery. Settings show DeskAlive CPU and RAM locally.
-- Starting with this build, Check updates can open the next official ZIP. After the first manual wallpaper activation, the app automatically sends a random weekly receipt and first-report flag to n8n.daastanam.ir. Preview alone sends nothing. [Reporting details](https://github.com/sajadp/deskalive#privacy-and-control) · [Weekly totals](https://github.com/sajadp/deskalive/blob/main/STATS.md)
+The gallery now has **10 interactive wallpapers**. Bend the Northern Lights over a lake, shake snow off a window or flick a ball of yarn for a kitten. Try everything in preview first.
 
-Quit the previous copy from the tray, extract the ZIP and open **DeskAlive.exe**. Unsigned, portable, .NET Framework 4.8, Windows x64. Dual-display support is experimental. Only simulated dual layouts were tested. [Test limits](https://github.com/sajadp/deskalive/blob/main/TESTS.md)
+Quit the previous copy from the tray, extract the ZIP into a fresh folder and open **DeskAlive.exe**. Portable, unsigned, Windows x64 with .NET Framework 4.8. Rendering works offline. Automatic weekly usage reporting starts after manual activation. [Privacy](https://github.com/sajadp/deskalive#privacy-and-control) · [Tests and limits](https://github.com/sajadp/deskalive/blob/main/TEST-0.6.0.md)
 
-Thanks to [@bootramp](https://github.com/bootramp) for identifying the gap and implementing the first solution in [PR #1](https://github.com/sajadp/deskalive/pull/1). We reworked scaling, visibility and memory checks for this release.
+## فرش ایرانی روی دسکتاپ
 
-## چه چیزهایی تازه است؟
+وسط فرش را بکش و روی پوشه‌هایت بگذار. گوشهٔ پایین راست را تا بزن تا به آیکن‌ها برسی. با کلیک روی گوشهٔ باقی‌مانده فرش را دوباره پهن کن. طرح و اندازه و جای فرش برای هر نقش نمایشگر جدا ذخیره می‌شوند. جای فایل‌ها و آیکن‌ها تغییر نمی‌کند.
 
-- روی دو نمایشگر می‌توانی دو والپیپر جدا یا یک تصویر سرتاسری داشته باشی. حالت مستقل برای هر نمایشگر مقیاس خودش را در نظر می‌گیرد. این قابلیت فعلاً فقط در شبیه‌سازی تست شده است.
-- در باغ شب‌تاب کمی روی یک گل مکث کن. گل باز می‌شود و شب‌تاب‌ها دورش جمع می‌شوند. در حالت کم‌مصرف، تعداد نورها کمتر است و رد نور حذف می‌شود.
-- مصرف پردازنده و حافظهٔ خود برنامه را در تنظیمات ببین. حالت خودکار روی باتری به کم‌مصرف می‌رود.
-- پس از اولین فعال‌سازی دستی، برنامه هر هفته یک کد تصادفی تازه و وضعیت اولین گزارش را خودکار به n8n.daastanam.ir می‌فرستد. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. [جزئیات](https://github.com/sajadp/deskalive#فارسی)
+از بین ده والپیپر، شفق را روی آب بکش، برف را از لبهٔ پنجره بتکان یا برای پیشی کاموا پرت کن. برای ارتقا، نسخهٔ قبلی را از کنار ساعت ببند و فایل فشرده را در پوشهٔ تازه‌ای باز کن. نسخهٔ پرتابل امضای دیجیتال ندارد. والپیپرها آفلاین کار می‌کنند. گزارش هفتگی خودکار پس از فعال‌سازی دستی شروع می‌شود. تست واقعی روی یک نمایشگر ویندوز ۱۰ انجام شد. دو نمایشگر فقط شبیه‌سازی شد.
 
-از منوی کنار ساعت ویندوز نسخهٔ قبلی را ببند. فایل ZIP را از حالت فشرده خارج کن و **DeskAlive.exe** را باز کن. نسخهٔ ۶۴ بیتی پرتابل است و امضای دیجیتال ندارد.
-
-ساختهٔ [سجاد پروانه](https://sajadparvaneh.ir/) · توسعه با GPT-6.3 Astra
+Created and directed by [Sajad Parvaneh](https://sajadparvaneh.ir/) · Developed with GPT-6.3 Astra, C#, WinForms and Win32.

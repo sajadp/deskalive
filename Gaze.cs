@@ -8,17 +8,19 @@ using System.Runtime.InteropServices;
 using System.Text;
 class Gaze{
  static int[][] offsets=new int[21][];
+ static float Scale(Size size){return Math.Min(size.Height/540f,size.Width/412f);}
+ static float Center(Size size){return size.Height-270*Scale(size);}
  public static Rectangle Active(Size size,int id){
-  float k=size.Height/540f;
+  float k=Scale(size);
   int half=(int)Math.Ceiling(k*(id==13?153:167));
-  int top=(int)(size.Height*.5f-(id==13?190:248)*k);
-  int end=(int)Math.Ceiling(size.Height*.5f+(id==13?45:145)*k);
+  int top=(int)(Center(size)-(id==13?190:248)*k);
+  int end=(int)Math.Ceiling(Center(size)+(id==13?45:145)*k);
   return Rectangle.Intersect(new Rectangle(size.Width/2-half,top,2*half,end-top),new Rectangle(Point.Empty,size));
  }
  // Linear RGB-channel interpolation over a bounded 32-bit bitmap section.
  // All pixel coordinates are clamped before reading the four neighbours.
  static unsafe void Stretch(Bitmap image,Bitmap canvas,Rectangle area){
-  int w=image.Width,h=image.Height;float step=540f/canvas.Height;
+  int w=image.Width,h=image.Height;float step=1/Scale(canvas.Size),cy=Center(canvas.Size);
   var src=image.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
   try{
    var dst=canvas.LockBits(area,ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
@@ -34,7 +36,7 @@ class Gaze{
      map[x]=Math.Max(0,Math.Min(256*(w-1)-1,(int)(256*(w*.5f+dx-.5f))));
     }
     for(int y=0;y<area.Height;y++){
-     int fy=Math.Max(0,Math.Min(256*(h-1)-1,(int)(256*((h==416?254f:270f)+(y+area.Y+.5f-canvas.Height*.5f)*step-.5f))));
+     int fy=Math.Max(0,Math.Min(256*(h-1)-1,(int)(256*((h==416?254f:270f)+(y+area.Y+.5f-cy)*step-.5f))));
      uint* row0=(uint*)((byte*)src.Scan0+(fy>>8)*src.Stride);
      uint* row1=(uint*)((byte*)row0+src.Stride);
      uint* output=(uint*)((byte*)dst.Scan0+y*dst.Stride);
@@ -174,12 +176,12 @@ class Gaze{
   if(!force&&!head&&Math.Abs(lid-previousLid)<.002f&&Math.Abs(grin-previousSmile)<.006f&&Math.Abs(ex-oldX)+Math.Abs(ey-oldY)<.001f&&Math.Abs(hx-oldU)+Math.Abs(hy-oldV)<.001f)return Rectangle.Empty;
   if(head&&id!=13)Draw(land,id,index,false);
   previousLid=lid;previousSmile=grin;pose=index;
-  float z=frame.Height/540f;
+  float z=Scale(frame.Size),cy=Center(frame.Size);
   Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):head?Active(frame.Size,id):
-   Rectangle.Intersect(new Rectangle(Point.Empty,frame.Size),new Rectangle(frame.Width/2-(int)(144*z),frame.Height/2-(int)(177*z),(int)(288*z),(int)(298*z)));
+   Rectangle.Intersect(new Rectangle(Point.Empty,frame.Size),new Rectangle(frame.Width/2-(int)(144*z),(int)cy-(int)(177*z),(int)(288*z),(int)(298*z)));
   using(var g=Graphics.FromImage(frame)){
    g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);g.SmoothingMode=SmoothingMode.AntiAlias;
-   g.TranslateTransform(frame.Width*.5f,frame.Height*.5f);g.ScaleTransform(z,z);
+   g.TranslateTransform(frame.Width*.5f,cy);g.ScaleTransform(z,z);
    Portrait(g,id,hx,hy,lid);
   }
   return dirty;

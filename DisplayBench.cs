@@ -12,7 +12,11 @@ class DisplayBench {
  [STAThread] static int Main(string[] args){
   try{
    Thread.CurrentThread.CurrentCulture=CultureInfo.InvariantCulture;
+#if EVOLUTION
+   using(var app=new Lagoon(false,Environment.CurrentDirectory,new[]{new DisplayInfo("A",new Rectangle(0,0,1920,1080),true,96)}))app.Measure(args);
+#else
    using(var app=new Lagoon())app.Measure(args);
+#endif
    return 0;
   }catch(Exception e){Console.Error.WriteLine(e);return 1;}
  }
@@ -47,11 +51,22 @@ sealed partial class Lagoon {
   if(layout!="single")devices.Add(new DisplayInfo("B",secondary,false,96));
   displays=devices.ToArray();
   profiles.Themes=new[]{0,0,0};
+#if EVOLUTION
+  profiles.Themes[1]=int.Parse(args[5]);
+#if V5
+  options.Look.Weather=1;options.Look.Clock=0;options.Look.Season=2;
+  if(args[6]=="eco")low=true;
+  RefreshWorld(DateTime.Now);
+#endif
+#endif
   DisplayPlan[] plan;
   if(DisplayPlan.Create(displays,layout=="span"?DisplayRole.Span:DisplayRole.Primary,out plan)!=AttachmentIssue.None)throw new Exception("invalid plan");
   PrepareSurfaces(plan);
   foreach(var s in surfaces){
    measured.Add(s.Scene);
+#if V5
+   if(s.Scene.ThemeId==22)s.Scene.SnowLayer().Sync(new[]{new Lip(-1,0,1920,1040,true),new Lip(1,285,1460,331)});
+#endif
    s.Window=new Layer(IntPtr.Zero,s.Plan.Area.Size){Frame=s.Scene.Frame};
   }
   topologyDirty=false;nextProbe=long.MaxValue;
@@ -64,7 +79,11 @@ sealed partial class Lagoon {
   }
   active=true;check=powerCheck=scan=long.MaxValue;
   try{
+#if EVOLUTION
+   RunPhase(args,"warmup",7000);
+#else
    RunPhase(args,"warmup",3500);
+#endif
    RunPhase(args,"idle",int.Parse(args[2]));
    RunPhase(args,"moving",int.Parse(args[2]));
    RunPhase(args,"covered",int.Parse(args[2]));
@@ -101,6 +120,9 @@ sealed partial class Lagoon {
   var row=String.Format("{0},{1},{2},{3},{4:F3},{5:F4},{6:F2},{7:F2},{8:F2},{9},{10},{11}",
    args[0],args[1],args[3],mode,seconds,100*cpuSeconds/seconds/Environment.ProcessorCount,
    total/samples,peak,priv/samples,updates,samples,Environment.ProcessorCount);
+#if EVOLUTION
+  row+=","+args[5]+","+args[6];
+#endif
   Console.WriteLine(row);File.AppendAllText(args[4],row+Environment.NewLine);
  }
 }

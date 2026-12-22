@@ -33,14 +33,14 @@ class Acceptance {
    app.Opacity=0;app.Show();Wait(300);
    Check(!(bool)Get("active")&&Get("scene")==null,"preview");
    using(var snap=new Bitmap(app.Width,app.Height)){app.DrawToBitmap(snap,new Rectangle(Point.Empty,app.Size));snap.Save("settings.png");}
-   var tiles=(Array)Get("tiles");Check(tiles.Length==6,"Gallery");
+   var tiles=(Array)Get("tiles");Check(tiles.Length==10,"Gallery");
    Check(!(bool)Get("login"),"startup default off");
    using(var b=new Bitmap(950,540))using(var g=Graphics.FromImage(b)){
     g.Clear(Color.Navy);for(int i=0;i<18;i++)g.FillEllipse(i%2==0?Brushes.DarkTurquoise:Brushes.DarkOrchid,i*84-180,156-i*22,177,177);
     b.Save("custom.png");
    }
    app.GetType().GetField("photo",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app,Path.GetFullPath("custom.png"));
-   for(int i=5;i>=0;i--){Pick(i);if(i==5)Snap("garden-ui");if(i==3)Snap("polar-ui");Check((int)Get("current")==i,"card "+i);}
+   for(int i=9;i>=0;i--){Pick(i);if(i==5)Snap("garden-ui");if(i==3)Snap("polar-ui");Check((int)Get("current")==i,"card "+i);}
    ((Button)Get("girl")).PerformClick();Wait(300);Check((int)Get("chosen")==20,"solo");Snap("girl");
    ((Button)Get("boy")).PerformClick();Wait(300);Snap("boy");
    Pick(2);
@@ -55,8 +55,12 @@ class Acceptance {
    Pick(1);Wait(150);
    ((Button)Get("language")).PerformClick();
    Check(((Button)Get("go")).Text=="Activate wallpaper","english");
+   ((Button)Get("gear")).PerformClick();
+   Check(((Button)Get("eco")).Visible&&((Button)Get("balanced")).Visible,"energy settings");
    ((Button)Get("eco")).PerformClick();Check((bool)Get("low"),"eco");
    ((Button)Get("balanced")).PerformClick();Check(!(bool)Get("low"),"balanced");
+   ((Button)Get("back")).PerformClick();
+   Check(((Button)tiles.GetValue(7)).Visible,"return to gallery");
    Snap("english");
    Check(!(bool)Get("active")&&Get("scene")==null,"no wallpaper attached");
    if(args.Length==1&&args[0]=="--live"){
