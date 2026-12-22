@@ -16,7 +16,16 @@ struct PetPose {
  // Anchor at the paws, in physical screen pixels. Use a constant character
  // scale on the desktop plane. A jump is ballistic; the climb alternates paws.
  public static PetPose At(Rectangle area,Rectangle window,int side,float t,float unit){
-  float floor=area.Bottom,home=area.Left+area.Width*.68f;
+  float home=area.Left+area.Width*.68f;
+  return At(area,window,side,t,unit,home,home,0);
+ }
+ internal static float TopTime(Rectangle area,Rectangle window,float unit){
+  float foot=Math.Min(area.Bottom-78*unit,window.Bottom-28*unit);
+  int steps=Math.Max(3,(int)Math.Ceiling(((foot-window.Top)/unit-295)/95));
+  return 4.03f+Math.Max(1.35f,steps*.295f);
+ }
+ internal static PetPose At(Rectangle area,Rectangle window,int side,float t,float unit,float home,float landing,float stay){
+  float floor=area.Bottom;
   var p=new PetPose{X=home,Y=floor,Side=side};
   if(window.IsEmpty){p.Nap=Ease((t-4)/2)*(1-Ease(t-43));return p;}
   float edge=side==1?window.Left:window.Right;
@@ -26,7 +35,7 @@ struct PetPose {
   // Work in the cat's own coordinates. Each step gains at most 95 units.
   int steps=Math.Max(3,(int)Math.Ceiling(height/95));
   float pitch=height/steps;
-  float duration=Math.Max(1.35f,steps*.295f);
+  float duration=TopTime(area,window,unit)-4.03f;
   float approach=Ease(t/3),takeoff=Ease((t-2.75f)/.25f);
   float jump=Math.Max(0,Math.Min(1,(t-3)/.66f));
   float latch=Ease((jump-.51f)/.49f);
@@ -55,10 +64,10 @@ struct PetPose {
   p.Rig=new ClimbRig{Phase=phase,Pitch=pitch,Gain=vertical,Press=press,
    Edge=(edge-p.X)*side/unit,Top=(window.Top-p.Y)/unit,Hang=hang,Haul=haul,
    Air=4*jump*(1-jump),Crouch=crouch,Lean=side};
-  float down=atTop+3.6f;
+  float down=atTop+3.6f+stay;
   if(t>=down){
    float f=Math.Min(1,(t-down)/1.12f);
-   p.X=ledge+(home-ledge)*Ease(f);
+   p.X=ledge+(landing-ledge)*Ease(f);
    p.Y=window.Top+(floor-window.Top)*f*f-360*unit*f*(1-f);
    p.Rig=new ClimbRig{Air=4*f*(1-f),Crouch=(float)Math.Sin(Math.PI*Ease((t-down-1.12f)/.36f)),Lean=-side};
    p.Nap=Ease((t-down-3)/2)*(1-Ease(t-43));
@@ -67,7 +76,7 @@ struct PetPose {
  }
 }
 struct ClimbRig {
- public float Phase,Pitch,Gain,Edge,Top,Press,Hang,Haul,Air,Crouch;
+ public float Phase,Pitch,Gain,Edge,Top,Press,Hang,Haul,Air,Crouch,Wash,Tap;
  public int Lean;
  static float Smooth(float t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
  // The anchor stays fixed in window space throughout the support interval.
@@ -414,6 +423,11 @@ sealed class Kitten:IDisposable {
   for(int i=0;i<4&&companion;i++){
    bool front=i>=2;
    legs[i].Y-=Rig.Air*(front?57:39);
+   if(i==3){
+    legs[i].X+=Rig.Wash*23+Rig.Tap*111;
+    legs[i].Y-=Rig.Wash*164+Rig.Tap*106;
+    legs[i].Lift+=Rig.Wash*164+Rig.Tap*106;
+   }
    if(climbing<=0)continue;
    float swingPaw;var toe=Rig.Contact(i,out swingPaw);
    legs[i].X+=(wallSide*Math.Max(-55,Math.Min(194,toe.X))-legs[i].X)*climbing;
@@ -426,7 +440,8 @@ sealed class Kitten:IDisposable {
   if(companion)BindJoints(bodyX,bodyY,tilt,sx,sy);
   headX=walk-wallSide*climbing*(36-11*load)+Rig.Lean*Rig.Air*21+(lean+gaze*24+happy*(float)Math.Sin(age*6)*7+Clamp(speed/6,27))*stand+nap*57;
   headY=tuck-18*load-8*rock+(-315+lift*15-bob-10*happy)*stand-128*nap+breath;
-  float rotation=wallSide*climbing*(-13+rock*5)+(gaze*6+lean*.08f+swing*3+happy*9)*stand+nap*12;
+  headY+=Rig.Wash*(37+8*(float)Math.Sin(age*10))+Rig.Tap*11;
+  float rotation=Rig.Wash*13-Rig.Tap*8+wallSide*climbing*(-13+rock*5)+(gaze*6+lean*.08f+swing*3+happy*9)*stand+nap*12;
   using(var g=Graphics.FromImage(frame)){
    if(land!=null)g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);Transform(g);
    if(climbing<.1f&&Rig.Air<.08f){
@@ -442,9 +457,9 @@ sealed class Kitten:IDisposable {
    DrawLeg(dst,0);DrawLeg(dst,1);
    Pose(dst,torso,bodyX-128,bodyY-205,tilt,128,205,sx,sy);
    DrawLeg(dst,2);
-   if(climbing<=.5f)DrawLeg(dst,3);
+   if(climbing<=.5f&&Rig.Wash<.2f)DrawLeg(dst,3);
    Pose(dst,face,headX-167,headY-141,rotation,167,141,1-.12f*nap,1-.12f*nap);
-   if(climbing>.5f)DrawLeg(dst,3);
+   if(climbing>.5f||Rig.Wash>=.2f)DrawLeg(dst,3);
   }finally{frame.UnlockBits(dst);}
   using(var g=Graphics.FromImage(frame)){
    Transform(g);

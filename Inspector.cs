@@ -6,6 +6,7 @@ using System.Collections.Generic;
 sealed partial class Lagoon {
  int page;
  readonly List<Control> settingsPanel=new List<Control>();
+ readonly Chip planQuick=new Chip(),sceneQuick=new Chip();
  readonly Chip back=new Chip(),focus=new Chip(),workStart=new Chip(),workEnd=new Chip();
  readonly Label periodTitle=new Label(),cpuTitle=new Label(),memTitle=new Label();
  readonly Dial cpuCap=new Dial{Minimum=1,Maximum=10},ramCap=new Dial{Minimum=80,Maximum=512};
@@ -22,20 +23,23 @@ sealed partial class Lagoon {
   Setting(cpuCap,178,237,166,39);Setting(ramCap,0,237,166,39);
   cpuCap.Changed=delegate{options.Cpu=cpuCap.Value;ChangedWorld(false);};
   ramCap.Changed=delegate{options.Ram=ramCap.Value;ChangedWorld(false);};
-  Setting(periodTitle,69,303,275,40);Setting(focus,0,302,53,44);focus.Toggle=true;
-  Setting(workStart,176,346,168,42);Setting(workEnd,0,346,168,42);
+  Setting(periodTitle,69,328,275,40);Setting(focus,0,326,53,44);focus.Toggle=true;
+  Setting(workStart,176,378,168,42);Setting(workEnd,0,378,168,42);
   workStart.Glyph=workEnd.Glyph=Mark.Clock;
   focus.Click+=delegate{options.Focus=!options.Focus;ChangedWorld();Labels();};
   workStart.Click+=delegate{ChooseHour(true);};workEnd.Click+=delegate{ChooseHour(false);};
-  Place(autostart,531,10,55,44);autostart.Toggle=true;Place(startupText,589,10,218,44);
+  Setting(resources,0,279,344,30);resources.Font=Face(13);resources.TextAlign=ContentAlignment.MiddleCenter;
+  Place(autostart,618,10,52,44);autostart.Toggle=true;Place(startupText,674,10,176,44);
   startupText.Font=Face(14,true);startupText.Cursor=Cursors.Hand;startupText.Click+=delegate{ToggleLogin();};
   autostart.Click+=delegate{ToggleLogin();};
-  Setting(checkBtn,0,458,164,44);checkBtn.Glyph=Mark.Update;Setting(version,171,455,173,26);
+  Setting(sceneQuick,176,454,168,44);Setting(planQuick,0,454,168,44);
+  sceneQuick.Click+=delegate{OpenWorkshop();};planQuick.Click+=delegate{OpenWorkshop(2);};
+  Setting(checkBtn,0,532,164,44);checkBtn.Glyph=Mark.Update;Setting(version,171,527,173,26);
   version.Text="DeskAlive   "+Releases.VersionText;version.Font=Face(14,true);
   checkBtn.Click+=delegate{CheckRelease();};
-  Setting(releaseInfo,167,481,177,28);releaseInfo.ForeColor=Muted;releaseInfo.Font=Face(12);
-  Setting(privacy,0,528,344,43);privacy.Glyph=Mark.Info;privacy.Quiet=true;privacy.Click+=delegate{UsageInfo();};
-  Setting(credit,0,587,344,52);credit.Font=Face(14,true);credit.Click+=delegate{Visit(Releases.Author);};
+  Setting(releaseInfo,167,554,177,28);releaseInfo.ForeColor=Muted;releaseInfo.Font=Face(12);
+  Setting(privacy,0,593,344,40);privacy.Glyph=Mark.Info;privacy.Quiet=true;privacy.Click+=delegate{UsageInfo();};
+  Setting(credit,0,638,344,40);credit.Quiet=true;credit.Font=Face(14);credit.Click+=delegate{Visit(Releases.Author);};
   OpenPage(0);
  }
  void ChooseHour(bool from){
@@ -58,17 +62,22 @@ sealed partial class Lagoon {
   page=next;SuspendLayout();
   foreach(var c in settingsPanel)c.Visible=page==1;
   foreach(var b in tiles)b.Visible=page==0;
-  workshop.Visible=page==0;
+  exportQuick.Visible=workshop.Visible=page==0;
   Labels();ResumeLayout();Invalidate();
  }
  void InspectorText(){
   if(page==0)return;
   NameButton(back,T("والپیپرها","Wallpapers"),Mark.Grid,true);
   back.Left=U(fa?756:1056);library.SetBounds(U(fa?810:758),U(73),U(287),U(45));
+  NameButton(sceneQuick,T("تنظیمات تم","Scene settings"),Mark.Tune);
+  NameButton(planQuick,T("زمان‌بندی","Schedule"),Mark.Clock);
+  sceneQuick.Left=U(fa?932:756);planQuick.Left=U(fa?756:932);
+  periodTitle.Left=U(fa?825:756);focus.Left=U(fa?756:1047);
   periodTitle.Text=T("کم‌مصرف در ساعات کار","Eco during work hours");
   focus.Text=options.Focus?T("روشن","On"):T("خاموش","Off");focus.Selected=options.Focus;focus.Invalidate();
   focus.AccessibleName=periodTitle.Text+" "+focus.Text;
   autostart.AccessibleName=startupText.Text+" "+autostart.Text;
+  workStart.Enabled=workEnd.Enabled=options.Focus;
   workStart.Text=T("از  ","From  ")+options.Start.ToString("00")+":00";
   workEnd.Text=T("تا  ","To  ")+options.End.ToString("00")+":00";
   workStart.Left=U(fa?932:756);workEnd.Left=U(fa?756:932);
@@ -78,6 +87,7 @@ sealed partial class Lagoon {
  void PerformanceText(){
   cpuTitle.RightToLeft=memTitle.RightToLeft=RightToLeft.No;
   cpuTitle.Text="CPU   "+options.Cpu+" %";memTitle.Text="RAM   "+options.Ram+" MiB";
+  cpuTitle.TextAlign=memTitle.TextAlign=ContentAlignment.MiddleCenter;
   cpuCap.AccessibleName=cpuTitle.Text;ramCap.AccessibleName=memTitle.Text;
   hints.SetToolTip(cpuCap,T("آستانهٔ کاهش جلوه‌ها","Reduce detail above this CPU target"));
   hints.SetToolTip(ramCap,T("آستانهٔ کاهش جلوه‌ها","Reduce detail above this memory target"));

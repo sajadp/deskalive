@@ -58,7 +58,7 @@ sealed class Scene:IDisposable {
    Frame=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
   }catch{Dispose();throw;}
  }
- public void Dispose(){Guests.Dispose();if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
+ public void Dispose(){ClearReveal();Guests.Dispose();if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
  static void Smooth(Graphics g){g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;}
  static Color C(int rgb,int alpha=255){return Color.FromArgb(alpha,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
  static void Dot(Graphics g,int c,float x,float y,float a,float b,int alpha=255){
@@ -73,7 +73,70 @@ sealed class Scene:IDisposable {
    }
   }
  }
+ // Capture only the affected shores, then bake the new terrain once. The next
+ // frames reveal the new pixels outwards without re-tracing every other island.
+ sealed class Reveal {
+  internal Rectangle Area;
+  internal Point Center;
+  internal Bitmap Before;
+  internal bool Added;
+ }
+ readonly List<Reveal> changes=new List<Reveal>();
+ float transition;
+ internal int TerrainPasses {get;private set;}
+ internal bool Revealing {get{return changes.Count>0;}}
+ void ClearReveal(){
+  foreach(var r in changes)r.Before.Dispose();
+  changes.Clear();transition=0;
+ }
+ void CaptureChanges(List<Point> points){
+  ClearReveal();
+  var delta=new HashSet<Point>(points);
+  foreach(var patch in islands)if(patch.live)delta.Remove(patch.p);
+  var added=new HashSet<Point>(delta);
+  var all=new HashSet<Point>(points);
+  foreach(var patch in islands)if(patch.live&&!all.Contains(patch.p))delta.Add(patch.p);
+  int reach=(int)Math.Ceiling((Margin*1.5+48)*Scale);
+  // Cap temporary memory at four MiB, even on a large desktop rearrangement.
+  if(delta.Count>8||4L*reach*reach*delta.Count>1048576)return;
+  foreach(Point p in delta){
+   var area=Rectangle.Intersect(new Rectangle(Point.Empty,Land.Size),new Rectangle(p.X-reach,p.Y-reach,reach*2,reach*2));
+   if(area.Width<1||area.Height<1)continue;
+   changes.Add(new Reveal{Area=area,Center=p,Before=Land.Clone(area,Land.PixelFormat),Added=added.Contains(p)});
+  }
+ }
+ unsafe void RevealFrame(float dt){
+  transition=Math.Min(1,transition+dt/.24f);
+  if(transition>=1){ClearReveal();return;}
+  foreach(var r in changes){
+   var a=r.Area;
+   float range=(Margin*1.5f+48)*Scale;
+   float inv=1/(range*range);
+   var prev=r.Before.LockBits(new Rectangle(Point.Empty,a.Size),ImageLockMode.ReadOnly,Frame.PixelFormat);
+   try{
+    var output=Frame.LockBits(a,ImageLockMode.ReadWrite,Frame.PixelFormat);
+    try{
+     for(int j=0;j<a.Height;j++){
+      int* src=(int*)((byte*)prev.Scan0+j*prev.Stride);
+      int* dst=(int*)((byte*)output.Scan0+j*output.Stride);
+      int y=a.Top+j-r.Center.Y;
+      for(int i=0;i<a.Width;i++){
+       if(dst[i]==src[i])continue;
+       int x=a.Left+i-r.Center.X;
+       float d=Math.Min(1,(x*x+y*y)*inv);
+       float edge=r.Added?d:1-d;
+       float f=Math.Min(1,Math.Max(0,transition*2.7f-edge*1.7f));
+       dst[i]=unchecked((int)0xff000000)|Habitat.Mix(src[i],dst[i],Ease(f));
+      }
+     }
+    }finally{Frame.UnlockBits(output);}
+   }finally{r.Before.UnlockBits(prev);}
+  }
+ }
  public void Set(List<Point> pts,bool instant){
+  bool shore=theme.Id==0||theme.Id==9||theme.Id==16;
+  if(instant)ClearReveal();
+  else if(shore&&!first&&!changing)CaptureChanges(pts);
   HashSet<Point> wanted=new HashSet<Point>(pts);
   foreach(Patch a in islands){
    bool keep=wanted.Remove(a.p);
@@ -109,6 +172,7 @@ sealed class Scene:IDisposable {
  static float Grow(float a,bool up,float dt){return Math.Max(0,Math.Min(1,a+(up?dt:-dt)/.42f));}
  static float Ease(float a){return a*a*(3-2*a);}
  void DrawLand(float dt){
+  TerrainPasses++;
   DrawTerrain(dt);
   if(sky!=null&&theme.Id<23)sky.Light(Land,theme.Id);
  }
@@ -142,10 +206,10 @@ sealed class Scene:IDisposable {
   }
  }
  public void ResizeShore(float value){
-  Margin=value;DrawLand(1);first=true;
+  ClearReveal();Margin=value;DrawLand(1);first=true;
  }
  public void Change(int id){
-  Guests.Dispose();
+  ClearReveal();Guests.Dispose();
   if(aurora!=null){aurora.Dispose();aurora=null;}
   if(kitten!=null){kitten.Dispose();kitten=null;}Winter=null;
   studio.garden.Dispose();Air.Reset();theme.Id=id;theme.Ocean(Water);relight=sky!=null;DrawLand(1);first=true;
@@ -192,8 +256,11 @@ sealed class Scene:IDisposable {
   if(Winter!=null&&!SnowEnabled)first=true;
   if(Winter!=null)Winter.Restore(Frame);
   Air.Restore(Frame);
+  if(changing&&(theme.Id==0||theme.Id==9||theme.Id==16)&&!relight){
+   DrawLand(1);first=true;
+  }
   if(relight){
-   theme.Sky=sky;
+   ClearReveal();theme.Sky=sky;
    if(theme.Id==21){
     Garden.Sky(Water,sky);studio.garden.SetSeason(sky.Season);studio.garden.Daytime=!sky.Original&&sky.Day>.45f;
    }
@@ -207,7 +274,9 @@ sealed class Scene:IDisposable {
    studio.garden.SwarmLimit=preset.Swarm;studio.garden.Breeze=SuppressEffects||Eco?0:preset.WindFlow*.01f;
    studio.garden.Shade=Eco||SuppressEffects?0:preset.Clouds;studio.garden.SunPosition=sky==null?.5f:sky.Sun;
   }
+  if(Revealing)first=true;
   var rect=PaintBase(target,theme.Id==25?dt:dt*pace);
+  if(Revealing)RevealFrame(Math.Min(.08f,dt));
   if((step||Air.DamageCount!=0)&&theme.Id<23)
    Air.Render(Frame,target,preset,sky,theme.Id,Eco,SuppressEffects,step,AudioLevel,AudioBeat);
   if(SnowEnabled){

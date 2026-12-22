@@ -12,11 +12,36 @@
 
 **[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)**
 
-[راهنمای فارسی](#فارسی) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.8.0)
+[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.8.0)
 
 </div>
 
 Move a folder and watch the shoreline change. Pull back a Persian rug to find the icons underneath. Play a song and watch the sky light up.
+
+## Video gallery
+
+**[فیلم هر تم را جدا ببین](media/previews/)** · Select a preview for its 8-second MP4. Milo and Miro share one tile in the app.
+
+| Preview · ۱ | Preview · ۲ | Preview · ۳ |
+|:---:|:---:|:---:|
+| [![Persian Gulf · خلیج فارس](media/previews/persian-gulf.webp)](media/previews/persian-gulf.mp4)<br>[▶ Persian Gulf · خلیج فارس](media/previews/persian-gulf.mp4) | [![Northern Lights · شفق شمالی](media/previews/northern-lights.webp)](media/previews/northern-lights.mp4)<br>[▶ Northern Lights · شفق شمالی](media/previews/northern-lights.mp4) | [![Glow Lagoon · تالاب شب‌تاب](media/previews/glow-lagoon.webp)](media/previews/glow-lagoon.mp4)<br>[▶ Glow Lagoon · تالاب شب‌تاب](media/previews/glow-lagoon.mp4) |
+| [![Persian Rug · فرش ایرانی](media/previews/persian-rug.webp)](media/previews/persian-rug.mp4)<br>[▶ Persian Rug · فرش ایرانی](media/previews/persian-rug.mp4) | [![Liquid Glass · شیشهٔ زلال](media/previews/liquid-glass.webp)](media/previews/liquid-glass.mp4)<br>[▶ Liquid Glass · شیشهٔ زلال](media/previews/liquid-glass.mp4) | [![Polar Light · فانوس قطبی](media/previews/polar-light.webp)](media/previews/polar-light.mp4)<br>[▶ Polar Light · فانوس قطبی](media/previews/polar-light.mp4) |
+| [![Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.webp)](media/previews/firefly-garden.mp4)<br>[▶ Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.mp4) | [![Snowfall · شب برفی](media/previews/snowfall.webp)](media/previews/snowfall.mp4)<br>[▶ Snowfall · شب برفی](media/previews/snowfall.mp4) | [![Snow Puff · غول برفی](media/previews/snow-puff.webp)](media/previews/snow-puff.mp4)<br>[▶ Snow Puff · غول برفی](media/previews/snow-puff.mp4) |
+| [![Kitten & Yarn · پیشی و کاموا](media/previews/kitten-yarn.webp)](media/previews/kitten-yarn.mp4)<br>[▶ Kitten & Yarn · پیشی و کاموا](media/previews/kitten-yarn.mp4) | [![Milo · میلو](media/previews/milo.webp)](media/previews/milo.mp4)<br>[▶ Milo · میلو](media/previews/milo.mp4) | [![Miro · میرو](media/previews/miro.webp)](media/previews/miro.mp4)<br>[▶ Miro · میرو](media/previews/miro.mp4) |
+
+### Window kitten · پیشی پنجره‌ها
+
+[![Window kitten climbing a window frame](media/previews/window-kitten.webp)](media/previews/window-kitten.mp4)
+
+[▶ Watch the 22-second window demo](media/previews/window-kitten.mp4) · [Download MP4](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/window-kitten.mp4)
+
+Turn on **Window kitten** in the title bar and activate a wallpaper. The kitten walks, pounces, grooms, paws, naps and climbs when there is space. The clip shows a simulated window. The separate **Kitten & Yarn** wallpaper is in the gallery above.
+
+<div dir="rtl">
+
+کلید **پیشی پنجره‌ها** را بالای برنامه روشن کن و والپیپر را فعال کن.
+
+</div>
 
 ## What's new
 
@@ -26,12 +51,7 @@ Move a folder and watch the shoreline change. Pull back a Persian rug to find th
 
 In **Persian Gulf**, the biggest island gets a wooden *lenj*, a traditional Gulf boat. Regroup the folders and it finds a new mooring. Look for swimmers off the smaller beaches, then guide the dolphin between the reefs.
 
-<table>
-<tr>
-<td width="50%"><img src="media/scene-9-080.webp" width="100%" alt="Dolphin and kayaks in Persian Gulf"><br><b>Persian Gulf · خلیج فارس</b><br>Choose the number of boats and seabirds in Studio.</td>
-<td width="50%"><img src="media/scene-0-080.webp" width="100%" alt="A fish swimming past green islands"><br><b>Glow Lagoon · تالاب شب‌تاب</b><br>Move across open water. Small waves spread, slow down and fade at the shore.</td>
-</tr>
-</table>
+**Glow Lagoon** keeps its leafy islands and red fish. Drag a folder to change the coast. Moving one icon now needs one terrain pass. The reveal plays over the next 240 ms.
 
 ### The music is in the light
 
@@ -39,40 +59,26 @@ In **Persian Gulf**, the biggest island gets a wooden *lenj*, a traditional Gulf
 
 **Northern Lights** brightens on the beat and fades between notes. The curtains keep drifting at the speed you choose. Run your pointer across the lake to bend the reflection. The clips above use the 0.8.0 renderer with sample folders, scripted input and simulated sound levels. The launch film at the top shows the original release.
 
-### One Studio for every display
+### Scene settings
 
 | Light · سفید و بنفش | Dark · تیره |
 |:---:|:---:|
 | ![Light interface](media/light-en-080.webp) | ![Dark interface](media/dark-en-080.webp) |
 
-Open **Studio & share** after selecting a scene. You can try changes in the preview before applying them.
+Choose **Scene settings** above the gallery. Weather and event controls are available on supported scenes.
 
-| In Studio | What you can do |
+| Control | What you can do |
 |---|---|
-| [Customize](media/light-en0-080.webp) | Fine-tune a scene, try a random combination or save a numeric `.deskalive` preset. |
-| Private export | Capture a simulated desktop as a PNG or a silent 10, 15 or 30 second MP4. Choose landscape, square or portrait. Your real files, photos, windows and audio stay out of the export. |
-| [Schedule & kitten](media/light-fa2-080.webp) | Set five change times per display role. Turn on the optional kitten to see it climb a window edge, perch on top and nap by the taskbar. It starts off. |
+| [Scene settings](media/light-en0-080.webp) | Fine-tune a scene, try a random combination or save a numeric `.deskalive` preset. |
+| Photo & video | Capture a simulated desktop as a PNG or a silent 10, 15 or 30 second MP4. Choose landscape, square or portrait. Your real files, photos, windows and audio stay out of the export. |
+| [Schedule](media/light-fa2-080.webp) | Set five change times per display. The optional kitten also has its own switch in the main window. |
 | [Gallery](media/light-en3-080.webp) | Try three offline presets. Refresh manually for signed additions. [Share a preset for review](community/README.md). |
 
-<details>
-<summary><b>Explore the other eight wallpapers</b></summary>
-
-| Wallpaper | Try this |
-|---|---|
-| [Persian Rug](media/Rug.webp) | Pick a weave and pull the lower-right corner. The rug only covers icons visually. |
-| [Liquid Glass](media/glass.png) | Adjust refraction and blur over your own background. |
-| [Polar Light](media/polar-070.webp) | Right-click the preview to move the beacon. In Span you can choose either display. |
-| [Firefly Garden](media/garden-070.webp) | Follow the Windows clock through the seasons. Butterflies trail you by day and fireflies take over at night. |
-| [Snowfall](media/snow-070.webp) | Shake an ordinary window to dislodge the snow. |
-| [Snow Puff](media/puff-070.webp) | Move the pointer from side to side and pause for a smile. |
-| Kitten & Yarn | Flick the yarn and watch the kitten chase it. |
-| Milo & Miro | Pick a character and hover over a flower until it blooms. |
-
-</details>
+[Explore all 13 clips](#video-gallery) · [Guide to each wallpaper](Readme-en.txt)
 
 ## Get started
 
-Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
+**Already using 0.8.0?** This rebuild keeps the same version number. Download the MSI or ZIP again to get the changes. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
 
 | Choose one | How to run it |
 |---|---|
@@ -87,7 +93,7 @@ Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Window
 
 ## Performance
 
-Measured renderer CPU on one Windows 11 machine with 24 logical processors, 1920 × 1080, 120 paced updates per run. Each number is a single observation. Explorer and the settings window are excluded.
+Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logical processors, 1920 × 1080, 120 paced updates per run. Each number is a single observation. Explorer and the settings window are excluded.
 
 | Scene | Balanced | Eco |
 |---|---:|---:|
@@ -115,11 +121,11 @@ Measured renderer CPU on one Windows 11 machine with 24 logical processors, 1920
 
 ![رابط فارسی و ساحل خلیج فارس](media/light-fa-080.webp)
 
-۱. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
+۱. اگر نسخهٔ اولیهٔ ۰٫۸٫۰ را داری، همین نسخه را دوباره دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
 
 ۲. نمایش آیکن‌های دسکتاپ را روشن بگذار، نمایشگر و تم را انتخاب کن و «فعال‌کردن والپیپر» را بزن. برای بازگشت به تنظیمات روی آیکن بنفش کنار ساعت دو بار کلیک کن.
 
-۳. از «استودیو و خروجی» برای ساخت طرح، زمان‌بندی و گرفتن عکس یا ویدیوی بی‌صدا با پوشه‌های نمونه استفاده کن. «پیشی کنار پنجره‌ها» اختیاری است و از بخش «زمان‌بندی و پیشی» روشن می‌شود.
+۳. «تنظیمات تم» بالای فهرست است. برای خروجی گرفتن «عکس و ویدیو» را بزن. برای دیدن پیشی، کلید «پیشی پنجره‌ها» را بالای برنامه روشن کن و والپیپر را فعال کن.
 
 ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 لازم است. نصاب و برنامه امضای دیجیتال ندارند. بعد از فعال‌سازی دستی و هنگام نمایش والپیپر، برنامه به‌صورت خودکار یک کد تصادفی هفتگی و وضعیت اولین گزارش را ارسال می‌کند. [جزئیات آمار](STATS.md) · [گزارش تغییرات و آزمون‌ها](REVIEW-FA.md)
 

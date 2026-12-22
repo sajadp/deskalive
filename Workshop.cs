@@ -7,15 +7,16 @@ using System.Threading;
 using System.Threading.Tasks;
 
 sealed partial class Lagoon {
- void OpenWorkshop(){
+ void OpenWorkshop(int startPage=0){
   Remember();editing=true;
-  try{using(var window=new Workshop(this))window.ShowDialog(this);}
-  finally{editing=false;nextSchedule=0;}
+  try{using(var window=new Workshop(this,startPage))window.ShowDialog(this);}
+  finally{editing=false;nextSchedule=0;PetLabel();if(!book.Companion)StopPet();}
  }
  sealed class Workshop:Form {
   readonly Lagoon host;
   readonly int slot;
   readonly DisplayInfo[] original;
+  readonly Chip saveLook,loadLook,applyLook;
   readonly Chip[] tabs=new Chip[4];
   readonly Panel body=new Panel();
   readonly PictureBox proof=new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,BackColor=Palette.Panel};
@@ -46,7 +47,7 @@ sealed partial class Lagoon {
    return b;
   }
   void Notice(string text){message.Text=text;}
-  public Workshop(Lagoon app){
+  public Workshop(Lagoon app,int startPage=0){
    host=app;slot=(int)app.selected;original=app.displays;p=app.options.Look.Copy();
    cache=Path.Combine(Path.GetDirectoryName(host.bookFile),"approved.dag");
    Text="DeskAlive   /   "+L("استودیو","Studio");Icon=app.Icon;
@@ -56,7 +57,7 @@ sealed partial class Lagoon {
    MouseDown+=delegate(object o,MouseEventArgs a){if(a.Button==MouseButtons.Left){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
    KeyPreview=true;KeyDown+=delegate(object o,KeyEventArgs a){if(a.KeyCode==Keys.Escape&&!busy&&!(ActiveControl is Panel))Close();};
    ShowInTaskbar=false;MaximizeBox=MinimizeBox=false;Font=host.Face(15);ForeColor=Chip.Ink;
-   var labels=host.fa?new[]{"شخصی‌سازی","خروجی امن","زمان‌بندی و پیشی","گالری"}:new[]{"Customize","Private export","Schedule & kitten","Gallery"};
+   var labels=host.fa?new[]{"تنظیمات تم","عکس و ویدیو","زمان‌بندی","گالری"}:new[]{"Scene settings","Photo & video","Schedule","Gallery"};
    var icons=new[]{Mark.Tune,Mark.Photo,Mark.Clock,Mark.Grid};
    for(int i=0;i<4;i++){
     int n=i;var tabButton=tabs[i]=Btn(this,labels[i],(host.fa?94:20)+(host.fa?3-i:i)*212,15,205,()=>Page(n));
@@ -67,15 +68,15 @@ sealed partial class Lagoon {
    Put(this,title,24,73,434,42);title.Font=host.Face(21,true);title.TextAlign=ContentAlignment.MiddleLeft;
    Put(this,proof,24,124,434,246);
    using(var shape=Studio.Round(proof.ClientRectangle,D(15)))proof.Region=new Region(shape);
-   Put(this,new Label{Text=L("پیش‌نمایش با پوشه‌های نمونه و بدون عکس شخصی","Preview with sample folders and no personal photo"),ForeColor=host.Muted,TextAlign=ContentAlignment.MiddleLeft},24,376,434,46);
-   Put(this,message,24,429,434,75);message.TextAlign=ContentAlignment.MiddleLeft;message.ForeColor=Chip.Accent;
-   Btn(this,L("ذخیرهٔ طرح","Save preset"),24,520,140,SavePreset).Glyph=Mark.Grid;
-   Btn(this,L("باز کردن","Import"),170,520,132,Import).Glyph=Mark.Home;
-   Btn(this,L("اعمال طرح","Apply look"),308,520,150,Apply,true).Glyph=Mark.Check;
+
+   Put(this,message,24,385,434,92);message.TextAlign=ContentAlignment.MiddleLeft;message.ForeColor=Chip.Accent;
+   saveLook=Btn(this,L("ذخیرهٔ طرح","Save preset"),24,520,140,SavePreset);
+   loadLook=Btn(this,L("باز کردن","Import"),170,520,132,Import);
+   applyLook=Btn(this,L("اعمال","Apply"),308,520,150,Apply,true);applyLook.Glyph=Mark.Check;
    Put(this,body,482,76,462,496);body.BackColor=Palette.Panel;body.RightToLeft=RightToLeft.No;
    delay.Tick+=delegate{delay.Stop();Preview();};
    FormClosing+=delegate(object o,FormClosingEventArgs ev){if(busy&&ev.CloseReason==CloseReason.UserClosing){ev.Cancel=true;if(cancel!=null)cancel.Cancel();}};
-   Page(0);
+   Page(startPage);
   }
   protected override void OnPaint(PaintEventArgs e){
    base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -121,6 +122,7 @@ sealed partial class Lagoon {
   }
   internal void Page(int n){
 
+   saveLook.Visible=loadLook.Visible=applyLook.Visible=n==0||n==3;
    delay.Stop();tab=n;Notice("");shuffle.Clear();body.SuspendLayout();
    while(body.Controls.Count>0)body.Controls[0].Dispose();
    for(int i=0;i<4;i++){tabs[i].Selected=i==n;tabs[i].Invalidate();}
@@ -135,7 +137,7 @@ sealed partial class Lagoon {
   void Field(string name,string label,int lo,int hi,string[] values=null){
    var f=typeof(WorldPreset).GetField(name);
    int y=9+row++*54;
-   Put(body,new Label{Text=label,TextAlign=ContentAlignment.MiddleLeft},host.fa?284:8,y,160,43);
+   Put(body,new Label{Text=label,UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft},host.fa?284:8,y,160,43);
    if(values!=null){
     var box=Put(body,new Choice(host.unit),host.fa?10:176,y+3,263,40);
     box.Items.AddRange(values);box.SelectedIndex=(int)f.GetValue(p)-lo;
@@ -185,9 +187,12 @@ sealed partial class Lagoon {
     Field("FlakeSize",L("اندازه دانه‌ها","Flake size"),50,140);Field("FlakeSpeed",L("سرعت بارش","Fall speed"),50,150);
    }
    if(Studio.Faces(id))Field("Clock",L("نور محیط","Lighting"),0,5,host.fa?new[]{"خودکار","صبح","ظهر","عصر","شب","نور اصلی"}:new[]{"Auto","Morning","Noon","Evening","Night","Original"});
+   if(id==0||id==9||id==16||id==21||Studio.Faces(id)){
+    Field("Weather",L("آب‌وهوا","Weather"),0,5,host.fa?new[]{"خودکار","صاف","ابری","باران","برف","مه"}:new[]{"Auto","Clear","Cloudy","Rain","Snow","Fog"});
+    Field("Frequency",L("تکرار جلوه‌ها","Scene events"),0,3,host.fa?new[]{"خاموش","کم","معمولی","زیاد"}:new[]{"Off","Rare","Normal","Often"});
+   }
    Btn(body,L("ترکیب تصادفی","Randomize"),12,450,216,delegate{foreach(var action in shuffle)action();Page(0);});
    Btn(body,L("بازنشانی","Reset"),234,450,212,delegate{p=new WorldPreset{Theme=p.Theme,Weather=1};Page(0);}).Glyph=Mark.Reset;
-   Notice(L("تغییرات تا وقتی «اعمال طرح» را نزنی فقط در پیش‌نمایش هستند.","Changes stay in preview until you apply the look."));
   }
   Choice Box(int x,int y,int w,string[] entries,int index){
    var box=Put(body,new Choice(host.unit),x,y,w,38);
@@ -205,7 +210,7 @@ sealed partial class Lagoon {
    var duration=Box(12,132,432,new[]{"PNG","MP4    /    10 s","MP4    /    15 s","MP4    /    30 s"},0);
    var mark=Check(L("نمایش نشان DeskAlive","Include DeskAlive watermark"),185,watermark);
    mark.CheckedChanged+=delegate{watermark=mark.Checked;Preview();};
-   TextAt(L("این خروجی بازسازی صحنه است. نام فایل، عکس شما، پنجره‌ها و صدای سیستم یا میکروفون در آن نیست.","This renders a separate scene. File names, your photo, windows and audio are never included."),226,82);
+   TextAt(L("فقط صحنهٔ نمونه ذخیره می‌شود.","Only the sample scene is exported."),226,82);
    var bar=Put(body,new ExportMeter(),12,330,432,6);
    Btn(body,L("ذخیرهٔ خروجی","Export"),12,376,275,async delegate{
     int seconds=new[]{0,10,15,30}[duration.SelectedIndex];
@@ -238,8 +243,8 @@ sealed partial class Lagoon {
    }
    var pin=Check(L("حفظ تنظیمات با شناسهٔ نمایشگر","Keep settings with physical monitors"),270,host.book.Pin);
    var pet=Check(L("پیشی کنار پنجره‌ها و روی تسک‌بار","Kitten on window edges and taskbar"),311,host.book.Companion);
-   TextAt(L("پیشی مستقل از تم است و پس از فعال‌سازی دسکتاپ ظاهر می‌شود.","The optional kitten appears after desktop activation, independently of the wallpaper."),351,72);
-   Btn(body,L("ذخیرهٔ زمان‌بندی و پیشی","Save schedule & kitten"),12,449,432,delegate{
+   TextAt(L("پیشی فقط با والپیپر فعال نمایش داده می‌شود.","The kitten needs an active wallpaper."),351,72);
+   Btn(body,L("ذخیره","Save"),12,449,432,delegate{
     if(!Ready())return;
     var plan=new DayPlan{Enabled=enabled.Checked};
     for(int i=0;i<5;i++){
@@ -279,9 +284,9 @@ sealed partial class Lagoon {
    foreach(var item in catalog.Items)list.Items.Add(item);
    list.SelectedIndexChanged+=delegate{
     var item=list.SelectedItem as Gallery.Entry;if(item==null)return;
-    p=item.Look.Copy();Preview();Notice(L("فقط پیش‌نمایش. برای استفاده «اعمال طرح» را بزن.","Preview only. Choose Apply look to use it."));
+    p=item.Look.Copy();Preview();Notice(L("پیش‌نمایش","Preview"));
    };
-   TextAt(L("فقط طرح‌های امضاشده از گیت‌هاب دریافت می‌شوند. اگر اینترنت قطع باشد آخرین فهرست معتبر در دسترس است.","Refresh downloads a signed list from GitHub. The last verified list is also available offline."),278,80);
+   TextAt(L("طرح‌های تأییدشده آفلاین هم در دسترس‌اند.","Approved presets work offline."),278,80);
    Btn(body,L("دریافت تازه‌ها","Refresh"),12,378,213,async delegate{
     busy=true;Notice(L("در حال دریافت…","Checking…"));
     try{catalog=await Gallery.Refresh(cache,catalog.Revision);busy=false;Page(3);Notice(L("فهرست به‌روز است.","Collection is current."));}

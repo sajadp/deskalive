@@ -22,6 +22,21 @@ class RevisionTests {
   Check(icons.Accept(a,true,0)&&!icons.Accept(none,false,200)&&!icons.Accept(a,false,300)&&
    !icons.Accept(half,false,500)&&!icons.Accept(a,false,800)&&!icons.Accept(half,false,1100)&&icons.Accept(half,false,2000)&&
    !icons.Accept(none,false,2200)&&icons.Accept(none,false,3900),"ignore Explorer churn but accept persistent removals");
+  var quick=new IconSnapshot();
+  Check(quick.Accept(half,true,0)&&quick.Accept(new List<Point>{new Point(450,130)},false,1)&&
+   quick.Accept(a,false,2)&&!quick.Accept(half,false,3)&&quick.Accept(half,false,230),"instant single move, batch add and stable removal");
+  foreach(int theme in new[]{0,9,16})using(var shore=new Scene(new Size(960,540),1,theme)){
+   shore.Set(a,true);shore.Tick(Point.Empty,.033f);
+   var pass=shore.TerrainPasses;var changed=new List<Point>(a){new Point(639,264)};
+   shore.Set(changed,false);shore.Tick(Point.Empty,.033f);
+   Check(shore.Revealing&&shore.TerrainPasses==pass+1,"one contour pass "+theme);
+   for(int k=0;k<8;k++)shore.Tick(Point.Empty,.033f);
+   Check(!shore.Revealing&&shore.TerrainPasses==pass+1&&shore.Water.GetPixel(639,264)!=shore.Land.GetPixel(639,264),"finished shore reveal "+theme);
+   shore.Set(half,false);shore.Tick(Point.Empty,.033f);
+   shore.Set(changed,false);shore.Tick(Point.Empty,.033f);
+   shore.Change(11);shore.Tick(Point.Empty,.033f);
+   Check(!shore.Revealing,"interrupted reveal cleared "+theme);
+  }
   using(var s=new Scene(new Size(800,450),1,16)){
    s.polar.Move(new PointF(200,200),true);s.Set(a,true);s.Tick(Point.Empty,.04f);
    s.polar.Move(new PointF(600,200),false);
@@ -69,6 +84,8 @@ sealed partial class Lagoon{
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
   RevisionTests.Check(autostart.Visible&&startupText.Visible&&!autostart.Bounds.IntersectsWith(resources.Bounds),"startup switch on main view");
   RevisionTests.Check(tiles.Length==11&&Array.TrueForAll(tiles,t=>t.Visible),"all eleven built-in wallpapers visible");
+  RevisionTests.Check(!book.Companion&&petToggle.Visible&&!petToggle.Selected,"window kitten off by default");
+  petToggle.PerformClick();RevisionTests.Check(book.Companion&&petToggle.Selected&&!active,"one click kitten preference");
   Pick(9,25);
   RevisionTests.Check(audioMode.Visible&&sensitivity.Visible&&options.Audio==2,"aurora meter controls");
   audioMode.PerformClick();
@@ -88,5 +105,7 @@ sealed partial class Lagoon{
   RevisionTests.Check(chosen==25&&profiles.Themes[2]==24&&profiles.Themes[0]==16,"per-screen themes persist");
   RevisionTests.Check(profiles.BeaconDisplay==1&&profiles.BeaconX[0]>=2470&&profiles.BeaconX[0]<=2500,"beacon position persists");
   RevisionTests.Check(options.Audio==0,"audio preference persists");
+  RevisionTests.Check(book.Companion&&petToggle.Selected,"window kitten toggle saved");
+  TogglePet();RevisionTests.Check(!book.Companion&&!petToggle.Selected,"window kitten off");
  }
 }

@@ -101,6 +101,31 @@ static class StudioTests {
    }
    Check(true,"connected paws, 528 frames at "+d+" direction "+direction);
   }
+  foreach(int sign in new[]{1,-1}){
+   var rng=new PetDirector(new Random(461+sign));
+   var seenActivities=new HashSet<PetDirector.Activity>();
+   int count=0;float x=area.Left+area.Width*.68f;
+   var prior=PetDirector.Activity.None;
+   using(var frame=new Bitmap(192,192,System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+   using(var cat=new Kitten(frame.Size)){
+    var seen=new int[192*192];var queue=new int[192*192];
+    for(int k=0;k<2600;k++){
+     var pose=rng.Advance(area,k<1800?win:Rectangle.Empty,sign,.24f,.08f,x);
+     if(rng.Count!=count){
+      if(rng.Action==prior)throw new Exception("Repeated activity");
+      prior=rng.Action;count=rng.Count;seenActivities.Add(prior);
+     }
+     if(k>=1800&&rng.Action==PetDirector.Activity.Climb)throw new Exception("No window to climb");
+     if(pose.Y>area.Bottom+.1f||pose.X<area.Left||pose.X>area.Right)throw new Exception("Escaped working area");
+     x=pose.X;
+     if(k%5==0){
+      cat.Rig=pose.Rig;cat.Companion(frame,k*.08f,pose.Nap,pose.Grip,sign,pose.Walk,new PointF(.6f,-.2f));
+      Connected(frame,cat,sign<0,k,seen,queue);
+     }
+    }
+   }
+   Check(seenActivities.Count==6&&count>=20,"all six kitten activities, no repeat or detached paws "+sign);
+  }
   using(var image=new Bitmap(256,256,System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
   using(var kitten=new Kitten(image.Size))
   using(var sheet=new Bitmap(1280,335))
@@ -157,6 +182,15 @@ sealed partial class Lagoon {
   StudioTests.Check(book.DarkMode==dark&&Palette.Dark==dark&&BackColor==(dark?Color.FromArgb(16,22,31):Color.White),"saved appearance on restart "+dark);
   if(dark)ToggleAppearance();
  }
+ internal void CheckLayout(string name){
+  foreach(Control a in Controls)if(a.Visible){
+   if(!ClientRectangle.Contains(a.Bounds))throw new Exception("Outside "+name+" "+a.Text);
+   foreach(Control b in Controls)if(b.Visible&&a!=b&&a.Bounds.IntersectsWith(b.Bounds))
+    throw new Exception("Overlap in "+name+" "+a.Text+" ["+a.Bounds+"] and "+b.Text+" ["+b.Bounds+"]");
+  }
+  foreach(var t in tiles)if(t.BackColor!=Palette.Panel)throw new Exception("wrong tile background");
+  StudioTests.Check(true,"layout "+name);
+ }
  internal void VerifyStudio(string output){
   Opacity=0;ShowInTaskbar=false;Show();timer.Stop();Preview();
   Console.WriteLine("UI typeface "+family);
@@ -205,6 +239,7 @@ sealed partial class Lagoon {
    foreach(bool persian in new[]{true,false}){
    string prefix=(dark?"dark-":"light-")+(persian?"fa":"en");
    fa=persian;Labels();Remember();
+   CheckLayout(prefix);
    using(var f=new Workshop(this)){
     f.Opacity=0;f.Show();Application.DoEvents();
     for(int n=0;n<4;n++){
@@ -218,13 +253,22 @@ sealed partial class Lagoon {
     DrawToBitmap(snap,new Rectangle(Point.Empty,snap.Size));snap.Save(Path.Combine(output,prefix+".png"));
    }
    StudioTests.Check(workshop.Visible&&!workshop.Bounds.IntersectsWith(tiles[0].Bounds),"studio pages "+prefix);
-   gear.PerformClick();
+   gear.PerformClick();CheckLayout(prefix+" settings");
    if(output!=null)using(var snap=new Bitmap(Width,Height)){
     DrawToBitmap(snap,new Rectangle(Point.Empty,snap.Size));snap.Save(Path.Combine(output,prefix+"-settings.png"));
    }
    back.PerformClick();
    }
 
+  }
+  foreach(bool persian in new[]{true,false}){
+   fa=persian;string lang=fa?"fa":"en";
+   for(int i=0;i<Worlds.Ids.Length;i++){
+    Pick(i,Worlds.Ids[i]);CheckLayout(lang+" "+chosen);
+    if(output!=null&&chosen==24)using(var snap=new Bitmap(Width,Height)){
+     DrawToBitmap(snap,new Rectangle(Point.Empty,snap.Size));snap.Save(Path.Combine(output,"rug-"+lang+".png"));
+    }
+   }
   }
   Close();
  }

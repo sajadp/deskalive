@@ -14,18 +14,27 @@ Windows 11, one physical 3440 × 1440 display, 24 logical processors. x64 .NET F
 
 | Check | Result |
 |---|---|
-| build.ps1 -Test | Passed SceneTests, Smoke, OptionsTest, DisplayTest, WorldTests, RevisionTests and StudioTests. 581 successful log lines including repeated checks across sizes and configurations. |
+| build.ps1 -Test | Passed SceneTests, Smoke, OptionsTest, DisplayTest, WorldTests, RevisionTests and StudioTests. 627 successful log lines including repeated checks across sizes and configurations. |
 | Acceptance.exe --live | 63 affirmative checks including all 11 tiles, live scene switching, explicit Explorer refresh, pause, resume and deactivation. |
 | Explorer | The same island objects were retained across eight samples after each Explorer Refresh in Polar Light and Glow Lagoon. Explorer process restart was not forced. |
 | Displays | Synthetic mixed DPI, negative origins, vertical span, role changes, pinning, reattachment, independent settings and simulated resource limits passed. |
-| Kitten | A real foreground test window remained active through 168 accelerated updates. Its left edge moved during the climb. The overlay stayed visible, the sampled hit test passed through, and its vertical range exceeded 30% of the display height. Separate pose tests check both edges, ledge and rest. |
+| Kitten | A real foreground test window remained active through 168 accelerated updates. Its left edge moved during the run. The overlay stayed visible, the sampled hit test passed through, and its vertical range exceeded 30% of the display height. Separate pose tests check both edges, ledge and rest. |
 | EdgeProbe | A moving native test window shed 82 grains on this run. |
 | Studio | Persian and English tabs rendered. Checked midnight wrap, exact boundaries, manual override and changes to the secondary display. |
 | Gallery | Bundled signature verified, tampering and older revisions rejected, damaged cache recovered, HTTP fixture update and failure preservation passed. Three first-party looks passed the local reviewer. The suite uses a local feed fixture. |
 | Export | All 11 portrait scenes rendered. PNG output, preservation of an existing file on cancellation, and 3 MP4 shapes passed. |
 | Installer | WiX 5.0.2 built a per-user MSI. Windows Installer administrative extraction returned 0. The app and both guides matched SHA-256 hashes of the inputs. |
 
+## Rebuild checks
+
+- The layout checks now exercise all 11 tiles in both languages and both appearance settings on the main screen. They reject overlapping visible controls. The main kitten switch is tested across a restart.
+- Two seeded kitten sequences cover 5,200 steps with and without a suitable window. Both directions exercised all six activities. The test rejects consecutive repeats and checks four paws in an additional 1,040 rendered frames.
+- In the 3440 × 1440 test with 60 sample icons, one added or moved icon originally triggered 13 terrain passes at 33 ms steps. The revised path bakes the terrain once and blends only the changed patches over 240 ms. Measured frame work on this host took 40–83 ms on the first update, then approximately 4–6 ms during the reveal. This is offscreen render time. Explorer polling and display latency are separate.
+- FFmpeg decoded each 1280 × 720 clip end to end. Twelve silent scene videos run for eight seconds each, and the original window kitten study runs for 22 seconds.
+
 ## Scene benchmark
+
+These CPU and memory figures precede the interface and island rebuild.
 
 Same 120 updates at 50 ms as the 0.7.0 SceneBench test, 40 warm-up ticks, 1920 × 1080 offscreen, simulated audio and moving pointer. Each mode is measured in a separate process. CPU is a percentage of all 24 logical processors. Values are individual observations. Elapsed time includes the pacing delay. It does not measure the interactive window's frame rate.
 

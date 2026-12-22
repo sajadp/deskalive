@@ -22,7 +22,7 @@ class Chip:Button{
  protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);down=true;Invalidate();}
  protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);down=false;Invalidate();}
  protected override void OnPaint(PaintEventArgs e){
-  var g=e.Graphics;g.Clear(Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+  var g=e.Graphics;g.Clear(BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
   float u=Unit;int pad=Math.Max(1,(int)Math.Ceiling(u*1.6f));
   var r=new Rectangle(pad,pad,Width-pad*2,Height-pad*2);
   Color fill=Primary?(hot?Palette.ButtonHover:Accent):Selected?Palette.Active:hot?Palette.Hover:Palette.Field;
@@ -38,11 +38,20 @@ class Chip:Button{
   }else if(Tile>=0){
    var state=g.Save();
    using(var path=Studio.Round(r,14*u)){
-    g.SetClip(path);int w=(int)Math.Round(158.0*r.Width/r.Height);
-    w=Math.Min(280,w);
-    g.DrawImage(Catalog,r,new Rectangle(Tile%2*280+(280-w)/2,Tile/2*158,w,158),GraphicsUnit.Pixel);
-    using(var shade=new LinearGradientBrush(new Point(0,Height/2),new Point(0,Height),Color.FromArgb(0,6,11,24),Color.FromArgb(240,6,11,24)))
-     g.FillRectangle(shade,0,Height/2,Width,Height);
+    // Fill the rounded shape directly. No rectangular clip or repeated gradient seam.
+    float zoom=Math.Max(r.Width/278f,r.Height/156f);
+    using(var picture=new TextureBrush(Catalog)){
+     picture.TranslateTransform(r.X+r.Width*.5f,r.Y+r.Height*.5f);
+     picture.ScaleTransform(zoom,zoom);
+     picture.TranslateTransform(-(Tile%2*280+140),-(Tile/2*158+79));
+     g.FillPath(picture,path);
+    }
+    using(var shade=new LinearGradientBrush(new Point(0,-2),new Point(0,Height+2),Color.Transparent,Color.Black)){
+     shade.InterpolationColors=new ColorBlend{
+      Positions=new[]{0f,.32f,.64f,1f},
+      Colors=new[]{Color.FromArgb(0,7,10,26),Color.FromArgb(0,7,10,26),Color.FromArgb(90,7,10,26),Color.FromArgb(224,7,10,26)}};
+     g.FillPath(shade,path);
+    }
     if(hot)using(var b=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(b,path);
     g.Restore(state);
     using(var edge=new Pen(Selected?Accent:Color.FromArgb(hot?170:36,255,255,255),u*(Selected?2.5f:1)))g.DrawPath(edge,path);
@@ -93,14 +102,30 @@ class Dial:Control{
 sealed partial class Lagoon{
  Color Paper{get{return Palette.Canvas;}}
  Color Muted{get{return Palette.Muted;}}
- readonly Chip appearance=new Chip();
+ readonly Chip appearance=new Chip(),petToggle=new Chip{Toggle=true},exportQuick=new Chip();
+ readonly Label petText=new Label();
+ void PetLabel(){
+  petText.Text=T("پیشی پنجره‌ها","Window kitten");
+  petToggle.Selected=book!=null&&book.Companion;
+  petToggle.Text=petToggle.Selected?T("روشن","On"):T("خاموش","Off");
+  petToggle.AccessibleName=petText.Text+" "+petToggle.Text;
+  string hint=T("بعد از فعال‌سازی والپیپر، پیشی کنار پنجره‌ها و روی تسک‌بار ظاهر می‌شود.","Activate a wallpaper to see the kitten on windows and the taskbar.");
+  hints.SetToolTip(petText,hint);hints.SetToolTip(petToggle,hint);petToggle.Invalidate();
+ }
+ void TogglePet(){
+  if(book==null)return;
+  book.Companion=!book.Companion;SaveBook();PetLabel();
+  if(book.Companion)AnimatePet(clock.ElapsedMilliseconds);else StopPet();
+  if(book.Companion&&!active&&Visible&&!testMode)
+   hints.Show(T("برای دیدن پیشی، والپیپر را فعال کن.","Activate a wallpaper to see the kitten."),petToggle,0,petToggle.Height,2400);
+ }
  void ApplyAppearance(){
   Palette.Use(book.DarkMode);
   SuspendLayout();
   BackColor=Paper;ForeColor=Chip.Ink;
   foreach(Control c in Controls){
    if(c==art)continue;
-   c.BackColor=(settingsPanel.Contains(c)||c==library||c==workshop||c is Chip&&((Chip)c).Tile>=0)?Palette.Panel:Paper;
+   c.BackColor=(settingsPanel.Contains(c)||c==library||c==workshop||c==exportQuick||c is Chip&&((Chip)c).Tile>=0)?Palette.Panel:Paper;
    c.ForeColor=Chip.Ink;
   }
   tip.ForeColor=resources.ForeColor=releaseInfo.ForeColor=Muted;
@@ -143,9 +168,9 @@ sealed partial class Lagoon{
   b.Glyph=glyph;b.IconOnly=icon;b.Text=b.AccessibleName=label;hints.SetToolTip(b,label);b.Invalidate();
  }
  void LayoutUi(){
-  using(var g=CreateGraphics())unit=Math.Min(g.DpiX/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-12)/676f,(Screen.PrimaryScreen.WorkingArea.Width-12)/1128f));
+  using(var g=CreateGraphics())unit=Math.Min(g.DpiX/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Height-12)/708f,(Screen.PrimaryScreen.WorkingArea.Width-12)/1128f));
   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;
-  ClientSize=new Size(U(1128),U(676));StartPosition=FormStartPosition.CenterScreen;
+  ClientSize=new Size(U(1128),U(708));StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);Text="DeskAlive";
   family=Palette.Typeface();
   BackColor=Paper;ForeColor=Chip.Ink;Font=Face(15);DoubleBuffered=true;
@@ -154,19 +179,22 @@ sealed partial class Lagoon{
   Place(close,12,10,44,44);close.Click+=delegate{Close();};
   Place(min,57,10,44,44);min.Click+=delegate{WindowState=FormWindowState.Minimized;};
   Place(language,116,10,102,44);language.Glyph=Mark.Globe;
-  Place(gear,225,10,44,44);gear.Click+=delegate{OpenPage(1-page);};
+  Place(gear,225,10,117,44);gear.Click+=delegate{OpenPage(1-page);};
   foreach(var b in new[]{close,min,gear,language,exit})b.Quiet=true;
-  Place(appearance,272,10,44,44);appearance.Quiet=true;appearance.Click+=delegate{ToggleAppearance();};
-  Place(resources,324,11,202,42);resources.Font=Face(13);resources.ForeColor=Muted;resources.TextAlign=ContentAlignment.MiddleLeft;
-  resources.Cursor=Cursors.Hand;resources.Click+=delegate{OpenPage(1);};
+  Place(appearance,346,10,44,44);appearance.Quiet=true;appearance.Click+=delegate{ToggleAppearance();};
+  Place(petToggle,418,10,52,44);Place(petText,472,10,136,44);
+  petText.Font=Face(14,true);petText.Cursor=Cursors.Hand;
+  petText.Click+=delegate{TogglePet();};petToggle.Click+=delegate{TogglePet();};
   Place(library,758,73,342,45);library.Font=Face(19,true);
   int[] order={10,8,9,6,7,5,3,4,2,1,0};
   for(int n=0;n<order.Length;n++){
    int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
-   Place(item,754+(1-n%2)*180,119+n/2*91,172,86);
+   Place(item,754+(1-n%2)*180,127+n/2*95,172,84);
    item.Font=Face(15,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
-  Place(workshop,754,574,172,86);workshop.Selected=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(15,true);workshop.Click+=delegate{OpenWorkshop();};
+  Place(workshop,754,76,164,42);workshop.Selected=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(14,true);workshop.Click+=delegate{OpenWorkshop();};
+  Place(exportQuick,754,602,172,84);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
+  exportQuick.Click+=delegate{OpenWorkshop(1);};
   Place(title,410,73,294,43);title.Font=Face(23,true);
   Place(play,23,73,44,44);play.Quiet=true;play.Click+=delegate{paused=!paused;Labels();};
   Place(tag,74,74,171,42);tag.ForeColor=Chip.Accent;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
@@ -174,32 +202,32 @@ sealed partial class Lagoon{
   Place(art,26,125,680,382);art.AccessibleName="DeskAlive";
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
   Place(tip,28,511,676,32);tip.ForeColor=Muted;tip.Font=Face(14);
-  Place(sample,24,544,46,44);Place(plowBtn,78,544,125,44);Place(clearSnow,211,544,46,44);
-  Place(wind,270,544,128,44);Place(windLabel,401,544,75,44);
-  Place(snowAmount,483,544,126,44);Place(density,612,544,92,44);
+  Place(sample,24,566,46,44);Place(plowBtn,78,566,125,44);Place(clearSnow,211,566,46,44);
+  Place(wind,270,566,128,44);Place(windLabel,401,566,75,44);
+  Place(snowAmount,483,566,126,44);Place(density,612,566,92,44);
   wind.Changed=delegate{options.Look.Wind=wind.Value;ChangedWorld(false);SnowLabels();};
   snowAmount.Changed=delegate{options.Look.SnowDensity=snowAmount.Value;ChangedWorld(false);SnowLabels();};
   sample.Click+=delegate{ToggleSample();};
   plowBtn.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.Sweep();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.Sweep();};
   clearSnow.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.ResetFigure();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.ResetFigure();};
-  Place(toss,26,544,162,44);toss.Click+=delegate{if(demo!=null)demo.Toss();foreach(var s in surfaces)s.Scene.Toss();};
-  Place(option,321,544,383,44);option.Font=Face(14);
-  Place(boy,153,544,121,44);Place(girl,26,544,121,44);
-  Place(paddingTitle,399,544,305,44);Place(padding,26,544,337,44);
+  Place(toss,26,566,162,44);toss.Click+=delegate{if(demo!=null)demo.Toss();foreach(var s in surfaces)s.Scene.Toss();};
+  Place(option,321,566,383,44);option.Font=Face(14);
+  Place(boy,153,566,121,44);Place(girl,26,566,121,44);
+  Place(paddingTitle,399,566,305,44);Place(padding,26,566,337,44);
   Place(choose,25,514,108,38);Place(windows,138,514,108,38);
-  Place(gap,25,552,126,37);Place(glassGap,152,552,94,37);
-  Place(blur,261,514,114,37);Place(blurText,378,514,96,37);
-  Place(tint,261,552,114,37);Place(tintText,378,552,96,37);
-  Place(bend,491,514,114,37);Place(bendText,608,514,96,37);
-  Place(curve,491,552,114,37);Place(curveText,608,552,96,37);
+  Place(gap,25,566,126,40);Place(glassGap,152,566,94,40);
+  Place(blur,261,517,114,40);Place(blurText,378,517,96,40);
+  Place(tint,261,566,114,40);Place(tintText,378,566,96,40);
+  Place(bend,491,517,114,40);Place(bendText,608,517,96,40);
+  Place(curve,491,566,114,40);Place(curveText,608,566,96,40);
   foreach(var control in new Control[]{choose,windows,blurText,tintText,bendText,curveText,glassGap})control.Font=Face(13);
-  Place(go,466,607,242,52);go.Primary=true;go.Font=Face(16,true);go.Glyph=Mark.Monitor;
-  Place(exit,20,610,44,46);
-  Place(status,72,605,379,55);status.ForeColor=Muted;status.Font=Face(13);status.Click+=delegate{if(!active&&!error)UsageInfo();};status.Cursor=Cursors.Hand;status.AutoEllipsis=false;
+  Place(go,466,637,242,52);go.Primary=true;go.Font=Face(16,true);go.Glyph=Mark.Monitor;
+  Place(exit,20,640,44,46);
+  Place(status,72,635,379,55);status.ForeColor=Muted;status.Font=Face(13);status.Click+=delegate{if(!active&&!error)UsageInfo();};status.Cursor=Cursors.Hand;status.AutoEllipsis=false;
   boy.Click+=delegate{Pick(0,10);};girl.Click+=delegate{Pick(0,20);};
   choose.Click+=delegate{using(var dialog=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.png;*.bmp",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)Photo(dialog.FileName);};
   windows.Click+=delegate{Photo(Backdrop.WindowsImage());};
-  padding.Changed=delegate{radius=padding.Value;UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
+  padding.Changed=QueueShore;
   gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.Y<U(62)){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
  }
@@ -207,13 +235,13 @@ sealed partial class Lagoon{
  readonly Dial sensitivity=new Dial();
  readonly Label audioLevel=new Label();
  void ExtraControls(){
-  Place(beaconSide,26,544,141,44);Place(beaconHome,170,544,45,44);
+  Place(beaconSide,26,566,141,44);Place(beaconHome,170,566,45,44);
   beaconSide.Click+=delegate{profiles.BeaconDisplay=1-profiles.BeaconDisplay;MoveBeacon();};
   beaconHome.Click+=delegate{PositionBeacon(new Point(art.Width/2,art.Height/2));};
-  Place(audioMode,26,544,240,44);Place(sensitivity,282,544,245,44);Place(audioLevel,530,544,174,44);
+  Place(audioMode,26,566,240,44);Place(sensitivity,282,566,245,44);Place(audioLevel,530,566,174,44);
   audioMode.Click+=delegate{options.Audio=(options.Audio+1)%3;CloseMeters();ChangedWorld(false);Labels();};
   sensitivity.Changed=delegate{options.Gain=sensitivity.Value;ChangedWorld(false);ExtraLabels();};
-  Place(rugReset,196,510,40,36);
+  Place(rugReset,281,517,118,40);
   rugReset.Click+=delegate{if(!ConfirmTarget(true))return;photo="";LoadGlass();SaveRole();QueueSave();};
  }
  void SetBeacon(Scene scene,DisplayRole role,bool preview,bool instant){
@@ -236,23 +264,29 @@ sealed partial class Lagoon{
   beaconHome.Left=U(beaconSide.Visible?170:26);
   beaconSide.Text=profiles.BeaconDisplay==0?T("فانوس روی اصلی","On primary"):T("فانوس روی دوم","On second");
   NameButton(beaconHome,T("وسط نمایشگر","Center beacon"),Mark.Reset,true);
-  padding.SetBounds(U(polar?223:26),U(544),U(polar?261:337),U(44));
-  paddingTitle.SetBounds(U(polar?487:399),U(544),U(polar?217:305),U(44));
-  if(polar)tip.Text=T("برای جابه‌جایی فانوس روی مقصد در پیش‌نمایش راست‌کلیک کن.","Right-click the preview to move the lighthouse. Drag folders to join the ice.");
-  if(rug||aurora||chosen==21)tip.SetBounds(U(rug?242:28),U(510),U(rug?462:676),U(34));
+  padding.SetBounds(U(polar?223:26),U(566),U(polar?261:337),U(44));
+  paddingTitle.SetBounds(U(polar?487:399),U(566),U(polar?217:305),U(44));
+  if(polar)tip.Text=T("با راست‌کلیک جای فانوس را عوض کن.","Right-click to move the lighthouse.");
+  if(aurora||chosen==21)tip.SetBounds(U(28),U(516),U(676),U(40));
   if(chosen==21&&daylight!=null){
-   option.Visible=true;option.SetBounds(U(26),U(547),U(678),U(40));
+   option.Visible=true;option.SetBounds(U(26),U(566),U(678),U(40));
    option.Text=(fa?new[]{"","بهار","تابستان","پاییز","زمستان"}:new[]{"","Spring","Summer","Autumn","Winter"})[daylight.Season]+(options.Look.Clock==0?T("  ·  ساعت ویندوز","  ·  Windows local time"):T("  ·  زمان سفارشی","  ·  Custom time"));
   }
-  if(chosen!=21)option.SetBounds(U(321),U(544),U(383),U(44));
-  if(rug)tip.Text=T("وسط فرش را بکش یا گوشهٔ پایین راست را تا کن.","Drag the center or fold the bottom right corner.");
+  if(chosen!=21)option.SetBounds(U(321),U(566),U(383),U(44));
+  if(rug)tip.Text=T("پس‌زمینه","Background");
   choose.Visible=windows.Visible=rug||chosen==11;rugReset.Visible=rug;
-  choose.SetBounds(U(25),U(rug?510:514),U(rug?78:108),U(rug?36:38));
-  windows.SetBounds(U(rug?104:138),U(rug?510:514),U(rug?91:108),U(rug?36:38));
-  NameButton(rugReset,T("پس‌زمینهٔ اصلی فرش","Restore rug background"),Mark.Reset,true);
+  choose.SetBounds(U(rug?26:25),U(517),U(122),U(40));
+  windows.SetBounds(U(rug?154:153),U(517),U(121),U(40));
+  NameButton(rugReset,T("پیش‌فرض","Default"),Mark.Home);
+  if(rug){
+   tip.SetBounds(U(408),U(517),U(295),U(40));
+   hints.SetToolTip(art,T("وسط فرش را بکش یا گوشهٔ پایین راست را تا کن.","Drag the center or fold the lower-right corner."));
+  }else if(chosen==11){
+   choose.SetBounds(U(25),U(517),U(108),U(40));windows.SetBounds(U(138),U(517),U(108),U(40));
+  }
   audioMode.Visible=sensitivity.Visible=audioLevel.Visible=aurora;
   if(aurora){
-   tip.Text=T("نور با بلندی صدا تغییر می‌کند. فقط سطح صدا خوانده می‌شود، بدون ضبط.","Brightness follows sound levels. No audio is recorded. Click the source to change it.");
+   tip.Text=T("فقط سطح صدا خوانده می‌شود. ضبطی انجام نمی‌شود.","Only sound levels are read. Audio is never recorded.");
    audioMode.Text=options.Audio==2?T("صدای ویندوز + محیط","Windows + microphone"):options.Audio==1?T("فقط صدای ویندوز","Windows audio only"):T("واکنش صوتی خاموش","Audio off");
    audioMode.Selected=options.Audio>0;audioMode.Invalidate();
    sensitivity.Enabled=options.Audio>0;sensitivity.Value=options.Gain;sensitivity.Invalidate();
@@ -334,7 +368,9 @@ sealed partial class Lagoon{
    var b=tiles[i];b.Text=fa?Worlds.Fa[i]:Worlds.En[i];b.Selected=i==current;b.Invalidate();
    int j=i==10||i==9||i==7||i==3||i==2||i==0?0:1;b.Left=U(754+(fa?1-j:j)*180);
   }
-  workshop.Text=T("استودیو و خروجی","Studio & share");workshop.Left=U(fa?754:934);workshop.Visible=page==0;
+  workshop.Text=T("تنظیمات تم","Scene settings");workshop.Left=U(fa?754:942);workshop.Visible=page==0;
+  exportQuick.Text=T("عکس و ویدیو","Photo & video");exportQuick.Left=U(fa?754:934);exportQuick.Visible=page==0;
+  PetLabel();
   foreach(Control c in Controls)if(c is Chip||c is Label){
    if(c==resources||c==version||c==tag)continue;
    c.RightToLeft=fa?RightToLeft.Yes:RightToLeft.No;
@@ -342,24 +378,23 @@ sealed partial class Lagoon{
   }
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
-  if(page==0)library.SetBounds(U(758),U(73),U(342),U(45));
+  petText.TextAlign=startupText.TextAlign=fa?ContentAlignment.MiddleRight:ContentAlignment.MiddleLeft;
+  if(page==0)library.SetBounds(U(fa?933:758),U(73),U(167),U(45));
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(appearance,Palette.Dark?T("فعال کردن تم روشن","Switch to light mode"):T("فعال کردن تم تیره","Switch to dark mode"),Palette.Dark?Mark.Sun:Mark.Moon,true);
-  NameButton(gear,T("تنظیمات","Settings"),Mark.Tune,true);gear.Selected=page==1;
+  NameButton(gear,page==0?T("تنظیمات","Settings"):T("تم‌ها","Wallpapers"),page==0?Mark.Tune:Mark.Grid);gear.Selected=page==1;
   NameButton(exit,T("خروج از برنامه","Quit DeskAlive"),Mark.Power,true);
   NameButton(play,paused?T("ادامه","Resume"):T("مکث","Pause"),paused?Mark.Play:Mark.Pause,true);
   tag.Text=paused?T("مکث","Paused"):T("پیش‌نمایش زنده","Live preview");
   DisplayLabels();RugLabels();
   tip.Visible=!glass;
-  tip.Text=faces?T("ماوس را حرکت بده و برای یک لبخند مکث کن.","Move the pointer, then pause for a smile."):
-   chosen==24?T("وسط فرش را بکش تا جابه‌جا شود. گوشهٔ پایین راست را بکش یا روی آن کلیک کن.","Drag the rug to move it. Pull or click the lower-right fold to reveal your icons."):
-   chosen==25?T("ماوس را زیر شفق بکش و بازتابش را روی آب ببین.","Sweep the sky to bend the light. Skim the water to make ripples."):
-   cat?T("سرش را نوازش کن یا با یک حرکت سریع کاموا را برایش پرت کن.","Stroke the kitten’s head or flick the yarn across the rug."):
-   snow?T("روی لبه بکش تا برف بریزد. برای آدم‌برفی، مکث کن و سه گلوله روی هم بگذار.","Brush the edge to clear snow. Hover to lift a ball and stack three for a snowman."):
-   chosen==21?T("روزها پروانه‌ها و شب‌ها شب‌تاب‌ها دنبالت می‌آیند. کنار گل‌ها مکث کن.","Butterflies follow by day, fireflies by night. Pause to bloom a flower."):
-   chosen==16?T("نور فانوس را بچرخان یا پوشه‌ها را به هم نزدیک کن تا یخ‌ها یکی شوند.","Guide the beam or move folders together to join the ice."):
-   T("پوشه‌ها را به هم نزدیک کن تا جزیره‌ها یکی شوند.","Drag the folders together to join the islands.");
+  tip.Text=faces?T("برای لبخند مکث کن.","Pause for a smile."):
+   cat?T("کاموا را به سمت پیشی پرت کن.","Flick the yarn to the kitten."):
+   snow?T("پنجره را تکان بده تا برف بریزد.","Shake the window to shed snow."):
+   chosen==21?T("کنار گل‌ها مکث کن.","Hover over a flower."):
+   chosen==9?T("پوشه‌ها را جابه‌جا کن تا لنج جای تازه‌ای پیدا کند.","Regroup folders to move the boat."):
+   T("پوشه‌ها را به هم نزدیک کن.","Drag the folders together.");
   LoginText();UpdateText();UsageLabels();
   NameButton(credit,T("ساختهٔ سجاد پروانه","Made by Sajad Parvaneh"),Mark.Link);
   modeTitle.Text=loadGuard.Critical?T("فشار حافظه","Memory pressure"):loadGuard.Limited?T("کاهش مصرف","Reduced detail"):workHours?T("ساعات تمرکز","Quiet hours"):T("مصرف انرژی","Energy");
@@ -372,9 +407,9 @@ sealed partial class Lagoon{
   toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
   foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
   if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
-  if(chosen==21||chosen==13||chosen==25||cat){
+  if(chosen==13||chosen==25||cat){
    tip.SetBounds(U(201),U(522),U(503),U(68));
-  }else tip.SetBounds(U(28),U(511),U(676),U(32));
+  }else tip.SetBounds(U(28),U(517),U(676),U(40));
   bend.Visible=curve.Visible=bendText.Visible=curveText.Visible=gap.Visible=glassGap.Visible=blurText.Visible=blur.Visible=tintText.Visible=tint.Visible=windows.Visible=choose.Visible=glass;
   NameButton(choose,T("عکس","Photo"),Mark.Photo);NameButton(windows,T("ویندوز","Windows"),Mark.Grid);
   bendText.Text=T("شکست  ","Bend  ")+bend.Value;curveText.Text=T("گردی  ","Corners  ")+curve.Value;
@@ -386,7 +421,7 @@ sealed partial class Lagoon{
   eco.Selected=manual&&low;balanced.Selected=manual&&!low;eco.Invalidate();balanced.Invalidate();
   hints.SetToolTip(status,!active&&!error?T("چه اطلاعاتی ارسال می‌شود؟","What is shared?"):null);
   status.ForeColor=error?Palette.Alert:Muted;
-  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("بعد از فعال‌سازی، هفته‌ای یک گزارش خودکار می‌فرستیم.\nفقط کدی تصادفی و اینکه گزارش اول است یا نه  ·  جزئیات","Once active, DeskAlive sends a weekly report.\nJust a random code and a first-report flag  ·  Details");
+  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("گزارش هفتگی خودکار پس از فعال‌سازی  ·  جزئیات","Automatic weekly report after activation  ·  Details");
   go.Text=active?T("بازگشت به دسکتاپ","Hide settings"):T("فعال‌کردن والپیپر","Activate wallpaper");
   Invalidate();
  }
@@ -395,8 +430,8 @@ sealed partial class Lagoon{
   using(var rail=new SolidBrush(Palette.Panel))g.FillRectangle(rail,U(730),U(64),Width-U(730),Height-U(64));
   using(var p=new Pen(Palette.Line,unit)){
    g.DrawLine(p,0,U(64),Width,U(64));g.DrawLine(p,U(730),U(64),U(730),Height);
-   g.DrawLine(p,U(27),U(595),U(705),U(595));g.DrawLine(p,U(109),U(21),U(109),U(43));
-   if(page==1)foreach(int y in new[]{291,444,518})g.DrawLine(p,U(758),U(y),U(1100),U(y));
+   g.DrawLine(p,U(27),U(622),U(705),U(622));g.DrawLine(p,U(109),U(21),U(109),U(43));
+   if(page==1)foreach(int y in new[]{315,438,514})g.DrawLine(p,U(758),U(y),U(1100),U(y));
   }
   using(var f=new Font("Segoe UI",21*unit,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"DeskAlive",f,new Rectangle(U(856),U(7),U(198),U(47)),Chip.Ink,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
   var icon=new Rectangle(U(1062),U(13),U(38),U(38));

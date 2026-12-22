@@ -42,7 +42,13 @@ sealed partial class Lagoon:Form {
  Shell shell;
  Rectangle desktop;
  bool fa=true,paused,locked,sleep,saver,manual,low,active,visible,recover,done,error;
- long check,scan,last,draw,powerCheck,retry;
+ long check,scan,last,draw,powerCheck,retry,fastScanUntil;
+ bool pointerDown,shorePending;
+ void QueueShore(){
+  radius=padding.Value;shorePending=true;
+  paddingTitle.Text=T("شعاع جزیره  ","Radius  ")+radius+" px";
+  QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;
+ }
  int attempt,drag=-1;
  float unit;
  List<Point> samples=new List<Point>();
@@ -99,6 +105,7 @@ sealed partial class Lagoon:Form {
   try{Glass(true);}catch{photo="";Glass(true);SaveRole();MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Using the original background."));}
  }
  void UpdateStyle(bool style){
+  shorePending=false;
   paddingTitle.Text=T("شعاع جزیره  ","Island radius  ")+radius+" px";
   if(style&&demo!=null)Samples();
   if(demo!=null){
@@ -112,7 +119,7 @@ sealed partial class Lagoon:Form {
    }
   }
   if(style)try{SyncRugs();}catch(NotSupportedException){End();error=true;issue=AttachmentIssue.Explorer;}
-  if(active&&NeedsIcons(false)){
+  if(style&&active&&NeedsIcons(false)){
    try{Read(true);}catch{Recover();}
   }
   if(chosen==11||chosen==24)LoadGlass();
@@ -254,6 +261,7 @@ sealed partial class Lagoon:Form {
  }
  void Tick(){
   long now=clock.ElapsedMilliseconds;
+  if(shorePending)UpdateStyle(false);
   if(saveRugAt>0&&now>=saveRugAt)StoreRug();
   if(previewRug!=null)previewRug.Frozen=paused||saver;
   foreach(var s in surfaces)if(s.Rug!=null)s.Rug.Frozen=paused||saver;
@@ -277,7 +285,7 @@ sealed partial class Lagoon:Form {
    check=now+(visible?110:380);
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
-  bool preview=Visible&&WindowState!=FormWindowState.Minimized&&demo!=null;
+  bool preview=!editing&&Visible&&WindowState!=FormWindowState.Minimized&&demo!=null;
   if(paused||saver||!preview&&(!active||!visible)){Rest();return;}
   Point mouse=Cursor.Position;
   ProcessWorld(now,dt);
@@ -296,8 +304,11 @@ sealed partial class Lagoon:Form {
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
-  if(NeedsIcons(true)&&now>=scan&&GetAsyncKeyState(1)>=0){
-   scan=now+300;
+  bool pressed=GetAsyncKeyState(1)<0;
+  if(pointerDown&&!pressed){scan=0;fastScanUntil=now+420;}
+  pointerDown=pressed;
+  if(NeedsIcons(true)&&now>=scan&&!pressed){
+   scan=now+(now<fastScanUntil?65:Throttle?220:140);
    try{Read(false);}catch(COMException){if(++iconMisses>=5)throw;}
    catch(NotSupportedException){if(++iconMisses>=5)throw;}
   }
@@ -306,7 +317,7 @@ sealed partial class Lagoon:Form {
   UpdateLedges(now,mouse);
   foreach(var s in surfaces)if(s.Exposed){ApplyWorld(s.Scene);s.Draw(mouse,dt,Throttle);}
   ShowPowder();
-  renderMs+=((clock.ElapsedMilliseconds-now)-renderMs)*.14;
+  renderMs+=(Math.Min(100,clock.ElapsedMilliseconds-now)-renderMs)*.14;
  }
  void Quit(){done=true;Close();}
  protected override void OnFormClosing(FormClosingEventArgs e){

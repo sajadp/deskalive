@@ -140,9 +140,11 @@ sealed class IconSnapshot {
   var next=new HashSet<Point>(icons);
   if(!instant&&committed!=null){
    if(committed.SetEquals(next)){candidate=null;return false;}
-   if(next.Count<committed.Count||!next.Overlaps(committed)&&committed.Count>0||Math.Abs(next.Count-committed.Count)>1){
+   // A move preserves the count, including on a desktop with just one icon.
+   // Only loss of icons needs a grace period for Explorer's transient snapshots.
+   if(next.Count<committed.Count){
     if(candidate==null||!candidate.SetEquals(next)){candidate=next;since=now;return false;}
-    if(now-since<(next.Count==0?1500:650))return false;
+    if(now-since<(next.Count==0?1250:next.Count*2<committed.Count?550:215))return false;
    }
   }
   candidate=null;committed=next;return true;

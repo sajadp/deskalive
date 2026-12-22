@@ -172,10 +172,10 @@ sealed partial class Lagoon {
  void RugControls(){
   for(int i=0;i<3;i++){
    int style=i;var b=weaves[i];
-   Place(b,26+i*103,544,98,44);
+   Place(b,26+i*103,566,98,44);
    b.Click+=delegate{profiles.RugStyle[(int)selected]=style;EditRug();};
   }
-  Place(rugHome,340,544,44,44);Place(rugSize,394,544,183,44);Place(rugLabel,582,544,124,44);
+  Place(rugHome,342,566,58,44);Place(rugSize,425,566,160,44);Place(rugLabel,587,566,118,44);
   rugSize.Changed=delegate{profiles.RugSize[(int)selected]=rugSize.Value;EditRug();};
   rugHome.Click+=delegate{
    int slot=(int)selected;profiles.RugX[slot]=profiles.RugY[slot]=5000;
