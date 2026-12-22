@@ -1,9 +1,10 @@
 # DeskAlive · Weekly statistics · آمار هفتگی
 
-**104 Windows ZIP downloads** · 2026-12-22 UTC
+**134 Windows ZIP downloads** · 2026-12-22 UTC
 
-- DeskAlive-0.7.0-win-x64.zip · 0
-- DeskAlive-0.6.1-win-x64.zip · 24
+- DeskAlive-0.8.0-win-x64.zip · 0
+- DeskAlive-0.7.0-win-x64.zip · 28
+- DeskAlive-0.6.1-win-x64.zip · 26
 - DeskAlive-0.6.0-win-x64.zip · 7
 - DeskAlive-0.4.0-win-x64.zip · 9
 - DeskAlive-0.3.1-win-x64.zip · 49
@@ -11,7 +12,7 @@
 
 | Week starting UTC | First reports | Active reports | ZIPs to date | ZIP snapshot |
 |---|---:|---:|---:|---|
-| 2026-12-21 | 21 | 21 | 104 | 2026-12-22 |
+| 2026-12-21 | 29 | 29 | 134 | 2026-12-22 |
 
 The current week is partial. Completed weeks are refreshed on the next run.
 
