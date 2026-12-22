@@ -5,7 +5,7 @@ $compiler=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if(!(Test-Path $compiler)){throw 'Missing Windows .NET Framework x64 compiler'}
 $assets=@('/resource:models\10.bin,m10','/resource:models\13.bin,m13','/resource:models\20.bin,m20','/resource:models\snow.png,snow','/resource:models\kitten.png,kitten','/resource:models\loft.png,loft')
 $scene=@('Scene.cs','Coast.cs','Habitat.cs','Studio.cs','Worlds.cs','Gaze.cs','Polar.cs','Glass.cs','Garden.cs','Living.cs','Atmosphere.cs','Snow.cs','Kitten.cs','Carpet.cs','Aurora.cs')
-$runtime=@('GlowLagoon.cs','Ui.cs','Startup.cs','Updates.cs','Usage.cs','Shell.cs','Displays.cs','DisplaySettings.cs','Adaptive.cs','AudioMeter.cs','Gallery.cs','Climate.cs','Inspector.cs','SnowWindows.cs','Symbols.cs','RugWindow.cs')
+$runtime=@('GlowLagoon.cs','Ui.cs','Startup.cs','Updates.cs','Usage.cs','Shell.cs','Displays.cs','DisplaySettings.cs','Adaptive.cs','AudioMeter.cs','Climate.cs','Inspector.cs','SnowWindows.cs','Symbols.cs','RugWindow.cs')
 $appFlags=@('/unsafe','/nologo','/platform:x64','/optimize+','/win32manifest:app.manifest','/r:System.Net.Http.dll','/r:System.Web.Extensions.dll','/resource:catalog.png,catalog')
 & $compiler /unsafe /nologo /target:exe /platform:x64 /optimize+ /out:Catalog.exe Catalog.cs @scene @assets
 if($LASTEXITCODE){throw 'catalog build'}

@@ -8,7 +8,6 @@ using System.Web.Script.Serialization;
 // the primary profile is always used, without overwriting the saved dual mode.
 sealed class DisplaySettings {
  public int Slot=1;
- public Design[] Designs=new Design[3];
  public int BeaconDisplay;
  public int[] BeaconX={5000,5000,5000},BeaconY={5000,5000,5000};
  public string[] RugPhotos={"","",""};
@@ -37,10 +36,8 @@ sealed class DisplaySettings {
   return count==2?(DisplayRole)Slot:DisplayRole.Primary;
  }
  public bool Valid(){
-  if(Designs==null||Designs.Length!=3||Array.Exists(Designs,d=>d!=null&&!d.Valid()))return false;
   if(BeaconDisplay<0||BeaconDisplay>1||!Range(BeaconX,0,10000)||!Range(BeaconY,0,10000)||RugPhotos==null||RugPhotos.Length!=3)return false;
   if(Slot<0||Slot>2||Themes==null||Photos==null||Themes.Length!=3||Photos.Length!=3)return false;
-  for(int i=0;i<3;i++)if(Designs[i]!=null&&Designs[i].Theme!=Themes[i])return false;
   if(!Range(RugStyle,0,2)||!Range(RugSize,25,95)||!Range(RugX,0,10000)||!Range(RugY,0,10000))return false;
   foreach(int theme in Themes)if(theme!=20&&Array.IndexOf(Worlds.Ids,theme)<0)return false;
   return true;
@@ -110,7 +107,6 @@ sealed partial class Lagoon {
  void LoadRole(){
   selected=profiles.Selected(displays.Length);
   chosen=profiles.Themes[(int)selected];photo=(chosen==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
-  LoadDesign();
   current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;
  }
  void SaveRole(){
@@ -118,7 +114,7 @@ sealed partial class Lagoon {
   if(chosen==24)profiles.RugPhotos[(int)selected]=photo;else profiles.Photos[(int)selected]=photo;
   // A legacy single-screen installation without a display profile still
   // writes nothing unless startup or rug settings were chosen.
-  if(displays.Length!=2&&!File.Exists(settingsFile)&&profiles.Designs[(int)selected]==null){
+  if(displays.Length!=2&&!File.Exists(settingsFile)){
    for(int i=0;i<3;i++){profiles.Themes[i]=chosen;if(chosen!=24)profiles.Photos[i]=photo;}
    if(chosen!=24)return;
   }
@@ -164,8 +160,7 @@ sealed partial class Lagoon {
   foreach(var output in plan){
    int slot=(int)output.Role;
    int id=profiles.Themes[slot];
-   var style=profiles.Designs[slot];
-   var surface=new DisplaySurface(output,id,style==null?radius:style.Radius,low);
+   var surface=new DisplaySurface(output,id,radius,low);
    surfaces.Add(surface);
    ApplyWorld(surface.Scene);
    SetBeacon(surface.Scene,output.Role,false,true);

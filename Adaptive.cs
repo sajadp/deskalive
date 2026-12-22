@@ -42,7 +42,7 @@ sealed partial class Lagoon {
   options.Look.Clock=0;options.Look.Season=0;options.Look.Weather=1;
   options.Look.Behavior=new[]{1,1,1,1,1};
   options.Look.Frequency=2;options.Look.Snow=0;options.Look.Strength=Math.Max(5,options.Look.Strength);
-  LoadDesign();BuildInspector();RefreshWorld(DateTime.Now);
+  BuildInspector();RefreshWorld(DateTime.Now);
  }
  void SaveWorld(){
   saveWorldAt=0;options.Manual=manual;options.Eco=low;
@@ -69,21 +69,11 @@ sealed partial class Lagoon {
   workHours=options.Working(now.Hour);
   var sky=SkyState.At(now,options.Look);
   if(!sky.Same(daylight))daylight=sky;
-  for(int i=0;i<3;i++)if(designLooks[i]!=null)designSkies[i]=SkyState.At(now,designLooks[i]);
   nextClock=clock.ElapsedMilliseconds+30000;
  }
  bool Throttle{get{return low||workHours||loadGuard.Limited;}}
  void ApplyWorld(Scene s){
-  int slot=(int)selected;
-  foreach(var surface in surfaces)if(surface.Scene==s){slot=(int)surface.Plan.Role;break;}
-  var design=profiles.Designs[slot];
-  if(design==null||design.Theme!=s.ThemeId)s.Configure(options.Look,daylight);
-  else{
-   if(designLooks[slot]==null||designKeys[slot]!=design){
-    designKeys[slot]=design;designLooks[slot]=design.Look();designSkies[slot]=SkyState.At(DateTime.Now,designLooks[slot]);
-   }
-   s.Configure(designLooks[slot],designSkies[slot]);
-  }
+  s.Configure(options.Look,daylight);
   s.AudioLevel=s.ThemeId==25?pulse.Level:0;
   s.AudioBeat=s.ThemeId==25?pulse.Beat:0;
   s.Eco=Throttle;s.SuppressEffects=loadGuard.Critical;

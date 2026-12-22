@@ -1,104 +1,135 @@
-﻿# DeskAlive
+﻿<p align="center">
+  <a href="https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775"><img src="media/DeskAlive-Launch.webp" width="100%" alt="DeskAlive · 32-second original launch film with Persian and English captions"></a>
+</p>
 
-Move two folders together and their islands join. Pull back a Persian rug to find your icons. **Ten interactive wallpapers for Windows**, with a live preview in English and فارسی.
+<div align="center">
 
-**[Download v0.7.0 for Windows x64 · دانلود ویندوز](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip)** · [All releases](https://github.com/sajadp/deskalive/releases) · [فارسی](#فارسی) · [Weekly statistics · آمار هفتگی](STATS.md)
+[▶ Original film with sound · ویدیو با صدا](https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775) &nbsp; · &nbsp; [Full HD MP4](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
 
-## New in 0.7.0
+**[↓ Download for Windows x64 · دانلود برای ویندوز](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip)**
 
-Right-click **Polar Light** in the preview to float the lighthouse to a new spot. In Span, choose which display it lands on. Refreshing desktop icons no longer sends a temporary empty layout straight to the islands.
+**v0.7.0** &nbsp; · &nbsp; Windows 10 / 11 &nbsp; · &nbsp; Portable ZIP &nbsp; · &nbsp; English + فارسی
 
-**Firefly Garden** follows the Windows clock and seasons. Three butterflies trail the cursor by day and five fireflies take over at night. **Northern Lights** has a denser light field on wide screens and reacts to sound. Try the Windows background under the rug, adjust the snow angle or move the pointer past Snow Puff's eyes.
-
-Open **Gallery + AI** to browse reviewed designs. Want your own? Describe it in English or Persian and use your own OpenAI API key. DeskAlive turns the description into settings for one of five interactive scenes. [How to create, submit and review a design](GALLERY.md).
-
-## The original film · ویدیوی اصلی معرفی
-
-https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775
-
-[Download the original film in Full HD](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4) · 32 seconds with the first six wallpapers
-
-## Four more ways to play · چهار تم دیگر در عمل
-
-https://github.com/user-attachments/assets/b16be1e9-f684-43fa-a5e5-e84cf8022ad6
-
-[Download the walkthrough in Full HD](https://github.com/sajadp/deskalive/releases/download/v0.6.1/DeskAlive-Four-1080p.mp4) · 32 seconds in the app preview with scripted gestures
-
-| Start | Try it in the preview |
-| --- | --- |
-| 0:00 · **Persian Rug** | Switch weaves, resize the rug and pull its corner. In 0.6.1 the darker woven back can [fold beyond the original edges](media/Rug.webp). Click the fold to lay it flat. |
-| 0:07 · **Snowfall** | Send out the plow, turn the wind and drag the clock window to shake snow loose. |
-| 0:14 · **Kitten & Yarn** | Stroke the kitten’s forehead. Toss the yarn and watch the chase. |
-| 0:20 · **Northern Lights** | Sweep the sky to bend the light. Skim the lake to disturb its reflection. |
-| 0:25 · **Eco** | Open the sliders at the top and change the energy mode. |
-
-## Get started
-
-1. **Extract the ZIP** into a folder you plan to keep. Quit any older copy from the tray first. Open `DeskAlive.exe` as a regular user. This portable build is unsigned and needs Windows 10 or 11 x64, .NET Framework 4.8 and visible desktop icons.
-2. **Try the preview.** Move the sample folders, touch the water or choose your own photo for Liquid Glass. Preview works offline and sends no usage reports.
-3. **Activate wallpaper.** Double-click the tray icon to return. Right-click for pause, deactivation or quit. To update, choose **Settings → Check updates → Download ZIP**, then quit before replacing the files. Updates are manual.
-
-[English guide](Readme-en.txt) · [راهنمای فارسی](Readme-fa.txt) · [Release notes and checksum](https://github.com/sajadp/deskalive/releases/tag/v0.7.0) · [Privacy and control](#privacy-and-control)
-
-<details>
-<summary><b>The original six wallpapers</b></summary>
-
-| Wallpaper | Try this |
-| --- | --- |
-| [Glow Lagoon](media/DeskAlive-Islands.webp) | Bring two folders together and watch the shoreline redraw around them. |
-| Polar Light | Aim the lighthouse beam. The dolphin and penguins follow their own paths. |
-| [Liquid Glass](media/glass.png) | Pick a local photo and tune blur, tint, spacing, refraction and corners. |
-| Firefly Garden | Open a flower and lead butterflies or fireflies through the garden. |
-| Milo & Miro | Pick one character, move the pointer and pause for a smile. |
-| Snow Puff | Lead the little giant’s gaze around the heart. |
-
-</details>
-
-## Displays and power
-
-**Auto** uses Eco on battery and Balanced on AC. You can schedule Eco for working hours. CPU and RAM readings are local process samples. Their sliders set thresholds for reducing detail. Covered scenes stop rendering.
-
-In Windows **Extend**, choose **Primary** or **Second** for separate scenes. **Span** needs a full-resolution canvas. The three main image buffers have a combined budget of 96 MiB per scene. Other memory costs are additional. For two 4K screens, use separate scenes, which can render at reduced resolution. Physical dual-monitor testing is still pending.
-
-[0.7.0 checks and limits](TEST-0.7.0.md) · [Earlier measurements](PERFORMANCE.md) · [Test history](TESTS.md)
-
-## Privacy and control
-
-- Northern Lights uses local Windows playback and microphone peak levels by default. Change to playback only or off under the preview. No audio stream is recorded or sent. Inactive devices may return silence.
-- Opening the gallery requests a public JSON file from GitHub. Creating a design sends title, creator and description to OpenAI for moderation, then the description for generation. API charges may apply. The key is used only for these API requests and is not saved. Submitting for review opens a public GitHub issue draft after confirmation. It contains only title, creator and numeric settings.
-
-- After manual activation, a visible wallpaper automatically sends a weekly report containing a fresh random code to deduplicate retries and a flag for the first successful report. The service sees the connection’s IP address. The codes expire after about three weeks.
-- The report excludes file names, pictures, pointer positions, device IDs and CPU or RAM readings. Icon positions and window bounds are used locally. The rug only covers icons visually. Your files remain accessible.
-- [Weekly statistics](STATS.md) lists ZIP downloads, first reports and active reports. First reports are included in active reports. Downloads can repeat and offline activity can be missed. These figures cannot identify unique installations. [GitHub Actions](.github/workflows/weekly-stats.yml) refreshes the totals on Mondays and when a release is published.
-- Rendering works offline. Launch at sign-in is off by default and requires confirmation. Turn it off before moving the app. Preferences are stored in `%LOCALAPPDATA%\DeskAlive`.
-
-## فارسی
-
-<div dir="rtl">
-
-دو پوشه را به هم نزدیک کن تا جزیره‌هایشان به هم برسند. یا فرش ایرانی را روی آیکن‌ها بینداز و هر وقت به پوشه‌ای نیاز داشتی، گوشهٔ فرش را کنار بزن.
-
-**[دانلود نسخهٔ ۰٫۷٫۰ ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip)** · [راهنمای فارسی](Readme-fa.txt) · [تصویر برنامه](media/DeskAlive-061.png) · [آمار هفتگی](STATS.md)
-
-۱. اگر نسخهٔ قبلی باز است، از منوی کنار ساعت «خروج» را بزن. فایل ZIP را در پوشه‌ای ثابت استخراج کن و DeskAlive.exe را باز کن. این نسخه پرتابل و بدون امضای دیجیتال است.
-
-۲. در «فانوس قطبی» روی مقصد در پیش‌نمایش راست‌کلیک کن. در حالت سرتاسری نمایشگر فانوس را هم انتخاب کن. «باغ شب‌تاب» با ساعت ویندوز و فصل‌ها عوض می‌شود. روزها پروانه‌ها و شب‌ها شب‌تاب‌ها دنبال ماوس می‌آیند.
-
-در «شفق شمالی» سطح صدای پخش و میکروفون ویندوز به‌صورت پیش‌فرض نور را تغییر می‌دهد. می‌توانی فقط صدای پخش را انتخاب کنی یا واکنش به صدا را ببندی. برنامه صدا را ضبط یا ارسال نمی‌کند.
-
-«گالری و ساخت با AI» هنگام باز شدن، فهرست تأییدشده را از گیت‌هاب می‌گیرد. برای ساخت طرح، نام‌ها و توضیح به OpenAI فرستاده می‌شوند و هزینهٔ API با کاربر است. کلید ذخیره نمی‌شود. طرح ابتدا محلی است. [راهنمای ساخت و ارسال برای بررسی](GALLERY.md).
-
-۳. «فعال‌کردن والپیپر» را بزن. برای برگشت به تنظیمات، روی آیکن کنار ساعت دوبار کلیک کن. اجرای برنامه با شروع ویندوز فقط با تأیید خودت روشن می‌شود. برای دریافت نسخهٔ بعدی از تنظیمات «بررسی نسخه» را بزن.
-
-پیش‌نمایش گزارش استفاده نمی‌فرستد. بعد از فعال‌سازی دستی، وقتی والپیپر دیده می‌شود، برنامه هر هفته یک کد تصادفی تازه و وضعیت اولین گزارش را خودکار می‌فرستد. نام فایل، عکس، حرکت ماوس، شناسهٔ دستگاه و میزان مصرف سیستم در گزارش نیست. سرور هنگام اتصال نشانی IP را می‌بیند. کدها پس از حدود سه هفته حذف می‌شوند و فقط مجموع آمار منتشر می‌شود.
-
-ایده، طراحی و هدایت پروژه با [سجاد پروانه](https://sajadparvaneh.ir/) است. توسعه با GPT-6.3 Astra انجام شده است.
+[راهنمای فارسی](#فارسی) &nbsp; · &nbsp; [Get started](#get-started) &nbsp; · &nbsp; [Benchmarks](#benchmarks) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.7.0) &nbsp; · &nbsp; [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.7.0/SHA256SUMS.txt)
 
 </div>
 
-## Development and credits
+Move two folders closer and their islands join. Pull back a Persian rug to reach the icons underneath. Play a song and watch the northern lights brighten with the beat.
 
-Built with C#, .NET Framework 4.8, Windows Forms, Win32 and GDI+. [Build on Windows](BUILD.md) · [Report a problem](https://github.com/sajadp/deskalive/issues/new?template=bug_report.md). Include your Windows build, scale, display count and whether the problem occurred in preview or on the desktop. Hide private files in screenshots.
+DeskAlive brings **ten interactive wallpapers** to the Windows desktop. Try every scene in the live preview before you activate it.
+
+## In motion
+
+<table>
+<tr>
+<td width="50%"><img src="media/polar-070.webp" width="100%" alt="The lighthouse glides between ice islands"><br><b>Polar Light · فانوس قطبی</b><br>Right-click the preview to move the lighthouse. In Span, choose which display it lands on.</td>
+<td width="50%"><img src="media/garden-070.webp" width="100%" alt="An autumn garden at sunset with glowing fireflies"><br><b>Firefly Garden · باغ شب‌تاب</b><br>Follow the seasons by the Windows clock. Butterflies trail the cursor by day and fireflies take over at night.</td>
+</tr>
+<tr>
+<td width="50%"><img src="media/puff-070.webp" width="100%" alt="Snow Puff follows the pointer with its eyes"><br><b>Snow Puff · غول برفی</b><br>Move the pointer from side to side, then pause for a smile.</td>
+<td width="50%"><img src="media/snow-070.webp" width="100%" alt="Snow falls over the village at night"><br><b>Snowfall · شب برفی</b><br>Change the angle and density. Shake a window to send snow tumbling from the ledge.</td>
+</tr>
+</table>
+
+The four clips above use the current renderer with scripted input. The original film at the top shows the first six scenes.
+
+<details>
+<summary><b>Play the original film with sound and full-screen controls · ویدیوی اصلی</b></summary>
+
+https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775
+
+</details>
+
+<details>
+<summary><b>Watch Persian Rug, Snowfall, Kitten & Yarn and Northern Lights · چهار تم دیگر</b></summary>
+
+https://github.com/user-attachments/assets/b16be1e9-f684-43fa-a5e5-e84cf8022ad6
+
+[Download the 1080p walkthrough](https://github.com/sajadp/deskalive/releases/download/v0.6.1/DeskAlive-Four-1080p.mp4)
+
+</details>
+
+<details>
+<summary><b>Explore the other six wallpapers</b></summary>
+
+![Northern Lights in motion](media/aurora-070.webp)
+
+| Scene | Try this |
+| --- | --- |
+| Northern Lights | Change the audio source or sensitivity, then skim the lake to make ripples. |
+| [Persian Rug](media/Rug.webp) | Choose a weave, put it over your Windows background and fold the lower-right corner. |
+| [Glow Lagoon](media/DeskAlive-Islands.webp) | Bring two folders together to connect their islands. |
+| Kitten & Yarn | Stroke the kitten's forehead or flick the ball across the room. |
+| [Liquid Glass](media/glass.png) | Pick a photo and adjust the blur and refraction behind your icons. |
+| Milo & Miro | Pick either character and move the pointer to guide their gaze. |
+
+</details>
+
+## Get started
+
+1. **Quit the previous copy** from the tray. If launch at sign-in is on, disable it before moving the app.
+2. **[Download the ZIP](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip)**, extract it into a folder you plan to keep and open `DeskAlive.exe` as a regular user. Select **English** at the top to switch languages.
+3. **Pick a scene** and click **Activate wallpaper**. Double-click the tray icon to reopen settings. Right-click it to pause, deactivate or quit.
+
+Requires Windows 10 or 11 x64, .NET Framework 4.8 and visible desktop icons. This portable build is unsigned. [English guide](Readme-en.txt) · [All releases](https://github.com/sajadp/deskalive/releases)
+
+<details>
+<summary><b>See the English controls</b></summary>
+
+![Northern Lights preview and sound controls](media/DeskAlive-070-en.png)
+
+</details>
+
+## Benchmarks
+
+![Measured CPU use and memory for seven animated scenes in Balanced and Eco](media/performance-070.svg)
+
+One Windows 11 PC, 24 logical processors, 1920 × 1080. Each renderer runs in its own process with scripted motion. The chart excludes Explorer and the settings window. CPU is a share of total processor capacity. [Data, timing and test limits](TEST-0.7.0.md#scene-benchmark)
+
+## Displays, sound and privacy
+
+- **Two displays.** In Windows Extend, choose Primary or Second for separate scenes. Confirm the target when selecting a photo. Span uses the full desktop and must fit a 96 MiB budget for the three main image buffers. Choose separate scenes for two 4K displays. Dual layouts were simulated in testing.
+- **Sound.** Northern Lights reads local Windows playback and microphone peak levels by default. Choose playback only or off under the preview. No audio is recorded or transmitted. An inactive input can report silence.
+- **Power.** Covered scenes stop rendering. Auto uses Eco on battery. CPU and RAM controls set thresholds for reducing animation detail. Launch at sign-in is off by default.
+- **Local data.** All ten scenes render offline. Icon coordinates, window bounds and preferences stay on the computer. Settings live in `%LOCALAPPDATA%\DeskAlive`. Checking for app updates is manual.
+- **Weekly statistics.** After manual activation, a visible wallpaper automatically sends a fresh random weekly code and a first-report flag. The service sees the connection IP. Codes expire after about three weeks. Preview alone sends no usage reports. [What the counts mean](STATS.md) · [Reporting code](Usage.cs)
+
+## فارسی
+
+<div dir="rtl" align="right">
+
+**[دانلود مستقیم نسخهٔ ۰٫۷٫۰ ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [کنترل صحت فایل](https://github.com/sajadp/deskalive/releases/download/v0.7.0/SHA256SUMS.txt)
+
+دو پوشه را به هم نزدیک کن تا جزیره‌هایشان یکی شود. گوشهٔ فرش را کنار بزن تا به آیکن‌ها برسی. آهنگ پخش کن و تغییر نور شفق را روی آب ببین.
+
+۱. اگر نسخهٔ قبلی باز است، از منوی کنار ساعت «خروج» را بزن. قبل از جابه‌جایی برنامه، اجرای خودکار نسخهٔ قبلی را خاموش کن.
+
+۲. فایل ZIP را در یک پوشهٔ ثابت استخراج کن. برنامه را با حساب معمولی باز کن و از بین ده تم، یکی را در پیش‌نمایش امتحان کن.
+
+۳. «فعال‌کردن والپیپر» را بزن. با دوبار کلیک روی آیکن کنار ساعت به تنظیمات برمی‌گردی. کلید اجرا با ورود به ویندوز بالای صفحه است.
+
+**در این نسخه** روی مقصد فانوس راست‌کلیک کن تا به آنجا برود. در حالت سرتاسری می‌توانی نمایشگر را هم انتخاب کنی. باغ با فصل و ساعت ویندوز عوض می‌شود. برای فرش می‌توانی پس‌زمینهٔ ویندوز را انتخاب کنی و در شب برفی، شدت و زاویهٔ بارش را جداگانه تنظیم کنی.
+
+**صدا و حریم خصوصی** شفق به‌طور پیش‌فرض از سطح صدای ویندوز و میکروفون استفاده می‌کند. صدا ضبط یا ارسال نمی‌شود. برای تغییر یا خاموش‌کردن واکنش صوتی از دکمهٔ زیر پیش‌نمایش استفاده کن. پس از فعال‌سازی دستی، وقتی والپیپر دیده می‌شود، یک کد تصادفی هفتگی و وضعیت اولین گزارش خودکار ارسال می‌شوند. [جزئیات آمار](STATS.md)
+
+[نمودار مصرف پردازنده و حافظه](#benchmarks) از اجرای آزمایشی هفت تم در وضوح ۱۹۲۰×۱۰۸۰ به دست آمده است. نتایج به سخت‌افزار و نحوهٔ استفاده بستگی دارد.
+
+این نسخه پرتابل و بدون امضای دیجیتال است. به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 نیاز دارد. نمایش آیکن‌های دسکتاپ باید روشن باشد.
+
+</div>
+
+<details>
+<summary><b>نمای رابط فارسی</b></summary>
+
+![نمای فارسی برنامه با فانوس قطبی](media/DeskAlive-070-fa.png)
+
+</details>
+
+## Development
+
+[Build on Windows](BUILD.md) · [Test coverage](TEST-0.7.0.md) · [Performance](PERFORMANCE.md) · [Roadmap](ROADMAP.md) · [Report a problem](https://github.com/sajadp/deskalive/issues/new?template=bug_report.md)
+
+Built with C#, .NET Framework 4.8, Windows Forms, Win32 and GDI+. When reporting a bug, include the Windows build, display scale, number of monitors and whether the issue occurs in preview or on the desktop. Hide private files in screenshots.
 
 Thanks to [@bootramp](https://github.com/bootramp) for identifying the gap in dual-display support and implementing the first solution in [PR #1](https://github.com/sajadp/deskalive/pull/1). We refined it with per-display DPI, separate visibility checks and a memory limit for Span.
 

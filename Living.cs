@@ -82,8 +82,11 @@ sealed class SkyState {
      int span=side==0?a.Left:w-a.Right;
      if(span<=0)continue;
      var c=Habitat.C(Habitat.Mix(seasonal,top,night*.83),Math.Min(165,alpha+38));
-     using(var veil=new LinearGradientBrush(new Point(side==0?0:w,0),new Point(side==0?span:w-span,0),c,Color.FromArgb(0,c)))
+     using(var veil=new LinearGradientBrush(new Point(side==0?0:w,0),new Point(side==0?span+1:w-span-1,0),c,Color.FromArgb(0,c))){
+      // Avoid repeating the opaque end at a fractional boundary next to the pose.
+      veil.WrapMode=WrapMode.TileFlipXY;
       g.FillRectangle(veil,side==0?0:w-span,0,span,h);
+     }
     }
     return;
    }

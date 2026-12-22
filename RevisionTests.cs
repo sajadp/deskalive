@@ -2,68 +2,9 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Net.Http;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 using System.Windows.Forms;
 class RevisionTests {
  public static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("REV "+name+" OK");}
- static void Reject(string data){
-  try{Design.Parse(data);}catch(Exception){return;}
-  throw new Exception("accepted malformed design");
- }
- sealed class Gateway:HttpMessageHandler {
-  public bool flagged;
-  public int requests;
-  protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken stop){
-   requests++;
-   string json;
-   if(r.Method==HttpMethod.Get){
-    Check(r.Headers.Authorization==null&&r.RequestUri.Host=="raw.githubusercontent.com","catalog receives no key");
-    json=File.ReadAllText("gallery-v1.json");
-   }else{
-    string body=r.Content.ReadAsStringAsync().Result;
-    if(r.RequestUri.Host!="api.openai.com"||r.Headers.Authorization.Parameter!="dummy-token"||body.Contains("dummy-token"))throw new Exception("bad request");
-    if(r.RequestUri.AbsolutePath=="/v1/moderations")
-     json=new JavaScriptSerializer().Serialize(new {results=new[]{new {flagged=flagged}}});
-    else{
-     if(!body.Contains("json_schema")||r.RequestUri.AbsolutePath!="/v1/chat/completions")throw new Exception("bad schema");
-     var j=new JavaScriptSerializer();
-     string payload=j.Serialize(new {Theme=25,Clock=0,Season=0,Weather=1,Strength=50,Palette=3,Radius=68,Wind=0,SnowDensity=50,Event=0});
-     json=j.Serialize(new {choices=new[]{new {finish_reason="stop",message=new {content=payload}}}});
-    }
-   }
-   return Task.FromResult(new HttpResponseMessage{Content=new StringContent(json,Encoding.UTF8,"application/json")});
-  }
- }
- static void Gallery(string dir){
-  var handler=new Gateway();
-  using(var client=new HttpClient(handler)){
-   var stop=CancellationToken.None;
-   var item=Design.Create(client,"شب آبی","آزمایش","private text","dummy-token",stop).GetAwaiter().GetResult();
-   Check(item.Theme==25&&handler.requests==2,"mock moderation then structured generation");
-   string target=Uri.UnescapeDataString(item.Submission());
-   Check(target.Contains("شب آبی")&&!target.Contains("dummy-token")&&!target.Contains("private text"),"public draft redaction");
-   var items=Design.Download(client,stop).GetAwaiter().GetResult();
-   Check(items.Count>0,"valid catalog");
-   handler.flagged=true;
-   bool refused=false;
-   try{Design.Create(client,"Blue","Artist","private text","dummy-token",stop).GetAwaiter().GetResult();}
-   catch(InvalidOperationException ex){refused=ex.Message=="moderation";}
-   Check(refused&&handler.requests==4,"flagged requests stop before generation");
-   string path=Path.Combine(dir,"gallery-cache.json");
-   items.Add(item);Design.Write(path,items);
-   Check(Design.Read(path).Count==items.Count,"UTF8 cache round trip");
-   var valid=File.ReadAllText(path);
-   Reject(valid.Replace("\"Theme\":25","\"Theme\":11"));
-   Reject(valid.Replace("\"Strength\":50","\"Strength\":500"));
-   Reject(valid.Replace("\"Theme\":25","\"Theme\":25,\"url\":\"unsafe\""));
-   Reject(valid.Replace("شب آبی","sk-unsafe"));Reject("[null]");Reject(new string(' ',65537));
-   Check(true,"unexpected fields, private labels, excessive values and size rejected");
-  }
- }
  static DisplayInfo[] Dual(){
   return new[]{new DisplayInfo("A",new Rectangle(0,0,1920,1080),true,96),
     new DisplayInfo("B",new Rectangle(-2560,-200,2560,1440),false,144)};
@@ -114,35 +55,38 @@ class RevisionTests {
  [STAThread]static int Main(){
   string dir=Path.Combine(Path.GetTempPath(),"DeskAlive-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
   try{
-   Models();Gallery(Path.Combine(dir,"DeskAlive"));
+   Models();
    Application.EnableVisualStyles();
-   using(var form=new Lagoon(false,dir,Dual()))form.ExerciseGallery();
-   using(var form=new Lagoon(false,dir,Dual()))form.RestoredGallery();
+   using(var form=new Lagoon(false,dir,Dual()))form.ExerciseDisplays();
+   using(var form=new Lagoon(false,dir,Dual()))form.RestoredDisplays();
    return 0;
   }catch(Exception ex){Console.WriteLine(ex);return 1;}
   finally{Directory.Delete(dir,true);}
  }
 }
 sealed partial class Lagoon{
- internal void ExerciseGallery(){
+ internal void ExerciseDisplays(){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
-  RevisionTests.Check(community.Visible&&autostart.Visible&&!community.Bounds.IntersectsWith(library.Bounds),"startup and gallery discoverable");
-  BeginInvoke((Action)delegate{
-   foreach(Form f in Application.OpenForms)if(f!=this&&f.Modal){
-    f.Opacity=0;
-    foreach(Control c in f.Controls)if(c is ListBox){var list=(ListBox)c;list.SelectedIndex=list.Items.Count-1;}
-    var selectButton=(Button)f.Controls["UseDesign"];
-    if(selectButton.Enabled)selectButton.PerformClick();else f.DialogResult=DialogResult.Cancel;
-    break;
-   }
-  });
-  community.PerformClick();
-  RevisionTests.Check(chosen==25&&profiles.Designs[1]!=null&&profiles.Designs[2]==null,"cached gallery selects one monitor");
+  RevisionTests.Check(autostart.Visible&&startupText.Visible&&!autostart.Bounds.IntersectsWith(resources.Bounds),"startup switch on main view");
+  RevisionTests.Check(tiles.Length==10&&Array.TrueForAll(tiles,t=>t.Visible),"all ten built-in wallpapers visible");
+  Pick(9,25);
+  RevisionTests.Check(audioMode.Visible&&sensitivity.Visible&&options.Audio==2,"aurora meter controls");
+  audioMode.PerformClick();
+  RevisionTests.Check(options.Audio==0&&!sensitivity.Enabled,"audio can be disabled");
   ChooseRole(DisplayRole.Secondary);Pick(8,24);
   RevisionTests.Check(windows.Visible&&choose.Visible,"rug desktop source controls");
-  ChooseRole(DisplayRole.Primary);Close();
+  ChooseRole(DisplayRole.Span);Pick(3,16);
+  RevisionTests.Check(beaconSide.Visible&&beaconHome.Visible,"beacon span display switch");
+  beaconSide.PerformClick();
+  PositionBeacon(new Point(art.Width/4,art.Height/2));
+  RevisionTests.Check(profiles.BeaconDisplay==1&&profiles.BeaconX[0]>=2470&&profiles.BeaconX[0]<=2500,"span positioning through preview");
+  ChooseRole(DisplayRole.Primary);
+  RevisionTests.Check(chosen==25&&profiles.Themes[2]==24&&profiles.Themes[0]==16,"role changes preserve choices");
+  SaveWorld();Close();
  }
- internal void RestoredGallery(){
-  RevisionTests.Check(chosen==25&&profiles.Designs[1]!=null&&profiles.Designs[1].Palette==3&&profiles.Themes[2]==24,"custom per-screen styles persist");
+ internal void RestoredDisplays(){
+  RevisionTests.Check(chosen==25&&profiles.Themes[2]==24&&profiles.Themes[0]==16,"per-screen themes persist");
+  RevisionTests.Check(profiles.BeaconDisplay==1&&profiles.BeaconX[0]>=2470&&profiles.BeaconX[0]<=2500,"beacon position persists");
+  RevisionTests.Check(options.Audio==0,"audio preference persists");
  }
 }

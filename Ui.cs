@@ -147,15 +147,15 @@ sealed partial class Lagoon{
   Place(title,410,73,294,43);title.Font=Face(21,true);
   Place(play,23,73,44,44);play.Quiet=true;play.Click+=delegate{paused=!paused;Labels();};
   Place(tag,74,74,171,42);tag.ForeColor=Chip.Accent;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
-  DisplayControls();RugControls();ExtraControls();BuildGallery();
+  DisplayControls();RugControls();ExtraControls();
   Place(art,26,125,680,382);art.AccessibleName="DeskAlive";
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
   Place(tip,28,511,676,32);tip.ForeColor=Muted;tip.Font=Face(14);
   Place(sample,24,544,46,44);Place(plowBtn,78,544,125,44);Place(clearSnow,211,544,46,44);
   Place(wind,270,544,128,44);Place(windLabel,401,544,75,44);
   Place(snowAmount,483,544,126,44);Place(density,612,544,92,44);
-  wind.Changed=delegate{ChangeSnow(true);ChangedWorld(false);SnowLabels();};
-  snowAmount.Changed=delegate{ChangeSnow(false);ChangedWorld(false);SnowLabels();};
+  wind.Changed=delegate{options.Look.Wind=wind.Value;ChangedWorld(false);SnowLabels();};
+  snowAmount.Changed=delegate{options.Look.SnowDensity=snowAmount.Value;ChangedWorld(false);SnowLabels();};
   sample.Click+=delegate{ToggleSample();};
   plowBtn.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.Sweep();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.Sweep();};
   clearSnow.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.ResetFigure();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.ResetFigure();};
@@ -176,7 +176,7 @@ sealed partial class Lagoon{
   boy.Click+=delegate{Pick(0,10);};girl.Click+=delegate{Pick(0,20);};
   choose.Click+=delegate{using(var dialog=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.png;*.bmp",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)Photo(dialog.FileName);};
   windows.Click+=delegate{Photo(Backdrop.WindowsImage());};
-  padding.Changed=delegate{radius=padding.Value;var design=profiles.Designs[(int)selected];if(design!=null){design.Radius=padding.Value;saveRugAt=clock.ElapsedMilliseconds+320;}UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
+  padding.Changed=delegate{radius=padding.Value;UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.Y<U(62)){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
  }
@@ -219,9 +219,7 @@ sealed partial class Lagoon{
   if(rug||aurora||chosen==21)tip.SetBounds(U(rug?242:28),U(510),U(rug?462:676),U(34));
   if(chosen==21&&daylight!=null){
    option.Visible=true;option.SetBounds(U(26),U(547),U(678),U(40));
-   var garden=profiles.Designs[(int)selected];
-   var light=garden==null?daylight:SkyState.At(DateTime.Now,garden.Look());
-   option.Text=(fa?new[]{"","بهار","تابستان","پاییز","زمستان"}:new[]{"","Spring","Summer","Autumn","Winter"})[light.Season]+(garden!=null&&garden.Clock!=0?T("  ·  ساعت ثابت طرح","  ·  Fixed scene time"):T("  ·  هماهنگ با ساعت ویندوز","  ·  Windows local time"));
+   option.Text=(fa?new[]{"","بهار","تابستان","پاییز","زمستان"}:new[]{"","Spring","Summer","Autumn","Winter"})[daylight.Season]+T("  ·  هماهنگ با ساعت ویندوز","  ·  Windows local time");
   }
   if(chosen!=21)option.SetBounds(U(321),U(544),U(383),U(44));
   if(rug)tip.Text=T("وسط فرش را بکش یا گوشهٔ پایین راست را تا کن.","Drag the center or fold the bottom right corner.");
@@ -275,11 +273,8 @@ sealed partial class Lagoon{
   foreach(var s in surfaces)if(ThemeFor(s)==chosen&&(!reload||s.Plan.Role==selected))
    s.Scene.Glass(reload?photo:profiles.Photos[(int)s.Plan.Role],blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
- void Pick(int index,int id){PickDesign(index,id,null);}
- void PickDesign(int index,int id,Design design){
-  if((id!=chosen||design!=null||profiles.Designs[(int)selected]!=null)&&active&&selected!=DisplayRole.Span&&!ConfirmTarget(false))return;
-  profiles.Designs[(int)selected]=design;
-  LoadDesign();
+ void Pick(int index,int id){
+  if(id!=chosen&&active&&selected!=DisplayRole.Span&&!ConfirmTarget(false))return;
   photo=(id==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
   current=index;chosen=id;drag=-1;nextEdges=0;sampleVisible=true;previewLayer=null;sampleShift=Point.Empty;draggingSample=false;
   if(chosen==11&&photo==null)photo=testMode?"":Backdrop.WindowsImage();
@@ -322,12 +317,7 @@ sealed partial class Lagoon{
   }
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
-  community.Visible=page==0;
-  community.Text=T("گالری و ساخت با AI","Gallery + AI");
-  community.Left=U(fa?754:929);
-  if(page==0)library.SetBounds(U(fa?932:758),U(73),U(168),U(45));
-  var custom=profiles.Designs[(int)selected];
-  if(custom!=null){title.Text=custom.Title;hints.SetToolTip(title,custom.ToString());}else hints.SetToolTip(title,null);
+  if(page==0)library.SetBounds(U(758),U(73),U(342),U(45));
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(gear,T("تنظیمات","Settings"),Mark.Tune,true);gear.Selected=page==1;
@@ -355,7 +345,7 @@ sealed partial class Lagoon{
   hints.SetToolTip(art,null);
   toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
   foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
-  if(snow){snowAmount.Value=custom==null?options.Look.SnowDensity:custom.SnowDensity;wind.Value=custom==null?options.Look.Wind:custom.Wind;SnowLabels();}
+  if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
   if(chosen==21||chosen==13||chosen==25||cat){
    tip.SetBounds(U(201),U(522),U(503),U(68));
   }else tip.SetBounds(U(28),U(511),U(676),U(32));

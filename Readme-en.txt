@@ -4,8 +4,6 @@ Extract the ZIP into a permanent local folder. Quit any running copy of DeskAliv
 
 Firefly Garden uses the Windows date and time with northern seasons and approximate sunrise and sunset. Three small butterflies follow the pointer by day and five lights by night. Eco keeps two.
 
-Gallery + AI loads reviewed designs from GitHub on opening and keeps a local cache. Enter a title, creator, description and personal OpenAI API key to generate settings for a garden, lagoon, lighthouse, snow or aurora scene. Create sends both names and the description to OpenAI for moderation, then the description for generation. API charges may apply. Your key is never saved. Your design stays local until you choose Submit for review, confirm and post the GitHub issue with the two names and numeric settings. See GALLERY.md.
-
 In Persian Rug, try the Windows background or your own photo. On dual displays confirm the target. Then drag the middle to reposition the rug or pull its lower-right corner to reveal desktop icons. The darker woven back can extend past the original edges. Click the turned fabric, even where it overhangs, to lay it flat. The round arrow also works if the fold reaches the edge of the screen. Pick Toranj, Lotus or Chaharbagh. Size ranges from 25% to 95% of the largest rug that fits the available area. Size, position and weave are stored in displays.json for each display role. Fold state resets on reopening. The rug visually covers icons and never changes access to files through other apps.
 
 In Northern Lights, trace an arc through the sky and skim the lake to send out a ripple. Light reacts to Windows playback and microphone peak levels by default. Use the button under the preview to select playback only or off. No audio is recorded or sent. Some devices return silence when inactive.
@@ -34,7 +32,7 @@ In Extend mode choose Primary or Second and then pick a wallpaper for that role.
 
 Changing a dual display selection saves themes and photo paths in %LOCALAPPDATA%\DeskAlive\displays.json independently of sign-in. Turning off launch at sign-in keeps this file. To reset display choices, exit and remove just displays.json.
 
-Unsigned x64 build using .NET Framework 4.8. Keep desktop icons visible. Display scaling must be between 100% and 300%. The three main bitmaps per scene have a combined limit of 96 MiB. In independent mode, larger displays can render at half width and half height with reduced detail. If the reduced canvas is still too large, preview remains available. Span must fit at full resolution. For two 4K screens, choose Primary or Second for independent scenes. Multi-monitor operation and very high resolutions have only been tested with simulated layouts.
+Unsigned x64 build using .NET Framework 4.8. Keep desktop icons visible. Display scaling must be between 100% and 300%. The three main bitmaps per scene have a combined limit of 96 MiB. In independent mode, larger displays can render at half width and half height with reduced detail. If the reduced canvas is still too large, preview remains available. Span must fit at full resolution. For two 4K screens, choose Primary or Second for independent scenes. Live switching was tested on one 3440 × 1440 display. Dual layouts and larger resolutions were simulated.
 
 Created and directed by Sajad Parvaneh
 Developed with GPT-6.3 Astra
