@@ -1,0 +1,18 @@
+{
+  "Schema": 1,
+  "Theme": 16,
+  "Clock": 4,
+  "Season": 4,
+  "Weather": 4,
+  "Palette": 1,
+  "Behavior": [
+    1,
+    3,
+    0,
+    0,
+    1
+  ],
+  "Frequency": 2,
+  "Strength": 72,
+  "Radius": 73
+}

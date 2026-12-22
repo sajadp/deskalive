@@ -1,0 +1,5 @@
+{
+  "Schema": 1, "Theme": 22, "Clock": 4, "Season": 4, "Weather": 4,
+  "Behavior": [0, 1, 0, 0, 3], "Frequency": 2, "Palette": 0, "Strength": 88,
+  "Snow": 1
+}
