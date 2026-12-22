@@ -1,27 +1,36 @@
-# DeskAlive · Weekly statistics · آمار هفتگی
+# DeskAlive · داشبورد رشد
 
-**134 Windows ZIP downloads** · 2026-12-22 UTC
+**140 دانلود**　 ·　 **27 ستاره**　 ·　 **34 گزارش فعال این هفته**
 
-- DeskAlive-0.8.0-win-x64.zip · 0
-- DeskAlive-0.7.0-win-x64.zip · 28
-- DeskAlive-0.6.1-win-x64.zip · 26
-- DeskAlive-0.6.0-win-x64.zip · 7
-- DeskAlive-0.4.0-win-x64.zip · 9
-- DeskAlive-0.3.1-win-x64.zip · 49
-- DeskAlive-0.3.0-win-x64.zip · 15
+![روند دانلود ویندوز، ستاره‌ها و فعالیت هفتگی](Growth.svg)
 
-| Week starting UTC | First reports | Active reports | ZIPs to date | ZIP snapshot |
-|---|---:|---:|---:|---|
-| 2026-12-21 | 29 | 29 | 134 | 2026-12-22 |
+هفتهٔ جاری هنوز کامل نشده است. زمان‌ها به وقت جهانی هستند.
 
-The current week is partial. Completed weeks are refreshed on the next run.
+## دانلود به تفکیک نسخه
 
-ZIPs are cumulative GitHub download events, including repeat downloads and verification. The portable app has no installer. From v0.4.0, a first report counts the first successful weekly report after activation. It is included in active reports. A new random receipt each Monday UTC prevents linking weeks through the receipt. Offline use can be missed. Resetting local state and unverified clients can inflate totals. These are approximate counts, not unique people or installs.
+| نسخه | نصبی MSI | پرتابل ZIP | مجموع | سهم از دانلودها |
+|:--|--:|--:|--:|--:|
+| 0.8.0 | 4 | 2 | 6 | 4.3% |
+| 0.7.0 | — | 28 | 28 | 20.0% |
+| 0.6.1 | — | 26 | 26 | 18.6% |
+| 0.6.0 | — | 7 | 7 | 5.0% |
+| 0.4.0 | — | 9 | 9 | 6.4% |
+| 0.3.1 | — | 49 | 49 | 35.0% |
+| 0.3.0 | — | 15 | 15 | 10.7% |
+| **کل** | **4** | **136** | **140** | |
 
-<div dir="rtl">
+## فعالیت هفتگی
 
-تعداد دانلودها تجمعی است و دانلودهای تکراری و آزمایشی را هم شامل می‌شود. از نسخهٔ ۰٫۴٫۰ اولین گزارش موفق پس از فعال‌سازی، هم در ستون اولین گزارش‌ها و هم در ستون فعالیت هفتگی می‌آید. هفته از دوشنبه به وقت جهانی شروع می‌شود و آمار هفتهٔ جاری کامل نیست. خط تیره یعنی داده در دسترس نیست. استفادهٔ آفلاین، حذف فایل محلی یا درخواست‌های ساختگی روی دقت آمار اثر می‌گذارند. این اعداد شمار دقیق نصب یا کاربران یکتا نیستند.
+| شروع هفته UTC | اولین گزارش | گزارش فعال | دانلود تجمعی | ستاره |
+|:--|--:|--:|--:|--:|
+| 2026-12-21 | 34 | 34 | 140 | 27 |
 
-</div>
+[تاریخچهٔ کامل](growth.json) · [اجرای خودکار](https://github.com/sajadp/deskalive/actions/workflows/weekly-stats.yml) · [حریم خصوصی](README.md#sound-and-privacy)
 
-[How reporting works · جزئیات گزارش](README.md#privacy-and-control)
+### روش شمارش
+
+دانلودهای آزمایشی و تکراری هم حساب می‌شوند. خط تیره یعنی داده‌ای موجود نیست. برای هر فایل بیشترین شمارندهٔ ثبت‌شده با شناسهٔ گیت‌هاب نگه داشته می‌شود. دانلودهایی که قبل از ثبت از دسترس خارج شده‌اند قابل بازیابی نیستند.
+
+هفته از دوشنبه شروع می‌شود. اولین گزارش زیرمجموعهٔ گزارش‌های فعال است. این اعداد تقریبی‌اند و ممکن است استفادهٔ آفلاین یا گزارش تکراری روی آن‌ها اثر بگذارد.
+
+Download and star charts show the latest 60 snapshots. Early stars are estimated from public GitHub WatchEvent times. The first six download snapshots cover ZIPs only. Activity shows up to 12 weeks, or progress within the first week. Missing periods have no observations. Counts do not identify unique users.

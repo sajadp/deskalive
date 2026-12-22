@@ -8,6 +8,8 @@
 
 # DeskAlive 0.8.0
 
+**[Growth dashboard · داشبورد دانلود، ستاره‌ها و فعالیت هفتگی](STATS.md)**
+
 **11 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
 
 **[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)**
