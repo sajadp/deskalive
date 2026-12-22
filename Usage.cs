@@ -80,14 +80,14 @@ sealed partial class Lagoon {
  long sampleAfter,usageAfter,priorCpu,priorTime,lastMotion;
  Point previousPointer;
  void UsageLabels(){
-  privacy.Text=T("دربارهٔ آمار هفتگی","Weekly stats info");
+  privacy.Text=T("آمار هفتگی و حریم خصوصی","Weekly stats & privacy");
   autoPower.Text=T("خودکار","Auto");autoPower.Selected=!manual;autoPower.Invalidate();
  }
  void UsageInfo(){
   MessageBox.Show(this,T(
-   "پس از اولین فعال‌سازی دستی، برنامه برای شمارش والپیپرهای فعال هر هفته یک کد تصادفی تازه و اینکه این اولین گزارش است یا نه به سرور آمار می‌فرستد. گزارش خودکار است. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد.\n\nهیچ نام فایل، شناسهٔ دستگاه یا آماری از مصرف سیستم ارسال نمی‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. کدها پس از حدود سه هفته پاک می‌شوند و فقط آمار کلی در گیت‌هاب منتشر می‌شود. بدون اینترنت هم می‌توانی از والپیپر استفاده کنی.",
-   "After the first manual activation, active wallpapers automatically report a fresh random weekly receipt and a first-report flag to the statistics service. Preview alone sends nothing.\n\nNo filenames, device ID or performance data are sent. The server sees your IP during the connection. Receipts expire after about three weeks. Only totals are public on GitHub. Wallpapers also work offline."),
-   "DeskAlive",MessageBoxButtons.OK,MessageBoxIcon.Information);
+   "این گزارش کمک می‌کند استفادهٔ هفتگی از DeskAlive را تخمین بزنیم. پس از فعال‌سازی دستی، وقتی والپیپر دیده می‌شود، هر هفته دو مورد را خودکار می‌فرستیم.\n\n• یک کد تصادفی که هر هفته عوض می‌شود تا گزارش تکراری شمرده نشود.\n• اینکه این اولین گزارش موفق برنامه است یا نه.\n\nنام فایل‌ها، عکس‌ها، حرکت ماوس، شناسهٔ دستگاه و مصرف سیستم ارسال نمی‌شوند. سرور هنگام اتصال نشانی IP را می‌بیند. کدها پس از حدود سه هفته حذف می‌شوند. فقط جمع آمار در گیت‌هاب نمایش داده می‌شود.\n\nپیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. والپیپر آفلاین هم کار می‌کند.",
+   "To estimate how many people use DeskAlive, we send a weekly report automatically after you activate a wallpaper, while it’s visible.\n\nThe report contains a random code that changes every week to avoid duplicate counts and a flag indicating whether this is the first report.\n\nWe don’t send filenames, images, mouse movements, device IDs or performance data. The server sees your IP address during the connection. Codes expire after about three weeks. Only totals appear on GitHub.\n\nPreview alone sends nothing. Wallpapers also work offline."),
+   T("آمار هفتگی و حریم خصوصی","Weekly stats & privacy"),MessageBoxButtons.OK,MessageBoxIcon.Information,MessageBoxDefaultButton.Button1,fa?MessageBoxOptions.RtlReading|MessageBoxOptions.RightAlign:(MessageBoxOptions)0);
  }
  async void ReportUsage(){await usage.Report(DateTime.UtcNow,active&&!recover&&visible);}
 }

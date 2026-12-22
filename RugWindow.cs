@@ -15,10 +15,12 @@ sealed class RugWindow:Control {
  readonly Action<int,int> moved;
  readonly Timer motion=new Timer{Interval=16};
  readonly System.Diagnostics.Stopwatch watch=new System.Diagnostics.Stopwatch();
- readonly Bitmap textile=new Bitmap(Carpet.W,Carpet.H);
+ readonly Bitmap textile=new Bitmap(Carpet.BufferSide,Carpet.BufferSide);
  Carpet pattern;
  int style=-1;
- Rectangle box,original;
+ // box is the unfolded rug. frame follows the actual fabric independently.
+ Rectangle box,original,frame,pixels,paintRect;
+ internal Rectangle Footprint{get{return frame;}}
  Point press;
  bool dragging,folding,travelled;
  float fx=.134f,fy=.2f,tx=.134f,ty=.2f,startX,startY;
@@ -32,11 +34,14 @@ sealed class RugWindow:Control {
   TabStop=false;
   motion.Tick+=delegate{
    float seconds=Math.Min(.065f,watch.ElapsedMilliseconds*.001f);watch.Restart();
-   float f=1-(float)Math.Exp(-(dragging?28:16)*seconds);
-   fx+=(tx-fx)*f;fy+=(ty-fy)*f;
-   if(Math.Abs(tx-fx)+Math.Abs(ty-fy)<.0014f){fx=tx;fy=ty;motion.Stop();watch.Stop();}
-   Redraw();
+   Advance(seconds);
   };
+ }
+ internal void Advance(float seconds){
+  float f=1-(float)Math.Exp(-(dragging?28:16)*seconds);
+  fx+=(tx-fx)*f;fy+=(ty-fy)*f;
+  if(Math.Abs(tx-fx)+Math.Abs(ty-fy)<.0014f){fx=tx;fy=ty;motion.Stop();watch.Stop();}
+  Redraw();
  }
  protected override CreateParams CreateParams{
   get{
@@ -50,12 +55,23 @@ sealed class RugWindow:Control {
   if(fresh){style=profiles.RugStyle[slot];pattern=new Carpet(style);}
   var r=Carpet.Fit(area,profiles.RugSize[slot],profiles.RugX[slot],profiles.RugY[slot]);
   bool resized=r.Size!=box.Size;
-  if(box!=r)MoveBox(r);
-  if(fresh||resized)Redraw();
+  if(fresh||resized){box=r;Redraw();}else if(box!=r)MoveBox(r);
  }
  void MoveBox(Rectangle r){
   box=r;
-  if(owner==H.Zero){Bounds=r;return;}
+  LayoutFabric();
+ }
+ void LayoutFabric(){
+  var draw=pattern.Destination(box,pixels);
+  var r=Rectangle.Intersect(area,draw);
+  if(r.IsEmpty)return;
+  frame=r;
+  paintRect=draw;paintRect.Offset(-r.X,-r.Y);
+  using(var clip=pattern.Outline(box.Size))using(var tr=new Matrix()){
+   tr.Translate(box.Left-r.Left,box.Top-r.Top);clip.Transform(tr);
+   Region=new Region(clip);
+  }
+  if(owner==H.Zero){Bounds=r;Invalidate();return;}
   Point origin=Point.Empty;
   bool created=IsHandleCreated;
   H hwnd=Handle;
@@ -64,28 +80,27 @@ sealed class RugWindow:Control {
     !SetWindowPos(hwnd,H.Zero,r.Left-origin.X,r.Top-origin.Y,r.Width,r.Height,0x50)){
    if(!created)throw new NotSupportedException();
   }
+  Invalidate();
  }
  void Redraw(){
   pattern.Set(new PointF((1-fx)*Carpet.W,(1-fy)*Carpet.H));
-  pattern.Paint(textile);
-  using(var path=pattern.Outline(box.Size))Region=new Region(path);
-  Invalidate();
+  pixels=pattern.TextureBounds();
+  pattern.Paint(textile,pixels);
+  LayoutFabric();
  }
  protected override void OnPaint(PaintEventArgs e){
   if(Region!=null)e.Graphics.SetClip(Region,CombineMode.Intersect);
-  e.Graphics.InterpolationMode=InterpolationMode.Bilinear;
-  e.Graphics.PixelOffsetMode=PixelOffsetMode.Half;
-  e.Graphics.DrawImage(textile,0,0,box.Width,box.Height);
+  Carpet.Draw(e.Graphics,textile,pixels,paintRect);
  }
  static float Limit(float f){return Math.Min(1.76f,Math.Max(.002f,f));}
- void Aim(float x,float y){
+ internal void Aim(float x,float y){
   tx=Limit(x);ty=Limit(y);
   if(!motion.Enabled){watch.Restart();motion.Start();}
  }
  public void Unfold(){Aim(.134f,.2f);}
  bool Edge(Point p){
-  float u=p.X/(float)box.Width,v=p.Y/(float)box.Height;
-  return fx+fy>2.1f||(u>.72f&&v>.65f)||pattern.Distance(u*Carpet.W,v*Carpet.H)>-50||
+  float u=(p.X+frame.X-box.X)/(float)box.Width,v=(p.Y+frame.Y-box.Y)/(float)box.Height;
+  return fx+fy>2.1f||pattern.BackAt(u*Carpet.W,v*Carpet.H)||(u>.72f&&v>.65f)||pattern.Distance(u*Carpet.W,v*Carpet.H)>-50||
     (Math.Abs(u-1+fx)<.12f&&Math.Abs(v-1+fy)<.14f);
  }
  protected override void WndProc(ref Message m){
@@ -98,8 +113,7 @@ sealed class RugWindow:Control {
   if(e.Button!=MouseButtons.Left||Frozen)return;
   press=PointToScreen(e.Location);original=box;
   folding=Edge(e.Location);dragging=true;travelled=false;
-  float offset=Math.Max(0,Math.Min(fx,fy)-.65f)*1.45f/2.45f;
-  startX=fx-offset;startY=fy-offset;
+  startX=fx;startY=fy;
   Capture=true;
  }
  protected override void OnMouseMove(MouseEventArgs e){
@@ -109,11 +123,9 @@ sealed class RugWindow:Control {
   if(Math.Abs(dx)+Math.Abs(dy)<4&&!travelled)return;
   travelled=true;
   if(folding){
-   // Past the centre, roll the remaining cloth away while keeping a
-   // small triangular grip in reach for the return gesture.
-   float x=startX-dx/(float)box.Width,y=startY-dy/(float)box.Height;
-   float beyond=Math.Max(0,Math.Min(x,y)-.65f);
-   Aim(x+1.45f*beyond,y+1.45f*beyond);
+   // Preserve the pointer-to-grip offset even when the window grows
+   // upward or left. A drag never accelerates or snaps past the pointer.
+   Aim(startX-dx/(float)box.Width,startY-dy/(float)box.Height);
   }else{
    var r=original;
    r.X=Math.Max(area.Left,Math.Min(area.Right-r.Width,r.X+dx));
@@ -130,7 +142,6 @@ sealed class RugWindow:Control {
   }else if(!travelled){
    if(fx+fy>.65f)Unfold();else Aim(1.67f,1.67f);
   }else if(tx+ty<.31f)Unfold();
-  else if(tx+ty>2.15f)Aim(1.67f,1.67f);
  }
  protected override void OnMouseCaptureChanged(EventArgs e){
   base.OnMouseCaptureChanged(e);

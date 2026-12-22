@@ -172,7 +172,7 @@ sealed partial class Lagoon{
   foreach(var control in new Control[]{choose,windows,blurText,tintText,bendText,curveText,glassGap})control.Font=Face(13);
   Place(go,466,607,242,52);go.Primary=true;go.Font=Face(16,true);go.Glyph=Mark.Monitor;
   Place(exit,20,610,44,46);
-  Place(status,72,605,379,55);status.ForeColor=Muted;status.Font=Face(13);status.Click+=delegate{if(!active&&!error)UsageInfo();};status.Cursor=Cursors.Hand;
+  Place(status,72,605,379,55);status.ForeColor=Muted;status.Font=Face(13);status.Click+=delegate{if(!active&&!error)UsageInfo();};status.Cursor=Cursors.Hand;status.AutoEllipsis=false;
   boy.Click+=delegate{Pick(0,10);};girl.Click+=delegate{Pick(0,20);};
   choose.Click+=delegate{using(var dialog=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.png;*.bmp",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)Photo(dialog.FileName);};
   windows.Click+=delegate{Photo(Backdrop.WindowsImage());};
@@ -286,8 +286,9 @@ sealed partial class Lagoon{
   blur.AccessibleName=blurText.Text;gap.AccessibleName=glassGap.Text;tint.AccessibleName=tintText.Text;bend.AccessibleName=bendText.Text;curve.AccessibleName=curveText.Text;
   eco.Text=T("کم‌مصرف","Eco");balanced.Text=T("متعادل","Balanced");
   eco.Selected=manual&&low;balanced.Selected=manual&&!low;eco.Invalidate();balanced.Invalidate();
+  hints.SetToolTip(status,!active&&!error?T("چه اطلاعاتی ارسال می‌شود؟","What is shared?"):null);
   status.ForeColor=error?Color.FromArgb(164,52,32):Muted;
-  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("با فعال‌سازی، آمار هفتگی خودکار ارسال می‌شود.","Activation starts automatic weekly usage reports.");
+  status.Text=error?AttachmentMessage():saver?T("ذخیرهٔ باتری روشن است","Battery Saver is enabled"):paused?T("توقف موقت","Paused"):active?T("فعال در منوی کنار ساعت","Running in the tray"):T("بعد از فعال‌سازی، هفته‌ای یک گزارش خودکار می‌فرستیم.\nفقط کدی تصادفی و اینکه گزارش اول است یا نه  ·  جزئیات","Once active, DeskAlive sends a weekly report.\nJust a random code and a first-report flag  ·  Details");
   go.Text=active?T("بازگشت به دسکتاپ","Hide settings"):T("فعال‌کردن والپیپر","Activate wallpaper");
   Invalidate();
  }

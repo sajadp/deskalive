@@ -1,8 +1,8 @@
-﻿DeskAlive 0.6.0 • Interactive wallpapers for Windows • x64
+﻿DeskAlive 0.6.1 • Interactive wallpapers for Windows • x64
 
 Extract the ZIP into a permanent local folder. Quit any running copy of DeskAlive or Glow Lagoon from the tray first. Open DeskAlive.exe as a regular user and select English. Explore the ten wallpapers in the preview. Switch between Milo and Miro to show one character at a time. Move your mouse, then pause for a smile. Hover over the meadow and wait for the nearest flower to bloom.
 
-In Persian Rug, drag the middle to reposition the rug or pull its lower-right corner to reveal desktop icons. Click the fold to toggle it. If only a triangle remains, click it to cover your icons again. Pick Toranj, Lotus or Chaharbagh. Size ranges from 25% to 95% of the largest rug that fits the available area. The round arrow recenters and unfolds it. Size, position and weave are stored in displays.json for each display role. Fold state resets on reopening. The rug visually covers icons and never changes access to files through other apps.
+In Persian Rug, drag the middle to reposition the rug or pull its lower-right corner to reveal desktop icons. The darker woven back can extend past the original edges. Click the turned fabric, even where it overhangs, to lay it flat. The round arrow also works if the fold reaches the edge of the screen. Pick Toranj, Lotus or Chaharbagh. Size ranges from 25% to 95% of the largest rug that fits the available area. Size, position and weave are stored in displays.json for each display role. Fold state resets on reopening. The rug visually covers icons and never changes access to files through other apps.
 
 In Northern Lights, trace an arc through the sky and skim the lake to send out a ripple. In Eco, the lights come to rest after about three seconds without pointer movement.
 
@@ -22,7 +22,7 @@ Launch at sign-in is off by default. Click Off and confirm to create DeskAlive.l
 
 Wallpaper rendering works offline. Explorer provides icon coordinates. DeskAlive does not rearrange icons or open desktop files for layout. Check updates contacts GitHub only on request. No automatic download or installation. The author link opens your browser.
 
-After the first manual activation, an active, visible wallpaper automatically sends a fresh random weekly receipt and a first-report flag to the statistics service. Preview alone sends nothing. The local record in %LOCALAPPDATA%\DeskAlive\usage-v1.txt prevents duplicate submissions across restarts. The server sees network addresses during transport. The workflow retains receipts for about three weeks and publishes aggregate counts only. No device ID, file names, cursor positions or performance readings are sent. Rendering still works offline.
+After the first manual activation, an active, visible wallpaper automatically sends a fresh random weekly receipt and a first-report flag to the statistics service. Preview alone sends nothing. The local record in %LOCALAPPDATA%\DeskAlive\usage-v1.txt prevents duplicate submissions across restarts. The server sees network addresses during transport. The workflow retains receipts for about three weeks and publishes aggregate counts only. No device ID, file names, cursor positions or performance readings are sent. Select Details near Activate wallpaper to read more. Public totals are at https://github.com/sajadp/deskalive/blob/main/STATS.md
 
 Auto selects Eco on battery and Balanced on AC. CPU and RAM are local process samples. Check updates, then click Download ZIP when a new release is found. Quit before replacing the old files.
 

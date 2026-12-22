@@ -27,17 +27,34 @@ sealed class WorldTests {
   var values=new HashSet<int>();
   for(int style=0;style<3;style++){
    var rug=new Carpet(style);
-   using(var b=new Bitmap(Carpet.W,Carpet.H)){
-    rug.Set(new PointF(590,349));rug.Paint(b);
+   using(var b=new Bitmap(Carpet.BufferSide,Carpet.BufferSide)){
+    rug.Set(new PointF(590,349));rug.Paint(b,rug.TextureBounds());
     int hash=37;
     for(int i=72;i<600;i+=7)hash=unchecked(hash*113+b.GetPixel(i,196).ToArgb());
     Check(values.Add(hash),"unique weave "+style);
     Check(rug.Covered(new Point(340,218))&&!rug.Covered(new Point(672,430)),"turned corner "+style);
+    foreach(var tip in new[]{new PointF(180,-101),new PointF(-132,215),new PointF(-455,-292)}){
+     rug.Set(tip);var rect=rug.TextureBounds();
+     Check(rect.Contains(Point.Round(tip))&&rect.Width<=Carpet.BufferSide&&rect.Height<=Carpet.BufferSide,"overhang bounds "+tip);
+     rug.Paint(b,rect);
+     using(var outline=rug.Outline(new Size(Carpet.W,Carpet.H))){
+      bool outside=false;
+      for(int y=rect.Top+2;y<rect.Bottom-1;y+=6)for(int x=rect.Left+2;x<rect.Right-1;x+=8){
+       bool hit=rug.Covered(new Point(x,y));
+       if(hit&&(x< -5||y< -5)&&outline.IsVisible(x,y)&&b.GetPixel(x-rect.Left,y-rect.Top).ToArgb()!=unchecked((int)0xff352635))outside=true;
+       if(hit!=outline.IsVisible(x,y)&&Math.Abs(rug.Distance(x,y))>2){
+        if(rug.Covered(new Point(x-2,y-2))==hit&&rug.Covered(new Point(x+2,y+2))==hit&&
+           rug.Covered(new Point(x+2,y-2))==hit&&rug.Covered(new Point(x-2,y+2))==hit)throw new Exception("protruding grip hit region");
+       }
+      }
+      Check(outside,"visible and interactive beyond unfolded rectangle "+tip);
+     }
+    }
     rug.Set(new PointF(-455,-292));
-    using(var path=rug.Outline(b.Size)){
+    using(var path=rug.Outline(new Size(Carpet.W,Carpet.H))){
      Check(!path.IsVisible(350,228)&&path.IsVisible(12,12),"exposed icons and remaining grip "+style);
      for(int y=1;y<436;y+=13)for(int x=1;x<680;x+=11)
-      if(Math.Abs(rug.Distance(x,y))>2&&path.IsVisible(x,y)!=rug.Covered(new Point(x,y)))throw new Exception("clip mismatch");
+      if(rug.Distance(x,y)>2&&path.IsVisible(x,y))throw new Exception("exposed pixels covered");
     }
    }
   }

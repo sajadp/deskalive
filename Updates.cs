@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 static class Releases {
- public const string VersionText="0.6.0";
+ public const string VersionText="0.6.1";
  public const string Repo="sajadp/deskalive",Author="https://sajadparvaneh.ir/";
  public const string Site="https://github.com/"+Repo+"/releases/latest";
  public const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";

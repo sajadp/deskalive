@@ -7,11 +7,11 @@ $csv=Join-Path $work.FullName 'results.csv'
 'version,layout,run,phase,seconds,cpu_percent,mean_ws_mib,peak_ws_mib,mean_private_mib,updates,samples,processors,theme,mode' | Set-Content $csv -Encoding ASCII
 Write-Output $csv
 $compiler=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-foreach($v in @('0.4.0','0.6.0')){
+foreach($v in @('0.4.0','0.6.1')){
  $source=$source04
  $names=@('GlowLagoon.cs','Ui.cs','Startup.cs','Updates.cs','Usage.cs','Shell.cs','Displays.cs','DisplaySettings.cs','Scene.cs','Coast.cs','Habitat.cs','Studio.cs','Worlds.cs','Gaze.cs','Polar.cs','Glass.cs','Garden.cs')
  $defines='EVOLUTION'
- if($v -eq '0.6.0'){
+ if($v -eq '0.6.1'){
   $source=$PSScriptRoot
   $names+=@('Living.cs','Atmosphere.cs','Snow.cs','Kitten.cs','Carpet.cs','Aurora.cs','Adaptive.cs','Climate.cs','Inspector.cs','SnowWindows.cs','Symbols.cs','RugWindow.cs')
   $defines='EVOLUTION;V5'
@@ -32,7 +32,7 @@ foreach($v in @('0.4.0','0.6.0')){
   if($LASTEXITCODE){throw 'Benchmark compile failed'}
  }finally{Pop-Location}
 }
-foreach($spec in @('0.6.0 22 snow','0.6.0 22 eco','0.6.0 23 kitten','0.6.0 23 eco','0.6.0 21 clear','0.4.0 21 clear')){
+foreach($spec in @('0.6.1 22 snow','0.6.1 22 eco','0.6.1 23 kitten','0.6.1 23 eco','0.6.1 21 clear','0.4.0 21 clear')){
  $v,$theme,$mode=$spec.Split(' ')
  Push-Location (Join-Path $work.FullName $v)
  try{

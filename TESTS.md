@@ -1,4 +1,8 @@
-﻿# DeskAlive 0.6.0
+﻿# DeskAlive 0.6.1
+
+[Windows x64 checks, a fold beyond the original rug, and test limits](TEST-0.6.1.md)
+
+## DeskAlive 0.6.0
 
 [Windows x64 checks, rug hit testing and limitations](TEST-0.6.0.md)
 

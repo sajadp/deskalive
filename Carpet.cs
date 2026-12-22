@@ -5,9 +5,12 @@ using System.Drawing.Imaging;
 
 // Procedural weave, front and lining. Texture storage is independent of display size.
 sealed class Carpet {
- public const int W=680,H=436,X=0,Y=0;
+ public const int W=680,H=436;
+ // Folding is a non-expanding map. Even the rotated flap fits inside
+ // a square of side ceil(sqrt(W*W + H*H)), plus pixel rounding.
+ public const int BufferSide=812;
  const int S=2;
- public readonly PointF Corner=new PointF(X+W,Y+H);
+ public readonly PointF Corner=new PointF(W,H);
  readonly int[] front=new int[W*H], reverse=new int[W*H];
  Color ink,field,teal,linen,gold,rose;
  static Color Hex(int rgb){return Color.FromArgb(unchecked((int)0xff000000)|rgb);}
@@ -154,10 +157,16 @@ sealed class Carpet {
     for(int i=0;i<S;i++){int v=p[i];red+=v>>16&255;green+=v>>8&255;blue+=v&255;alpha+=(int)((uint)v>>24);}
    }
    if(alpha<290)continue;
-   float fibre=(float)(.87+.062*(x%2)+.069*(y%2)+rng.NextDouble()*.164+.028*Cos(y*.063));
+   float nap=(float)rng.NextDouble();
+   float fibre=.826f+.044f*(x%2)+.066f*(y%2)+nap*.202f+.021f*Cos(y*.063)+.036f*Sin(x*.115+y*.033);
+   // The warp changes direction every few rows. The backing is coarser,
+   // more matte and less saturated than the cut pile.
+   float knot=((x+(y/3))%3==0?.86f:1.06f)*(y%3==1?1.08f:.94f);
    int r=Math.Min(255,(int)(red*fibre/4)),g=Math.Min(255,(int)(green*fibre/4)),a=Math.Min(255,(int)(blue*fibre/4));
    front[W*y+x]=r<<16|g<<8|a;
-   reverse[W*y+x]=((r*5+111*3)/8)<<16|((g*5+78*3)/8)<<8|(a*5+55*3)/8;
+   int grey=(r*3+g*6+a)/10;
+   int rr=(int)((r*.32f+grey*.29f+37)*knot),gg=(int)((g*.32f+grey*.29f+27)*knot),bb=(int)((a*.32f+grey*.29f+23)*knot);
+   reverse[W*y+x]=rr<<16|gg<<8|bb;
   }}finally{b.UnlockBits(src);}
  }
  static int Light(int p,float amount){
@@ -171,20 +180,41 @@ sealed class Carpet {
   nx=x/length;ny=y/length;h=length*.5f;
  }
  public float Distance(float x,float y){return (x-W)*nx+(y-H)*ny+h;}
- // Clip both the native hit region and the preview to precisely the same crease.
+ // Clip the original cloth on both sides of the crease, then reflect
+ // the lifted half. Reverse its winding so the overlapping parts add
+ // instead of punching holes in the native window's hit region.
  public GraphicsPath Outline(Size size){
   PointF[] corners={new PointF(0,0),new PointF(W,0),new PointF(W,H),new PointF(0,H)};
-  var poly=new System.Collections.Generic.List<PointF>(5);
-  for(int i=0;i<4;i++){
-   PointF a=corners[i],b=corners[(i+1)%4];
-   float u=Distance(a.X,a.Y),v=Distance(b.X,b.Y);
-   if(u<=0)poly.Add(a);
-   if((u<=0)!=(v<=0))poly.Add(new PointF(a.X+(b.X-a.X)*u/(u-v),a.Y+(b.Y-a.Y)*u/(u-v)));
+  var path=new GraphicsPath(FillMode.Winding);
+  for(int side=0;side<2;side++){
+   var polygon=new System.Collections.Generic.List<PointF>(5);
+   for(int i=0;i<4;i++){
+    PointF a=corners[i],b=corners[(i+1)%4];
+    float u=Distance(a.X,a.Y),v=Distance(b.X,b.Y);
+    if(side==0?u<=0:u>0)polygon.Add(side==0?a:new PointF(a.X-2*u*nx,a.Y-2*u*ny));
+    if((u<=0)!=(v<=0))polygon.Add(new PointF(a.X+(b.X-a.X)*u/(u-v),a.Y+(b.Y-a.Y)*u/(u-v)));
+   }
+   if(side==1)polygon.Reverse();
+   if(polygon.Count>=3)path.AddPolygon(polygon.ToArray());
   }
-  var path=new GraphicsPath();
-  if(poly.Count>=3)path.AddPolygon(poly.ToArray());
   using(var m=new Matrix()){m.Scale(size.Width/(float)W,size.Height/(float)H);path.Transform(m);}
   return path;
+ }
+ public Rectangle TextureBounds(){
+  using(var shape=Outline(new Size(W,H))){
+   var b=shape.GetBounds();
+   return Rectangle.FromLTRB((int)Math.Floor(b.Left),(int)Math.Floor(b.Top),(int)Math.Ceiling(b.Right),(int)Math.Ceiling(b.Bottom));
+  }
+ }
+ public Rectangle Destination(Rectangle box,Rectangle source){
+  double sx=box.Width/(double)W,sy=box.Height/(double)H;
+  return Rectangle.FromLTRB(box.Left+(int)Math.Floor(sx*source.Left),box.Top+(int)Math.Floor(sy*source.Top),
+    box.Left+(int)Math.Ceiling(sx*source.Right),box.Top+(int)Math.Ceiling(sy*source.Bottom));
+ }
+ public static void Draw(Graphics g,Bitmap image,Rectangle src,Rectangle dest){
+  g.InterpolationMode=InterpolationMode.Bilinear;
+  g.PixelOffsetMode=PixelOffsetMode.Half;
+  g.DrawImage(image,dest,0,0,src.Width,src.Height,GraphicsUnit.Pixel);
  }
  public static Rectangle Fit(Rectangle area,int percent,int x,int y){
   double k=Math.Min(area.Width/(double)W,area.Height/(double)H)*percent*.01;
@@ -195,52 +225,62 @@ sealed class Carpet {
   var rug=new Carpet(style);
   rug.Set(new PointF(W*.63f,H*.48f));
   var r=Fit(box,88,5000,5000);
-  using(var image=new Bitmap(W,H))using(var clip=rug.Outline(r.Size)){
-   rug.Paint(image);
-   var s=g.Save();g.TranslateTransform(r.Left,r.Top);g.SetClip(clip);g.DrawImage(image,0,0,r.Width,r.Height);g.Restore(s);
+  using(var image=new Bitmap(BufferSide,BufferSide))using(var clip=rug.Outline(r.Size)){
+   Rectangle pixels=rug.TextureBounds();rug.Paint(image,pixels);
+   var s=g.Save();g.TranslateTransform(r.Left,r.Top);g.SetClip(clip,CombineMode.Intersect);
+   Draw(g,image,pixels,rug.Destination(new Rectangle(Point.Empty,r.Size),pixels));g.Restore(s);
   }
  }
+ public bool BackAt(float x,float y){
+  float d=Distance(x,y);
+  if(d>0)return false;
+  x-=2*nx*d;y-=2*ny*d;
+  return x>=0&&y>=0&&x<W&&y<H;
+ }
  public bool Covered(Point p){
-  if(p.X<X||p.Y<Y||p.X>=X+W||p.Y>=Y+H)return false;
-  return (p.X-X-W)*nx+(p.Y-Y-H)*ny+h<=0;
+  return Distance(p.X,p.Y)<=0&&((p.X>=0&&p.X<W&&p.Y>=0&&p.Y<H)||BackAt(p.X,p.Y));
  }
  // Inverse projection across the perpendicular bisector of the lifted
  // corner. A cylindrical bend compresses the weave at the fold and casts
  // a shadow on the exposed desktop. Original icon data stays untouched.
- public unsafe void Paint(Bitmap canvas){
-  if(canvas.Size!=new Size(W,H)||Image.GetPixelFormatSize(canvas.PixelFormat)!=32)throw new ArgumentException("rug canvas");
-  var data=canvas.LockBits(new Rectangle(0,0,canvas.Width,canvas.Height),ImageLockMode.ReadWrite,canvas.PixelFormat);
+ public unsafe void Paint(Bitmap canvas,Rectangle src){
+  if(src.Width>canvas.Width||src.Height>canvas.Height||src.Width<=0||src.Height<=0||
+     Image.GetPixelFormatSize(canvas.PixelFormat)!=32)throw new ArgumentException("rug canvas");
+  var data=canvas.LockBits(new Rectangle(Point.Empty,src.Size),ImageLockMode.WriteOnly,canvas.PixelFormat);
   try{
-   float radius=Math.Min(21,h*.245f);
-   for(int y=0;y<canvas.Height;y++){
-    int* row=(int*)((byte*)data.Scan0+y*data.Stride);
-    int dy=y-Y;float d=(dy-H)*ny+h-(W+X)*nx;
-    for(int i=0;i<canvas.Width;i++,d+=nx){
-     int x=i-X;
-     row[i]=unchecked((int)0xff151d32);
-     if(d<=0){
-      float extra=d> -radius?radius*(1-(float)Math.Sqrt(Math.Max(0,1-(1+d/radius)*(1+d/radius))))*.5f:0;
-      float distance=-2*d+extra;
-      float bx=x+nx*distance,by=dy+ny*distance;
-      if(bx>=0&&by>=0&&bx<W&&by<H){
-       int underside=reverse[(int)by*W+(int)bx];
-       if(underside!=0){
-        float v=Math.Min(1,-d/Math.Max(1,radius));
-        float edge=Math.Min(W-bx,H-by);
-        float shine=.63f+v*.43f+.26f*(1-Math.Abs(2*v-1))+.23f*Math.Max(0,1-edge/9);
-        row[i]=Light(underside,shine);continue;
-       }
+   float radius=Math.Min(25,h*.29f);
+   for(int j=0;j<src.Height;j++){
+    int* row=(int*)((byte*)data.Scan0+j*data.Stride);
+    int y=j+src.Top;
+    float d=Distance(src.Left+.5f,y+.5f);
+    for(int i=0;i<src.Width;i++,d+=nx){
+     int x=i+src.Left;
+     int baseInk=x>=0&&x<W&&y>=0&&y<H?front[y*W+x]:0;
+     // Region edges can be rounded outwards by GDI. Use a dark bound
+     // thread there, never an uninitialized or stale texture sample.
+     row[i]=unchecked((int)0xff352635);
+     if(d>1)continue;
+     float t=Math.Max(0,Math.Min(1,-d/Math.Max(1,radius)));
+     float curl=1-t;
+     float distance=-2*d;
+     float bx=x+.5f+nx*distance,by=y+.5f+ny*distance;
+     if(bx>=0&&by>=0&&bx<W&&by<H){
+      float hem=Math.Min(Math.Min(bx,W-bx),Math.Min(by,H-by));
+      // Compress the pattern along a rounded bend. Keep the silhouette
+      // and both ends of the fold fixed so no border can tear away.
+      float bend=radius*.54f*t*curl*curl*Math.Min(1,hem*.15f);
+      int u=Math.Min(W-1,(int)(bx+nx*bend)),v=Math.Min(H-1,(int)(by+ny*bend));
+      int lining=reverse[v*W+u];
+      if(lining!=0){
+       float lip=Math.Max(0,1-hem/5);
+       float shine=.89f-.38f*curl*curl+.34f*Math.Max(0,1-Math.Abs(t-.43f)*2.65f)+.20f*lip;
+       row[i]=Light(lining,shine);continue;
       }
-      int pixel=x>=0&&x<W&&dy>=0&&dy<H?front[dy*W+x]:0;
-      float under=Math.Max(bx-W,by-H);
-      float sh=under>0&&under<30&&bx>0&&by>0?.53f*(1-under/30)*(1-under/30):0;
-      if(pixel!=0){row[i]=Light(pixel,1-sh);continue;}
-      if(sh>0)row[i]=Light(row[i],1-sh);
      }
-     if(x>=-11&&dy>=-7&&x<W+15&&dy<H+17&&d<26){
-      float q=Math.Max(Math.Max(-x+2,x-W-3),Math.Max(-dy+5,dy-H-6));
-      q=Math.Max(q,d-7);float t=Math.Max(0,Math.Min(1,1-q/14));
-      row[i]=Light(row[i],1-.51f*t*t);
+     if(baseInk!=0){
+      float edge=Math.Max(Math.Max(bx-W,by-H),Math.Max(-bx,-by));
+      float shadow=1-Math.Min(1,Math.Max(0,edge)/(14+Math.Min(24,-d*.17f)));
+      row[i]=Light(baseInk,1-.56f*shadow*shadow);continue;
      }
     }
    }
