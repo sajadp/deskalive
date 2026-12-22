@@ -46,8 +46,8 @@ sealed class SkyState {
    double shift=1.35*Math.Cos((date.DayOfYear-172)*Math.PI/182.625)*(south?-1:1);
    rise=6-shift;set=18+shift;
   }
-  int slot=(date.Hour*60+date.Minute)/10;
-  double hour=p.Clock==1?rise:p.Clock==2?12:p.Clock==3?set:p.Clock==4?0:slot/6.0;
+  int slot=date.Hour*60+date.Minute;
+  double hour=p.Clock==1?rise:p.Clock==2?12:p.Clock==3?set:p.Clock==4?0:slot/60.0;
   double edge=Math.Min(hour-rise,set-hour);
   return new SkyState{Season=season,Weather=weather,Original=p.Clock==5,Slot=p.Clock==0?slot:-p.Clock,
    Day=Ease((edge+1.15)/2.65),Warm=1-Ease(Math.Abs(edge)/1.9),Sun=Clamp((hour-rise)/(set-rise))};

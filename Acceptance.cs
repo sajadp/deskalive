@@ -76,7 +76,7 @@ class Acceptance {
      Check((flags&0x80000)!=0,"layered child on raised desktop");
     }
     ((ToolStripMenuItem)Get("open")).PerformClick();Wait(200);
-    foreach(int i in new[]{5,2,0,1,4,3}){Pick(i);Wait(180);Check((bool)Get("active")&&Get("scene")!=null,"live switch "+i);}
+    foreach(int i in new[]{5,2,0,1,6,7,8,9,4,3}){Pick(i);Wait(180);Check((bool)Get("active")&&Get("scene")!=null,"live switch "+i);}
     ((ToolStripMenuItem)Get("pause")).PerformClick();long frames=Count();Wait(380);
     Check((bool)Get("paused")&&Count()==frames,"pause");
     ((ToolStripMenuItem)Get("pause")).PerformClick();

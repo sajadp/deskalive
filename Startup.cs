@@ -101,6 +101,7 @@ sealed partial class Lagoon {
   autostart.Text=login?T("روشن","On"):T("خاموش","Off");
   autostart.Selected=login;autostart.Invalidate();
   startupText.Text=saveError||profileError||worldError?T("خطا در ذخیرهٔ تنظیمات","Settings unavailable"):T("اجرا با ورود به ویندوز","Launch at sign-in");
+  autostart.AccessibleName=startupText.Text+" "+autostart.Text;
  }
  void ToggleLogin(){
   if(!login){

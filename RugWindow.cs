@@ -37,10 +37,17 @@ sealed class RugWindow:Control {
    Advance(seconds);
   };
  }
+ float vx,vy;
+ static void Ease(ref float value,ref float speed,float goal,float dt,float frequency){
+  float delta=value-goal,decay=(float)Math.Exp(-frequency*dt);
+  float drift=(speed+frequency*delta)*dt;
+  speed=(speed-frequency*drift)*decay;value=Limit(goal+(delta+drift)*decay);
+ }
  internal void Advance(float seconds){
-  float f=1-(float)Math.Exp(-(dragging?28:16)*seconds);
-  fx+=(tx-fx)*f;fy+=(ty-fy)*f;
-  if(Math.Abs(tx-fx)+Math.Abs(ty-fy)<.0014f){fx=tx;fy=ty;motion.Stop();watch.Stop();}
+  if(Frozen)return;
+  Ease(ref fx,ref vx,tx,seconds,dragging?44:17);
+  Ease(ref fy,ref vy,ty,seconds,dragging?44:17);
+  if(Math.Abs(tx-fx)+Math.Abs(ty-fy)<.0014f){fx=tx;fy=ty;vx=vy=0;motion.Stop();watch.Stop();}
   Redraw();
  }
  protected override CreateParams CreateParams{

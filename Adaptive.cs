@@ -37,13 +37,12 @@ sealed partial class Lagoon {
     }
    }
   }
-  // Keep the user's theme and tuning. Retire legacy external inputs and
-  // simulated seasons, even for an existing profile.
+  // No city lookup. Local time supplies the garden calendar.
   options.Listen=false;options.City="";
-  options.Look.Clock=0;options.Look.Season=2;options.Look.Weather=1;
+  options.Look.Clock=0;options.Look.Season=0;options.Look.Weather=1;
   options.Look.Behavior=new[]{1,1,1,1,1};
   options.Look.Frequency=2;options.Look.Snow=0;options.Look.Strength=Math.Max(5,options.Look.Strength);
-  BuildInspector();RefreshWorld(DateTime.Now);
+  LoadDesign();BuildInspector();RefreshWorld(DateTime.Now);
  }
  void SaveWorld(){
   saveWorldAt=0;options.Manual=manual;options.Eco=low;
@@ -70,11 +69,23 @@ sealed partial class Lagoon {
   workHours=options.Working(now.Hour);
   var sky=SkyState.At(now,options.Look);
   if(!sky.Same(daylight))daylight=sky;
+  for(int i=0;i<3;i++)if(designLooks[i]!=null)designSkies[i]=SkyState.At(now,designLooks[i]);
   nextClock=clock.ElapsedMilliseconds+30000;
  }
  bool Throttle{get{return low||workHours||loadGuard.Limited;}}
  void ApplyWorld(Scene s){
-  s.Configure(options.Look,daylight);
+  int slot=(int)selected;
+  foreach(var surface in surfaces)if(surface.Scene==s){slot=(int)surface.Plan.Role;break;}
+  var design=profiles.Designs[slot];
+  if(design==null||design.Theme!=s.ThemeId)s.Configure(options.Look,daylight);
+  else{
+   if(designLooks[slot]==null||designKeys[slot]!=design){
+    designKeys[slot]=design;designLooks[slot]=design.Look();designSkies[slot]=SkyState.At(DateTime.Now,designLooks[slot]);
+   }
+   s.Configure(designLooks[slot],designSkies[slot]);
+  }
+  s.AudioLevel=s.ThemeId==25?pulse.Level:0;
+  s.AudioBeat=s.ThemeId==25?pulse.Beat:0;
   s.Eco=Throttle;s.SuppressEffects=loadGuard.Critical;
  }
  void SampleResources(long now){
@@ -97,14 +108,31 @@ sealed partial class Lagoon {
    }
   }catch(System.ComponentModel.Win32Exception){resources.Text="";}
  }
+ readonly AudioMeter outputMeter=new AudioMeter(),inputMeter=new AudioMeter();
+ Pulse pulse=new Pulse();
+ bool listening;
+ void CloseMeters(){
+  if(!listening)return;
+  inputMeter.Dispose();outputMeter.Dispose();pulse=new Pulse();listening=false;
+ }
+ void Listen(long now,float dt){
+  bool needs=Visible&&WindowState!=FormWindowState.Minimized&&demo!=null&&demo.ThemeId==25;
+  foreach(var s in surfaces)if(s.Exposed&&s.Scene.ThemeId==25)needs=true;
+  if(!needs||options.Audio==0||testMode||loadGuard.Critical){CloseMeters();return;}
+  listening=true;
+  float peak=outputMeter.Read(1,now);
+  if(options.Audio==2)peak=Math.Max(peak,inputMeter.Read(2,now));
+  pulse.Update(peak,dt,options.Gain);
+ }
  void ProcessWorld(long now,float dt){
+  Listen(now,dt);
   if(now>=nextClock){
    bool focus=workHours;RefreshWorld(DateTime.Now);if(focus!=workHours)Labels();
-   if(Visible)InspectorText();
+   if(Visible){InspectorText();if(chosen==21)ExtraLabels();}
   }
   SampleResources(now);
  }
  void Rest(){
-  HidePowder();priorTime=0;timer.Interval=300;
+  CloseMeters();HidePowder();priorTime=0;timer.Interval=300;
  }
 }

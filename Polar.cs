@@ -6,6 +6,24 @@ using System.Collections.Generic;
 sealed class Polar {
  float time,elapsed,quiet,beam=-.42f;
  Point previous;
+ PointF from,goal;
+ internal PointF Center{get;private set;}
+ float travel=1;
+ bool placed;
+ public void Move(PointF p,bool immediate){
+  if(placed&&p==goal&&!immediate)return;
+  if(!placed||immediate){Center=from=goal=p;placed=true;travel=1;return;}
+  from=Center;goal=p;travel=0;quiet=elapsed=0;
+ }
+ float Glide(float dt,float scale){
+  if(travel>=1)return 0;
+  travel=Math.Min(1,travel+dt/.82f);
+  float t=travel*travel*travel*(10+travel*(-15+6*travel));
+  float lift=(float)Math.Sin(Math.PI*t);
+  Center=new PointF(from.X+(goal.X-from.X)*t,from.Y+(goal.Y-from.Y)*t-22*scale*lift);
+  if(travel==1)Center=goal;
+  return lift;
+ }
  Rectangle lastSwim,oldBeam;
  readonly List<PointF> nests=new List<PointF>();
  public Rectangle[] Areas=new Rectangle[0];
@@ -96,14 +114,16 @@ sealed class Polar {
  }
  public Rectangle Render(Bitmap frame,Bitmap land,Coast coast,Point cursor,float dt,float s,bool full,bool eco){
   elapsed+=dt;quiet=previous==cursor?quiet+dt:0;previous=cursor;
-  if(!full&&((eco&&quiet>6)||elapsed<(quiet<.6f?.047f:eco?.22f:.108f)))return Rectangle.Empty;
+  if(!full&&travel>=1&&((eco&&quiet>6)||elapsed<(quiet<.6f?.047f:eco?.22f:.108f)))return Rectangle.Empty;
   dt=Math.Min(.23f,elapsed);elapsed=0;time+=dt;
-  float cx=frame.Width*.5f,cy=frame.Height*.5f;
+  float mx=frame.Width*.5f,my=frame.Height*.5f;
+  if(!placed)Move(new PointF(mx,my),true);
+  float lift=Glide(dt,s),cx=Center.X,cy=Center.Y;
   float length=Math.Min(frame.Height*.315f,275*s);
   float heading=(float)Math.Atan2(cursor.Y-cy+13*s,cursor.X-cx);
   if(Math.Abs(cursor.X-cx)+Math.Abs(cursor.Y-cy)>5)beam+=(float)(Math.Atan2(Math.Sin(heading-beam),Math.Cos(heading-beam))*(1-Math.Exp(-dt*9)));
   float theta=time*.32f+.87f;
-  float x=cx+cx*orbitX*(float)Math.Cos(theta),y=cy+cy*orbitY*(float)Math.Sin(theta);
+  float x=mx+mx*orbitX*(float)Math.Cos(theta),y=my+my*orbitY*(float)Math.Sin(theta);
   DolphinPosition=new PointF(x,y);
   float z=Math.Min(s,frame.Height/550f);
   float reach=length/s;
@@ -113,7 +133,7 @@ sealed class Polar {
   foreach(var p in nests)dirty.Add(Cover(p.X,p.Y,29*s));
   Rectangle swim=Cover(x,y,60*z);
   dirty.Add(lastSwim.IsEmpty?swim:Rectangle.Union(lastSwim,swim));lastSwim=swim;
-  Rectangle beamBox=Rectangle.Union(Cover(cx,cy,45*s),Cover(cx+(float)Math.Cos(beam)*length,cy-13*s+(float)Math.Sin(beam)*length,length*.23f+5*s));
+  Rectangle beamBox=Rectangle.Union(Cover(cx,cy,67*s),Cover(cx+(float)Math.Cos(beam)*length,cy-13*s+(float)Math.Sin(beam)*length,length*.23f+5*s));
   Rectangle light=oldBeam.IsEmpty?beamBox:Rectangle.Union(oldBeam,beamBox);oldBeam=beamBox;
   Areas=dirty.ToArray();
   using(var g=Graphics.FromImage(frame)){
@@ -132,10 +152,16 @@ sealed class Polar {
     var state=g.Save();g.TranslateTransform(px,py);g.ScaleTransform(s,s);Penguin(g,t);g.Restore(state);
    }
    if(Ocean(coast,x,y,33*z)){
-    var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform((float)Math.Atan2(cy*orbitY*Math.Cos(theta),-cx*orbitX*Math.Sin(theta))*57.29578f);
+    var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform((float)Math.Atan2(my*orbitY*Math.Cos(theta),-mx*orbitX*Math.Sin(theta))*57.29578f);
     g.ScaleTransform(z,z);Dolphin(g,time);g.Restore(state);
    }
-   g.TranslateTransform(cx,cy);g.ScaleTransform(s,s);Beacon(g,beam,reach);
+   g.TranslateTransform(cx,cy);g.ScaleTransform(s,s);
+   if(lift>0){
+    using(var ring=new Pen(C(0xcafcff,(int)(lift*180)),1.6f))
+     g.DrawEllipse(ring,-42,24+lift*6,84,20);
+    g.RotateTransform(7*lift*(float)Math.Sin(2*Math.PI*travel));
+   }
+   Beacon(g,beam,reach);
   }
   return full?screen:Rectangle.Intersect(light,screen);
  }

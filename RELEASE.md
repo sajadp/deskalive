@@ -1,26 +1,19 @@
-﻿## DeskAlive 0.6.1 · A fold beyond the edge | فرش ایرانی
+﻿## DeskAlive 0.7.0 · باغ چهارفصل و گالری هوشمند
 
-[**Download DeskAlive 0.6.1 · دانلود ویندوز ۶۴ بیتی**](https://github.com/sajadp/deskalive/releases/download/v0.6.1/DeskAlive-0.6.1-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.6.1/SHA256SUMS.txt) · [Full HD walkthrough](https://github.com/sajadp/deskalive/releases/download/v0.6.1/DeskAlive-Four-1080p.mp4)
+[دانلود ویندوز ۶۴ بیتی · Windows x64 ZIP](https://github.com/sajadp/deskalive/releases/download/v0.7.0/DeskAlive-0.7.0-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.7.0/SHA256SUMS.txt)
 
-Pull the lower-right corner past the top of the rug. The woven back now travels beyond the old edges, and you can click the overhang to lay it flat. The icons you uncover are ready to use.
+- برای جابه‌جایی فانوس روی مقصد در پیش‌نمایش راست‌کلیک کن. در حالت سرتاسری نمایشگر فانوس را انتخاب کن. رفرش موقت آیکن‌ها دیگر جزیره‌ها را از نو نمی‌سازد.
+- شفق شمالی جزئیات بیشتری در نمایشگر عریض دارد و با سطح صدای ویندوز و میکروفون روشن‌تر می‌شود. زیر پیش‌نمایش می‌توانی واکنش صوتی را تغییر بدهی یا خاموش کنی. صدا ضبط یا ارسال نمی‌شود.
+- باغ چهار فصل دارد. روزها پروانه و شب‌ها شب‌تاب دنبال ماوس می‌آید. غول برفی هم نگاه و لبخند تازه‌ای دارد.
+- فرش ایرانی با پس‌زمینهٔ ویندوز و طرح‌های تازه، تنظیم زاویه و شدت برف، ریزش از لبهٔ پنجره، تأیید عکس برای دو نمایشگر و کلید اجرای خودکار در بالای صفحه.
+- گالری آنلاین با سه طرح اولیه. برای ساخت طرح با کلید شخصی OpenAI، توضیح فارسی یا انگلیسی بده. طرح روی یکی از پنج تم ساخته می‌شود و ابتدا خصوصی است. هزینهٔ API با کاربر است. انتشار در گالری به تأیید محتوا و مصرف نیاز دارد.
 
-https://github.com/user-attachments/assets/b16be1e9-f684-43fa-a5e5-e84cf8022ad6
+### English
 
-**Try all four in 32 seconds.** Resize a Persian rug, shake snow off a window, toss yarn for the kitten and bend the Northern Lights. The walkthrough uses the app preview with scripted gestures.
+Move the lighthouse across displays, explore four seasons in the garden and make Northern Lights react to sound. Try a Persian rug over the Windows background, smoother snow on window edges and Snow Puff's new expression. The sign-in switch is now in the title bar. Dual-display photos ask for confirmation.
 
-**Updating** · Quit the previous copy from the tray, extract the ZIP and open DeskAlive.exe. Portable, unsigned, Windows x64 with .NET Framework 4.8. Preview and rendering work offline. The new Details link explains automatic weekly reporting after activation. [Privacy](https://github.com/sajadp/deskalive#privacy-and-control) · [Windows checks and limits](https://github.com/sajadp/deskalive/blob/main/TEST-0.6.1.md) · [Original film](https://github.com/sajadp/deskalive#deskalive)
+Gallery + AI loads reviewed designs from GitHub. A personal OpenAI API key can turn a description into settings for five built-in scenes. Creation uses paid API requests. Designs stay local until you submit a public issue for review. Northern Lights uses local playback and microphone peak levels by default. You can disable audio response under the preview.
 
-## فارسی
+Quit the previous copy from the tray, extract the ZIP into a new folder and run DeskAlive.exe. Unsigned portable build for Windows 10/11 x64 with .NET Framework 4.8.
 
-گوشهٔ فرش را که می‌کشی، حالا پشت بافت‌دار و تیره‌ترش از لبهٔ قبلی بیرون می‌زند. روی همان قسمت کلیک کن تا فرش دوباره پهن شود. آیکن‌هایی که از زیر فرش بیرون می‌آیند قابل کلیک‌اند.
-
-از منوی کنار ساعت از نسخهٔ قبلی خارج شو، ZIP را استخراج کن و DeskAlive.exe را باز کن. این نسخه پرتابل و بدون امضای دیجیتال است. هر ده تم آفلاین کار می‌کنند. کنار دکمهٔ فعال‌سازی روی «جزئیات» بزن تا ببینی گزارش هفتگی چه اطلاعاتی دارد. پیش‌نمایش گزارشی نمی‌فرستد.
-
-<details>
-<summary>Original film · ویدیوی اصلی معرفی</summary>
-
-https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775
-
-</details>
-
-Created and directed by [Sajad Parvaneh](https://sajadparvaneh.ir/) · Developed with GPT-6.3 Astra
+[Guide and privacy](https://github.com/sajadp/deskalive/blob/v0.7.0/README.md) · [Gallery review](https://github.com/sajadp/deskalive/blob/v0.7.0/GALLERY.md) · [Test coverage and limits](https://github.com/sajadp/deskalive/blob/v0.7.0/TEST-0.7.0.md)

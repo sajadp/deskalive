@@ -6,10 +6,11 @@ using System.Web.Script.Serialization;
 sealed class WorldOptions {
  public WorldPreset Look=new WorldPreset();
  public bool Focus,Listen,Manual,Eco,Restorable;
+ public int Audio=2;
  public int Start=9,End=17,Cpu=3,Ram=240,Gain=55;
  public string City="";
  public bool Valid(){
-  return Look!=null&&Look.Valid()&&Start>=0&&Start<=23&&End>=0&&End<=23&&Cpu>=1&&Cpu<=10&&Ram>=80&&Ram<=512
+  return Audio>=0&&Audio<=2&&Look!=null&&Look.Valid()&&Start>=0&&Start<=23&&End>=0&&End<=23&&Cpu>=1&&Cpu<=10&&Ram>=80&&Ram<=512
    &&Gain>=0&&Gain<=100&&City!=null&&City.Length<=80&&City.IndexOfAny(new[]{'\r','\n','\0'})<0;
  }
  public bool Working(int hour){

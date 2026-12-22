@@ -1,4 +1,4 @@
-﻿# Building DeskAlive 0.6.1
+﻿# Building DeskAlive 0.7.0
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
@@ -6,7 +6,7 @@ Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. 
 
 This compiles the gallery renderer, generates the thumbnail catalog, runs the lagoon, scene, startup and display regression tests, regenerates the icon and builds DeskAlive.exe. For the standard offline build, run .\build.ps1 using the included icon. The local C# compiler uses /unsafe for bounded bitmap reads, compositing and scaling. The offline build needs no npm install.
 
-WorldTests.cs covers the folded outline, overhang hit tests, sizing and saved profiles, aurora wake and rest, the snow model, wind, window motion, plowing, kitten gestures and rest, the settings panel, power controls and local preferences. It also exercises legacy preset and climate helpers. The current UI omits the former editor, automatic weather and audio input. The build embeds the snow village, kitten atlas and room under models. Keep these files with the source. Measure-Worlds.ps1 takes a local path to the v0.4.0 source as -Baseline and runs a separate process for each simulated scenario.
+WorldTests.cs covers the folded outline, overhang hit tests, sizing and saved profiles, aurora wake and rest, the snow model, wind, window motion, plowing, kitten gestures and rest, the settings panel, power controls and local preferences. It also exercises legacy preset and climate helpers. RevisionTests.cs adds panoramic rendering, light response, time, display profiles, icon refresh and mocked gallery API checks. Adaptive.cs reads local endpoint levels only for Northern Lights. See [GALLERY.md](GALLERY.md) for the optional review tool. The build embeds the snow village, kitten atlas and room under models. Keep these files with the source. Measure-Worlds.ps1 takes a local path to the v0.4.0 source as -Baseline and runs a separate process for each simulated scenario.
 
 DisplaysTest.cs uses a temporary profile and synthetic display snapshots. It also probes the attached screens with invisible windows in the PerMonitorV2 process. No layer attaches to Explorer in these checks. The test entry point is DisplayTest. The normal build skips all tests.
 

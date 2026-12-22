@@ -116,7 +116,24 @@ sealed class DisplayPlan {
   return result;
  }
 }
+// Explorer can briefly return no icons or a partial list during Refresh.
+sealed class IconSnapshot {
+ HashSet<Point> committed,candidate;
+ long since;
+ public bool Accept(List<Point> icons,bool instant,long now){
+  var next=new HashSet<Point>(icons);
+  if(!instant&&committed!=null){
+   if(committed.SetEquals(next)){candidate=null;return false;}
+   if(next.Count<committed.Count||!next.Overlaps(committed)&&committed.Count>1){
+    if(candidate==null||!candidate.SetEquals(next)){candidate=next;since=now;return false;}
+    if(now-since<(next.Count==0?1500:650))return false;
+   }
+  }
+  candidate=null;committed=next;return true;
+ }
+}
 sealed class DisplaySurface:IDisposable {
+ public readonly IconSnapshot Snapshot=new IconSnapshot();
  public readonly DisplayPlan Plan;
  public readonly Scene Scene;
  public Layer Window;

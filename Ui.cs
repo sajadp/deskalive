@@ -147,15 +147,15 @@ sealed partial class Lagoon{
   Place(title,410,73,294,43);title.Font=Face(21,true);
   Place(play,23,73,44,44);play.Quiet=true;play.Click+=delegate{paused=!paused;Labels();};
   Place(tag,74,74,171,42);tag.ForeColor=Chip.Accent;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
-  DisplayControls();RugControls();
+  DisplayControls();RugControls();ExtraControls();BuildGallery();
   Place(art,26,125,680,382);art.AccessibleName="DeskAlive";
   using(var p=Studio.Round(art.ClientRectangle,U(16)))art.Region=new Region(p);
   Place(tip,28,511,676,32);tip.ForeColor=Muted;tip.Font=Face(14);
   Place(sample,24,544,46,44);Place(plowBtn,78,544,125,44);Place(clearSnow,211,544,46,44);
   Place(wind,270,544,128,44);Place(windLabel,401,544,75,44);
   Place(snowAmount,483,544,126,44);Place(density,612,544,92,44);
-  wind.Changed=delegate{options.Look.Wind=wind.Value;ChangedWorld(false);SnowLabels();};
-  snowAmount.Changed=delegate{options.Look.SnowDensity=snowAmount.Value;ChangedWorld(false);SnowLabels();};
+  wind.Changed=delegate{ChangeSnow(true);ChangedWorld(false);SnowLabels();};
+  snowAmount.Changed=delegate{ChangeSnow(false);ChangedWorld(false);SnowLabels();};
   sample.Click+=delegate{ToggleSample();};
   plowBtn.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.Sweep();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.Sweep();};
   clearSnow.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.ResetFigure();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.ResetFigure();};
@@ -176,9 +176,67 @@ sealed partial class Lagoon{
   boy.Click+=delegate{Pick(0,10);};girl.Click+=delegate{Pick(0,20);};
   choose.Click+=delegate{using(var dialog=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.png;*.bmp",CheckFileExists=true})if(dialog.ShowDialog(this)==DialogResult.OK)Photo(dialog.FileName);};
   windows.Click+=delegate{Photo(Backdrop.WindowsImage());};
-  padding.Changed=delegate{radius=padding.Value;UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
+  padding.Changed=delegate{radius=padding.Value;var design=profiles.Designs[(int)selected];if(design!=null){design.Radius=padding.Value;saveRugAt=clock.ElapsedMilliseconds+320;}UpdateStyle(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.Y<U(62)){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
+ }
+ readonly Chip beaconSide=new Chip(),beaconHome=new Chip(),audioMode=new Chip(),rugReset=new Chip();
+ readonly Dial sensitivity=new Dial();
+ readonly Label audioLevel=new Label();
+ void ExtraControls(){
+  Place(beaconSide,26,544,141,44);Place(beaconHome,170,544,45,44);
+  beaconSide.Click+=delegate{profiles.BeaconDisplay=1-profiles.BeaconDisplay;MoveBeacon();};
+  beaconHome.Click+=delegate{PositionBeacon(new Point(art.Width/2,art.Height/2));};
+  Place(audioMode,26,544,240,44);Place(sensitivity,282,544,245,44);Place(audioLevel,530,544,174,44);
+  audioMode.Click+=delegate{options.Audio=(options.Audio+1)%3;CloseMeters();ChangedWorld(false);Labels();};
+  sensitivity.Changed=delegate{options.Gain=sensitivity.Value;ChangedWorld(false);ExtraLabels();};
+  Place(rugReset,196,510,40,36);
+  rugReset.Click+=delegate{if(!ConfirmTarget(true))return;photo="";LoadGlass();SaveRole();QueueSave();};
+ }
+ void SetBeacon(Scene scene,DisplayRole role,bool preview,bool instant){
+  if(scene.ThemeId==16)scene.polar.Move(profiles.Beacon(displays,role,scene.Frame.Size,scene.Scale,preview),instant);
+ }
+ void PositionBeacon(Point p){
+  int i=(int)selected;
+  profiles.BeaconX[i]=Math.Max(0,Math.Min(10000,(int)(10000L*p.X/art.Width)));
+  profiles.BeaconY[i]=Math.Max(0,Math.Min(10000,(int)(10000L*p.Y/art.Height)));
+  MoveBeacon();
+ }
+ void MoveBeacon(){
+  if(demo!=null)SetBeacon(demo,selected,true,false);
+  foreach(var s in surfaces)if(s.Plan.Role==selected)SetBeacon(s.Scene,selected,false,false);
+  StoreRug();ExtraLabels();
+ }
+ void ExtraLabels(){
+  bool polar=chosen==16,aurora=chosen==25,rug=chosen==24;
+  beaconSide.Visible=polar&&selected==DisplayRole.Span;beaconHome.Visible=polar;
+  beaconHome.Left=U(beaconSide.Visible?170:26);
+  beaconSide.Text=profiles.BeaconDisplay==0?T("فانوس روی اصلی","On primary"):T("فانوس روی دوم","On second");
+  NameButton(beaconHome,T("وسط نمایشگر","Center beacon"),Mark.Reset,true);
+  padding.SetBounds(U(polar?223:26),U(544),U(polar?261:337),U(44));
+  paddingTitle.SetBounds(U(polar?487:399),U(544),U(polar?217:305),U(44));
+  if(polar)tip.Text=T("برای جابه‌جایی فانوس روی مقصد در پیش‌نمایش راست‌کلیک کن.","Right-click the preview to move the lighthouse. Drag folders to join the ice.");
+  if(rug||aurora||chosen==21)tip.SetBounds(U(rug?242:28),U(510),U(rug?462:676),U(34));
+  if(chosen==21&&daylight!=null){
+   option.Visible=true;option.SetBounds(U(26),U(547),U(678),U(40));
+   var garden=profiles.Designs[(int)selected];
+   var light=garden==null?daylight:SkyState.At(DateTime.Now,garden.Look());
+   option.Text=(fa?new[]{"","بهار","تابستان","پاییز","زمستان"}:new[]{"","Spring","Summer","Autumn","Winter"})[light.Season]+(garden!=null&&garden.Clock!=0?T("  ·  ساعت ثابت طرح","  ·  Fixed scene time"):T("  ·  هماهنگ با ساعت ویندوز","  ·  Windows local time"));
+  }
+  if(chosen!=21)option.SetBounds(U(321),U(544),U(383),U(44));
+  if(rug)tip.Text=T("وسط فرش را بکش یا گوشهٔ پایین راست را تا کن.","Drag the center or fold the bottom right corner.");
+  choose.Visible=windows.Visible=rug||chosen==11;rugReset.Visible=rug;
+  choose.SetBounds(U(25),U(rug?510:514),U(rug?78:108),U(rug?36:38));
+  windows.SetBounds(U(rug?104:138),U(rug?510:514),U(rug?91:108),U(rug?36:38));
+  NameButton(rugReset,T("پس‌زمینهٔ اصلی فرش","Restore rug background"),Mark.Reset,true);
+  audioMode.Visible=sensitivity.Visible=audioLevel.Visible=aurora;
+  if(aurora){
+   tip.Text=T("نور با بلندی صدا تغییر می‌کند. فقط سطح صدا خوانده می‌شود، بدون ضبط.","Brightness follows sound levels. No audio is recorded. Click the source to change it.");
+   audioMode.Text=options.Audio==2?T("صدای ویندوز + محیط","Windows + microphone"):options.Audio==1?T("فقط صدای ویندوز","Windows audio only"):T("واکنش صوتی خاموش","Audio off");
+   audioMode.Selected=options.Audio>0;audioMode.Invalidate();
+   sensitivity.Enabled=options.Audio>0;sensitivity.Value=options.Gain;sensitivity.Invalidate();
+   sensitivity.AccessibleName=audioLevel.Text=T("حساسیت  ","Sensitivity  ")+options.Gain+"%";
+  }
  }
  void DrawFolder(Graphics g,Point p){
   var st=g.Save();g.TranslateTransform(p.X,p.Y);g.ScaleTransform(unit,unit);g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -190,7 +248,17 @@ sealed partial class Lagoon{
   using(var b=new LinearGradientBrush(new PointF(0,-8),new PointF(0,12),Color.FromArgb(255,230,121),Color.FromArgb(255,185,46)))g.FillPath(b,face);
   g.Restore(st);
  }
+ bool ConfirmTarget(bool image){
+  if(displays.Length!=2||testMode)return true;
+  var role=selected;
+  string screen=role==DisplayRole.Span?T("هر دو نمایشگر به‌صورت سرتاسری","both displays as one"):
+    role==DisplayRole.Primary?T("نمایشگر اصلی","the primary display"):T("نمایشگر دوم","the second display");
+  string question=T(image?"این عکس روی ":"این تم روی ",image?"Apply this photo to ":"Apply this theme to ")+screen+T(" اعمال شود؟","?");
+  return MessageBox.Show(this,question,"DeskAlive",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes
+   &&role==selected&&displays.Length==2&&!topologyDirty;
+ }
  void Photo(string file){
+  if(!ConfirmTarget(true))return;
   var old=photo;
   try{
    if(string.IsNullOrWhiteSpace(file))throw new System.IO.IOException();
@@ -198,16 +266,21 @@ sealed partial class Lagoon{
   }catch{photo=old;MessageBox.Show(T("عکس باز نشد. یک فایل محلی JPG یا PNG انتخاب کن.","Choose a readable local JPG or PNG."));}
  }
  void Glass(bool reload){
-  if(chosen!=11)return;
+  if(chosen!=11&&chosen!=24)return;
   bendText.Text=T("شکست  ","Bend  ")+bend.Value;curveText.Text=T("گردی  ","Corners  ")+curve.Value;
   glassGap.Text=T("فاصله  ","Gap  ")+gap.Value;
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;
   tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   if(demo!=null){demo.Glass(photo,blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);demo.Tick(art.PointToClient(Cursor.Position),.04f);art.Invalidate();}
-  foreach(var s in surfaces)if(ThemeFor(s)==11&&(!reload||s.Plan.Role==selected))
+  foreach(var s in surfaces)if(ThemeFor(s)==chosen&&(!reload||s.Plan.Role==selected))
    s.Scene.Glass(reload?photo:profiles.Photos[(int)s.Plan.Role],blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
- void Pick(int index,int id){
+ void Pick(int index,int id){PickDesign(index,id,null);}
+ void PickDesign(int index,int id,Design design){
+  if((id!=chosen||design!=null||profiles.Designs[(int)selected]!=null)&&active&&selected!=DisplayRole.Span&&!ConfirmTarget(false))return;
+  profiles.Designs[(int)selected]=design;
+  LoadDesign();
+  photo=(id==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
   current=index;chosen=id;drag=-1;nextEdges=0;sampleVisible=true;previewLayer=null;sampleShift=Point.Empty;draggingSample=false;
   if(chosen==11&&photo==null)photo=testMode?"":Backdrop.WindowsImage();
   SaveRole();UpdateStyle(true);Labels();QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;
@@ -230,7 +303,10 @@ sealed partial class Lagoon{
   NameButton(plowBtn,T("برف‌روب","Plow"),Mark.Truck);
   NameButton(clearSnow,T("پاک کردن آدم‌برفی","Clear snowman"),Mark.Reset,true);
   density.Text=T("برف","Snow")+"  "+snowAmount.Value+"%";
-  windLabel.Text=T("باد","Wind")+"  "+(wind.Value<0?"←":wind.Value>0?"→":"·")+" "+Math.Abs(wind.Value);
+  windLabel.Text=(wind.Value<0?"← ":wind.Value>0?"→ ":"↓ ")+Math.Round(Math.Abs(wind.Value)*.65)+"°";
+  hints.SetToolTip(wind,T("زاویهٔ بارش از عمود، تا ۶۵ درجه در هر جهت","Snow angle from vertical, up to 65° either way"));
+  hints.SetToolTip(snowAmount,T("شدت بارش و سرعت نشستن برف","Snow density and accumulation"));
+  wind.Invalidate();snowAmount.Invalidate();
   wind.AccessibleName=windLabel.Text;
   snowAmount.AccessibleName=density.Text;
  }
@@ -246,7 +322,12 @@ sealed partial class Lagoon{
   }
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
-  if(page==0)library.SetBounds(U(758),U(73),U(342),U(45));
+  community.Visible=page==0;
+  community.Text=T("گالری و ساخت با AI","Gallery + AI");
+  community.Left=U(fa?754:929);
+  if(page==0)library.SetBounds(U(fa?932:758),U(73),U(168),U(45));
+  var custom=profiles.Designs[(int)selected];
+  if(custom!=null){title.Text=custom.Title;hints.SetToolTip(title,custom.ToString());}else hints.SetToolTip(title,null);
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(gear,T("تنظیمات","Settings"),Mark.Tune,true);gear.Selected=page==1;
@@ -260,7 +341,7 @@ sealed partial class Lagoon{
    chosen==25?T("ماوس را زیر شفق بکش و بازتابش را روی آب ببین.","Sweep the sky to bend the light. Skim the water to make ripples."):
    cat?T("سرش را نوازش کن یا با یک حرکت سریع کاموا را برایش پرت کن.","Stroke the kitten’s head or flick the yarn across the rug."):
    snow?T("روی لبه بکش تا برف بریزد. برای آدم‌برفی، مکث کن و سه گلوله روی هم بگذار.","Brush the edge to clear snow. Hover to lift a ball and stack three for a snowman."):
-   chosen==21?T("کنار یک گل مکث کن تا شب‌تاب‌ها دورش جمع شوند.","Pause by a flower to gather fireflies."):
+   chosen==21?T("روزها پروانه‌ها و شب‌ها شب‌تاب‌ها دنبالت می‌آیند. کنار گل‌ها مکث کن.","Butterflies follow by day, fireflies by night. Pause to bloom a flower."):
    chosen==16?T("نور فانوس را بچرخان یا پوشه‌ها را به هم نزدیک کن تا یخ‌ها یکی شوند.","Guide the beam or move folders together to join the ice."):
    T("پوشه‌ها را به هم نزدیک کن تا جزیره‌ها یکی شوند.","Drag the folders together to join the islands.");
   LoginText();UpdateText();UsageLabels();
@@ -274,7 +355,7 @@ sealed partial class Lagoon{
   hints.SetToolTip(art,null);
   toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
   foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
-  if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
+  if(snow){snowAmount.Value=custom==null?options.Look.SnowDensity:custom.SnowDensity;wind.Value=custom==null?options.Look.Wind:custom.Wind;SnowLabels();}
   if(chosen==21||chosen==13||chosen==25||cat){
    tip.SetBounds(U(201),U(522),U(503),U(68));
   }else tip.SetBounds(U(28),U(511),U(676),U(32));
@@ -284,6 +365,7 @@ sealed partial class Lagoon{
   glassGap.Text=T("فاصله  ","Gap  ")+gap.Value;
   blurText.Text=T("ماتی  ","Blur  ")+blur.Value;tintText.Text=T("تیرگی  ","Tint  ")+(int)(tint.Value/1.6f)+"%";
   blur.AccessibleName=blurText.Text;gap.AccessibleName=glassGap.Text;tint.AccessibleName=tintText.Text;bend.AccessibleName=bendText.Text;curve.AccessibleName=curveText.Text;
+  ExtraLabels();
   eco.Text=T("کم‌مصرف","Eco");balanced.Text=T("متعادل","Balanced");
   eco.Selected=manual&&low;balanced.Selected=manual&&!low;eco.Invalidate();balanced.Invalidate();
   hints.SetToolTip(status,!active&&!error?T("چه اطلاعاتی ارسال می‌شود؟","What is shared?"):null);

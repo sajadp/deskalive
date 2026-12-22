@@ -299,7 +299,7 @@ sealed partial class Lagoon {
   play.PerformClick();WorldTests.Check(paused,"pause preview");play.PerformClick();
   gear.PerformClick();WorldTests.Check(page==1&&autostart.Visible&&!tiles[0].Visible,"settings");
   focus.PerformClick();WorldTests.Check(options.Focus,"quiet hours switch");
-  back.PerformClick();WorldTests.Check(page==0&&tiles[0].Visible&&!autostart.Visible,"return to gallery");
+  back.PerformClick();WorldTests.Check(page==0&&tiles[0].Visible&&autostart.Visible,"return to gallery");
   tiles[7].PerformClick();toss.PerformClick();WorldTests.Check(chosen==23&&toss.Visible&&!plowBtn.Visible,"kitten actions");
   tiles[8].PerformClick();weaves[1].PerformClick();rugSize.Value=41;rugSize.Changed();
   WorldTests.Check(previewRug!=null&&chosen==24&&rugSize.Visible&&weaves[1].Selected&&previewRug.Width<art.Width/2,"resize and change weave");
@@ -307,7 +307,7 @@ sealed partial class Lagoon {
   tiles[9].PerformClick();
   WorldTests.Check(previewRug==null&&chosen==25&&!rugSize.Visible,"rug removed on theme switch");
   tiles[5].PerformClick();padding.Value=73;radius=73;
-  WorldTests.Check(chosen==21&&!options.Listen&&options.City=="","no city or audio");
+  WorldTests.Check(chosen==21&&!options.Listen&&options.City=="","no city or legacy listener");
   SaveWorld();Close();
  }
  internal void CheckWorldRestart(){

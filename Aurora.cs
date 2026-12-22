@@ -10,7 +10,11 @@ sealed class Aurora:IDisposable {
  readonly int w,h,horizon;
  readonly float[] height,gleam;
  readonly int[] ridge;
- readonly Point[] stars=new Point[410];
+ readonly Point[] stars;
+ internal Size Resolution{get{return light.Size;}}
+ float energy;
+ internal int Palette;
+ internal float Intensity=1;
  float time,elapsed,x=.53f,y=.4f,ripple,rippleX,rippleY,quiet;
  Point last;
  static float Sin(double t){return (float)Math.Sin(t);}
@@ -29,8 +33,13 @@ sealed class Aurora:IDisposable {
   }
  }
  public Aurora(Size size){
-  double f=Math.Min(1,Math.Min(896.0/size.Width,592.0/size.Height));
-  w=Math.Max(16,(int)(size.Width*f));h=Math.Max(16,(int)(size.Height*f));
+  // Keep vertical detail on panoramic spans. Bound the field separately
+  // from the native stars, which are drawn after compositing.
+  // Favor horizontal resolution for narrow filaments and scale the
+  // smoother vertical gradient independently on wide panels.
+  w=Math.Max(16,Math.Min(2640,size.Width<=1280?size.Width:Math.Max(1280,(int)(size.Width*.85))));
+  h=Math.Max(16,Math.Min(size.Height,Math.Min(780,Math.Max(418,1050000/w))));
+  stars=new Point[Math.Max(140,Math.Min(1100,size.Width/4))];
   horizon=(int)(h*.715);
   light=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
   height=new float[w];gleam=new float[w];ridge=new int[w];
@@ -49,7 +58,9 @@ sealed class Aurora:IDisposable {
  static int Pixel(float r,float g,float b){
   return unchecked((int)0xff000000)|(int)Math.Min(255,r)<<16|(int)Math.Min(255,g)<<8|(int)Math.Min(255,b);
  }
- public bool Draw(Bitmap frame,Point target,float dt,bool first,bool eco){
+ public bool Draw(Bitmap frame,Point target,float dt,bool first,bool eco,float audio=0){
+  bool sound=audio>.008f||energy>.008f;
+  if(sound)quiet=0;
   elapsed+=dt;
   if(target!=last){
    quiet=0;
@@ -59,7 +70,10 @@ sealed class Aurora:IDisposable {
    last=target;
   }else quiet+=dt;
   if(!first&&(quiet>3&&eco||elapsed<(quiet>3?.15f:eco?.089f:.045f)))return false;
-  float step=Math.Min(.2f,elapsed);elapsed=0;time+=step;
+  float step=Math.Min(.2f,elapsed);elapsed=0;
+  energy+=(audio-energy)*(1-(float)Math.Exp(-step*(audio>energy?26:6)));
+  if(!sound)energy=0;
+  time+=step*(1+.48f*energy);
   float follow=1-(float)Math.Exp(-step*5);
   x+=(Clamp(target.X/(float)frame.Width)-x)*follow;
   y+=(Clamp(target.Y/(float)frame.Height)-y)*follow;
@@ -73,6 +87,15 @@ sealed class Aurora:IDisposable {
     wrap.SetWrapMode(WrapMode.TileFlipXY);
     g.DrawImage(light,new Rectangle(Point.Empty,frame.Size),0,0,w,h,GraphicsUnit.Pixel,wrap);
    }
+   g.CompositingMode=CompositingMode.SourceOver;
+   using(var star=new SolidBrush(Color.White)){
+    for(int n=0;n<stars.Length;n++){
+     var p=stars[n];if(p.Y>=ridge[p.X]-2)continue;
+     star.Color=Color.FromArgb((int)(124+74*Sin(n+time*1.5)),224,237,255);
+     int r=n%13==0?2:1;
+     g.FillRectangle(star,p.X*frame.Width/w,p.Y*frame.Height/h,r,r);
+    }
+   }
   }
   return true;
  }
@@ -84,8 +107,11 @@ sealed class Aurora:IDisposable {
    for(int i=0;i<w;i++){
     float u=i/(float)w,dx=(u-x)*5.5f;
     float attract=1/(1+dx*dx);
-    height[i]=h*(.362f+.095f*Sin(7*u+time*.42)+.058f*Sin(14*u-time*.38)+.021f*Sin(33*u+time*.62)+(y-.34f)*.43f*attract);
-    gleam[i]=(.84f+.15f*Sin(101*u+time)+.075f*Sin(403*u-time*2)+.052f*Sin(834*u))*(.63f+.52f*attract);
+    float fold=Sin(61*u+2.4*Sin(17*u+time*.8)+time*.55);
+    float filament=Sin(1420*u+9*fold-time*1.4);
+    height[i]=h*(.362f+.014f*fold-.045f*energy+.095f*Sin(7*u+time*.42)+.058f*Sin(14*u-time*.38)+.021f*Sin(33*u+time*.62)+(y-.34f)*.43f*attract);
+    gleam[i]=(.84f+.15f*Sin(101*u+time)+.075f*Sin(403*u-time*2)+.052f*Sin(834*u))*(.63f+.52f*attract)
+     *(1+.13f*fold+.08f*filament+energy*(.55f+.31f*Sin(17*u-time*3)));
    }
    for(int j=0;j<horizon;j++){
     float v=j/(float)horizon,sunset=v*v*v*v;
@@ -100,17 +126,14 @@ sealed class Aurora:IDisposable {
      float t=(height[i]-j)/h;
      float violet=t+.13f-.087f*(i/(float)w);
      float a1=t*(t<0?28:6),a2=violet*(violet<0?33:9);
-     float f=gleam[i]/(1+a1*a1),k=gleam[i]/(1+a2*a2);
+     float f=Intensity*gleam[i]/(1+a1*a1),k=Intensity*gleam[i]/(1+a2*a2);
      float ray=Clamp(1-Math.Abs(t)*95)*f;
-     row[i]=Pixel(5+52*sunset+43*f+91*k+33*ray,10+89*sunset+193*f+32*k+28*ray,34+108*v+79*f+140*k+34*ray);
+     float red=43*f+91*k+33*ray,green=193*f+32*k+28*ray,blue=79*f+140*k+34*ray;
+     if(Palette==1){red*=.66f;blue+=.49f*green;}
+     if(Palette==2){red+=.55f*green;blue+=.62f*green;green*=.54f;}
+     if(Palette==3){float tmp=red;red=green+44*k;green=tmp;blue*=.78f;}
+     row[i]=Pixel(5+52*sunset+red,10+89*sunset+green,34+108*v+blue);
     }
-   }
-   for(int n=0;n<stars.Length;n++){
-    int i=stars[n].X,j=stars[n].Y;
-    if(j>=ridge[i])continue;
-    float a=78+n%111+29*Sin(n+time*1.5);
-    int* cell=pixels+j*stride+i;
-    if((*cell&255)<a+30)*cell=Pixel(a,a+12,a+44);
    }
    for(int j=horizon;j<h;j++){
     float v=(j-horizon)/(float)(h-horizon);

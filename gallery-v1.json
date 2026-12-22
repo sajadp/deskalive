@@ -1,0 +1,44 @@
+[
+  {
+    "Title": "باغ بارانی",
+    "Author": "DeskAlive",
+    "Theme": 21,
+    "Clock": 3,
+    "Season": 1,
+    "Weather": 3,
+    "Strength": 41,
+    "Palette": 2,
+    "Radius": 64,
+    "Wind": -14,
+    "SnowDensity": 57,
+    "Event": 1
+  },
+  {
+    "Title": "آسمان یاقوتی",
+    "Author": "DeskAlive",
+    "Theme": 25,
+    "Clock": 0,
+    "Season": 0,
+    "Weather": 1,
+    "Strength": 75,
+    "Palette": 3,
+    "Radius": 64,
+    "Wind": -14,
+    "SnowDensity": 60,
+    "Event": 0
+  },
+  {
+    "Title": "ساحل مه‌آلود",
+    "Author": "DeskAlive",
+    "Theme": 0,
+    "Clock": 1,
+    "Season": 3,
+    "Weather": 5,
+    "Strength": 44,
+    "Palette": 1,
+    "Radius": 73,
+    "Wind": 5,
+    "SnowDensity": 60,
+    "Event": 4
+  }
+]

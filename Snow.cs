@@ -37,7 +37,11 @@ sealed class Snow {
   public Point Anchor;
   public bool Seen;
   public int Bin(float x){return Math.Max(0,Math.Min(Depth.Length-1,(int)Math.Round((x-E.Left)/Dx)));}
-  public float Surface(float x){return E.Y-Depth[Bin(x)];}
+  public float Surface(float x){
+   float f=Math.Max(0,Math.Min(Depth.Length-1,(x-E.Left)/Dx));
+   int i=Math.Min(Depth.Length-2,(int)f);
+   return E.Y-(Depth[i]+(Depth[i+1]-Depth[i])*(f-i));
+  }
   public Drift(Lip e,float u){
    E=e;Anchor=new Point(e.Left,e.Y);
    int n=Math.Min(1024,Math.Max(2,(int)((e.Right-e.Left)/(5*u))));
@@ -136,7 +140,7 @@ sealed class Snow {
  void Spray(float x,float y,int amount,float vx,long owner){
   for(int i=0;i<amount&&grains<dust.Length;i++){
    dust[grains++]=new Grain{X=x,Y=y,Vx=(vx+(Rnd()-.5f)*110)*u,Vy=-(35+Rnd()*112)*u,
-     Life=.43f+Rnd()*.27f,R=(.8f+Rnd()*2.2f)*u,Owner=owner};
+     Life=.63f+Rnd()*.33f,R=(.8f+Rnd()*2.2f)*u,Owner=owner};
   }
  }
  void Cut(Drift d,float left,float right,float vx,bool truck){
@@ -203,13 +207,13 @@ sealed class Snow {
  Point originLift;
  void Step(Point p,float dt,bool eco,int strength,bool snowing){
   age+=dt;cool-=dt;bounce=Math.Max(0,bounce-dt);
-  gust+=(Wind*(1+.22f*(float)Math.Sin(age*.91)+.1f*(float)Math.Sin(age*2.2))-gust)*Math.Min(1,dt*3);
+  gust+=(Wind*(1+.055f*(float)Math.Sin(age*.91)+.032f*(float)Math.Sin(age*2.2))-gust)*Math.Min(1,dt*3);
   rest=p==prev?rest+dt:0;
   if(plow>1&&!eco&&(nextPass-=dt)<=0)Sweep();
   float before=plow;
   if(Plowing){plow+=dt/Math.Max(4,screen.Width/(165*u));if(plow>1)nextPass=70+Rnd()*48;}
   foreach(var d in banks){
-   float grow=dt*u*(snowing?.15f+strength*.0056f:.12f);
+   float grow=dt*u*(snowing?.11f+strength*.0056f:.12f);
    for(int i=0;i<d.Depth.Length;i++){
     float bias=gust*(2f*i/(d.Depth.Length-1)-1);
     float cap=Math.Min(16*u,d.Max[i]*(1+.44f*bias));
@@ -231,14 +235,38 @@ sealed class Snow {
    else if(by>screen.Height+80*u)ResetFigure();
   }
   for(int i=grains-1;i>=0;i--){
-   Grain a=dust[i];a.Life-=dt;a.X+=a.Vx*dt;a.Vy+=dt*1090*u;a.Y+=dt*a.Vy;
+   Grain a=dust[i];a.Life-=dt;
+   float drag=1-(float)Math.Exp(-dt*(2.1+u/Math.Max(.4f,a.R)));
+   a.Vx+=(gust*85*u-a.Vx)*drag;
+   float oldY=a.Y;a.X+=a.Vx*dt;
+   a.Vy+=(Math.Min(540*u,255*u+a.R*95)-a.Vy)*(1-(float)Math.Exp(-dt*2.65));
+   a.Y+=dt*a.Vy;
+   if(a.Owner!=0&&a.Vy>0)foreach(var d in banks){
+    if(d.E.Key==a.Owner||a.X<d.E.Left||a.X>d.E.Right)continue;
+    float lip=d.Surface(a.X);
+    if(oldY<lip&&a.Y>=lip){
+     int bin=d.Bin(a.X);d.Depth[bin]=Math.Min(16*u,d.Depth[bin]+a.R*.33f);
+     a.Life=0;break;
+    }
+   }
    if(a.Life<=0||a.Y>screen.Height)dust[i]=dust[--grains];else dust[i]=a;
   }
-  activeFlakes=snowing&&strength>0?(eco&&rest>4?0:(eco?17:36)+(eco?strength/5:strength*4/5)):0;
+  activeFlakes=snowing&&strength>0?(eco&&rest>4?0:(eco?3:5)+(eco?strength*36/100:strength*111/100)):0;
+  float slope=(float)Math.Tan(Math.Min(1,Math.Max(-1,gust))*Math.PI*65/180);
   for(int i=0;i<activeFlakes;i++){
    Flake f=flakes[i];float z=f.Depth;
-   f.Y+=dt*(22+77*z*z)*u;
-   f.X+=dt*(float)(gust*(55+134*z)+Math.Sin(age*(.64f+z)+f.Phase)*15)*u;
+   float oldY=f.Y,speed=(29+79*z*z)*u;
+   f.Y+=dt*speed;
+   f.X+=dt*(float)(slope*speed+Math.Sin(age*(.64f+z)+f.Phase)*6*u);
+   foreach(var bank in banks){
+    if(f.X<bank.E.Left||f.X>bank.E.Right||oldY>bank.E.Y||f.Y<bank.E.Y-17*u)continue;
+    float lip=bank.Surface(f.X);
+    if(oldY<lip&&f.Y>=lip){
+     int bin=bank.Bin(f.X);
+     if(!bank.E.Floor||!Plowing)bank.Depth[bin]=Math.Min(16*u,bank.Depth[bin]+Radius(f)*.25f);
+     f.Y=0;f.X=Rnd()*screen.Width;break;
+    }
+   }
    float x=f.X-p.X,y=f.Y-p.Y;
    if(Interactive&&x*x+y*y<3900*u*u){f.X+=x*dt*1.45f;f.Y+=y*dt*1.45f;}
    if(f.X<0)f.X+=screen.Width;if(f.X>screen.Width)f.X-=screen.Width;
@@ -246,7 +274,7 @@ sealed class Snow {
    flakes[i]=f;
   }
  }
- int activeFlakes;
+ internal int activeFlakes;
  float TruckX(Drift d,float t){return d.E.Right+36*u-t*(d.E.Right-d.E.Left+76*u);}
  // Save only the narrow strips and sprites being touched. Restore the entire
  // set before the next scene tick, even if the snow setting was switched off.
@@ -411,8 +439,12 @@ sealed class Snow {
     path.AddBezier(x-d.Dx,last,x-d.Dx*.54f,last,x-d.Dx*.46f,y,x,y);
    }
    path.AddLine(e.Right,e.Y-d.Depth[d.Depth.Length-1],e.Right,e.Y);path.CloseFigure();
-   using(var fill=new LinearGradientBrush(new PointF(0,e.Y-9*u),new PointF(0,e.Y+1),Color.White,Color.FromArgb(156,194,225))){
+   using(var fill=new LinearGradientBrush(new PointF(0,e.Y-16*u),new PointF(0,e.Y+1),Color.White,Color.FromArgb(156,194,225))){
     fill.WrapMode=WrapMode.TileFlipY;g.FillPath(fill,path);
+    var clip=g.Save();g.SetClip(path,CombineMode.Intersect);
+    using(var rim=new Pen(Color.FromArgb(196,249,254,255),3*u))g.DrawPath(rim,path);
+    using(var line=new Pen(Color.FromArgb(93,72,119,170),1.8f*u))g.DrawLine(line,e.Left,e.Y,e.Right,e.Y);
+    g.Restore(clip);
    }
   }
  }

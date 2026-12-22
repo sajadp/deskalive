@@ -40,7 +40,7 @@ sealed class AudioMeter:IDisposable {
   }
   float sample=0;
   try{if(meter!=null&&meter.GetPeakValue(out sample)>=0)return Math.Max(0,Math.Min(1,sample));}
-  catch(COMException){}
+  catch(COMException){Dispose();}catch(UnauthorizedAccessException){Dispose();}
   return 0;
  }
 }

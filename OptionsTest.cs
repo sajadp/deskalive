@@ -48,13 +48,13 @@ class OptionsTest {
    File.Delete(Path.Combine(scratch,"usage-v1.txt"));
    Directory.Delete(scratch);
    var current=new Version(Releases.VersionText);
-   Check(Releases.Parse("{\"tag_name\":\"v0.6.0\"}")<current,"previous release");
-   Check(Releases.Parse("{\"tag_name\":\"v0.7.0\"}")>current,"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.6.1\"}")==current,"same release");
-   string asset="DeskAlive-0.7.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.7.0/"+asset;
-   string jsonAsset="{\"tag_name\":\"v0.7.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
+   Check(Releases.Parse("{\"tag_name\":\"v0.6.1\"}")<current,"previous release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.8.0\"}")>current,"new release");
+   Check(Releases.Parse("{\"tag_name\":\"0.7.0\"}")==current,"same release");
+   string asset="DeskAlive-0.8.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.8.0/"+asset;
+   string jsonAsset="{\"tag_name\":\"v0.8.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
    Check(Releases.Read(jsonAsset).Download==url&&Releases.Read(jsonAsset.Replace("github.com","example.org")).Download==null,"exact ZIP or release fallback");
-   try{Releases.Read("{\"tag_name\":\"v0.7.0\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
+   try{Releases.Read("{\"tag_name\":\"v0.8.0\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
    Check(Lagoon.FitsDisplay(new System.Drawing.Size(1920,1080))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3440,1440))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3840,2160)),"display sizes");

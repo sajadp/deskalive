@@ -8,6 +8,25 @@ using System.Web.Script.Serialization;
 // the primary profile is always used, without overwriting the saved dual mode.
 sealed class DisplaySettings {
  public int Slot=1;
+ public Design[] Designs=new Design[3];
+ public int BeaconDisplay;
+ public int[] BeaconX={5000,5000,5000},BeaconY={5000,5000,5000};
+ public string[] RugPhotos={"","",""};
+ public PointF Beacon(DisplayInfo[] screens,DisplayRole role,Size size,float scale,bool preview){
+  int i=(int)role;
+  Rectangle bounds=new Rectangle(Point.Empty,size);
+  if(role==DisplayRole.Span&&screens.Length==2&&!preview){
+   bounds=screens[BeaconDisplay].Bounds;
+   var span=DisplayPlan.Desktop(screens);
+   bounds.Offset(-span.X,-span.Y);
+  }
+  return new PointF(bounds.X+InRange(BeaconX[i],bounds.Width,50*scale),
+                    bounds.Y+InRange(BeaconY[i],bounds.Height,67*scale));
+ }
+ static float InRange(int pos,int width,float pad){
+  pad=Math.Min(pad,width*.5f);
+  return Math.Max(pad,Math.Min(width-pad,width*(pos/10000f)));
+ }
  public int[] Themes;
  public int[] RugStyle={0,0,0},RugSize={78,78,78},RugX={5000,5000,5000},RugY={5000,5000,5000};
  static bool Range(int[] v,int lo,int hi){
@@ -18,7 +37,10 @@ sealed class DisplaySettings {
   return count==2?(DisplayRole)Slot:DisplayRole.Primary;
  }
  public bool Valid(){
+  if(Designs==null||Designs.Length!=3||Array.Exists(Designs,d=>d!=null&&!d.Valid()))return false;
+  if(BeaconDisplay<0||BeaconDisplay>1||!Range(BeaconX,0,10000)||!Range(BeaconY,0,10000)||RugPhotos==null||RugPhotos.Length!=3)return false;
   if(Slot<0||Slot>2||Themes==null||Photos==null||Themes.Length!=3||Photos.Length!=3)return false;
+  for(int i=0;i<3;i++)if(Designs[i]!=null&&Designs[i].Theme!=Themes[i])return false;
   if(!Range(RugStyle,0,2)||!Range(RugSize,25,95)||!Range(RugX,0,10000)||!Range(RugY,0,10000))return false;
   foreach(int theme in Themes)if(theme!=20&&Array.IndexOf(Worlds.Ids,theme)<0)return false;
   return true;
@@ -87,16 +109,17 @@ sealed partial class Lagoon {
  }
  void LoadRole(){
   selected=profiles.Selected(displays.Length);
-  chosen=profiles.Themes[(int)selected];photo=profiles.Photos[(int)selected];
+  chosen=profiles.Themes[(int)selected];photo=(chosen==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
+  LoadDesign();
   current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;
  }
  void SaveRole(){
   profiles.Themes[(int)selected]=chosen;
-  profiles.Photos[(int)selected]=photo;
+  if(chosen==24)profiles.RugPhotos[(int)selected]=photo;else profiles.Photos[(int)selected]=photo;
   // A legacy single-screen installation without a display profile still
   // writes nothing unless startup or rug settings were chosen.
-  if(displays.Length!=2&&!File.Exists(settingsFile)){
-   for(int i=0;i<3;i++){profiles.Themes[i]=chosen;profiles.Photos[i]=photo;}
+  if(displays.Length!=2&&!File.Exists(settingsFile)&&profiles.Designs[(int)selected]==null){
+   for(int i=0;i<3;i++){profiles.Themes[i]=chosen;if(chosen!=24)profiles.Photos[i]=photo;}
    if(chosen!=24)return;
   }
   try{profiles.Write(settingsFile);profileError=false;}
@@ -141,12 +164,14 @@ sealed partial class Lagoon {
   foreach(var output in plan){
    int slot=(int)output.Role;
    int id=profiles.Themes[slot];
-   var surface=new DisplaySurface(output,id,radius,low);
+   var style=profiles.Designs[slot];
+   var surface=new DisplaySurface(output,id,style==null?radius:style.Radius,low);
    surfaces.Add(surface);
    ApplyWorld(surface.Scene);
+   SetBeacon(surface.Scene,output.Role,false,true);
    if(Studio.Free(id))surface.Scene.Set(new System.Collections.Generic.List<Point>(),true);
-   if(id==11){
-    try{surface.Scene.Glass(profiles.Photos[slot],blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);}
+   if(id==11||id==24){
+    try{surface.Scene.Glass(id==24?profiles.RugPhotos[slot]:profiles.Photos[slot],blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);}
     catch(Exception ex){
      if(!(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException))throw;
      surface.Scene.Glass("",blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);

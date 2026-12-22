@@ -121,6 +121,11 @@ class Gaze{
    var st=g.Save();g.TranslateTransform(location.X,location.Y);g.RotateTransform(-tilt*57.2958f);
    float r=puff?29:24,rx=r*(1-.09f*Math.Abs(u)),ry=r*(1.12f-.1f*grin);
    float open=1-lid;
+   if(puff){
+    float blush=.3f+grin*.7f;
+    for(int ring=4;ring>0;ring--)Dot(g,0xff7794,side*22,31,6+ring*4,4+ring*1.7f,(int)(blush*35));
+    for(int n=0;n<3;n++)Dot(g,0xfff2e5,side*(16+n*6),30+(n%2)*3,1.45f,1.45f,180);
+   }
    if(puff)Stroke(g,0xe29d43,7,new PointF(side*9,-37),new PointF(side*22,-46-grin*4),new PointF(side*30,-42),new PointF(side*34,-35));
    if(open>.075f){
     float cut=ry*open,cy=ry*.31f*lid;
@@ -132,18 +137,20 @@ class Gaze{
       b.FocusScales=new PointF(.54f,.5f);g.FillPath(b,clip);
      }
      var save=g.Save();g.SetClip(clip,CombineMode.Intersect);
-     float ix=(ex*.32f+u*.14f)*r-side*1.1f,iy=(ey*.30f+v*.105f)*r;
+     float ix=(ex*(puff?.41f:.32f)+u*.14f)*r-side*(puff?2.1f:1.1f),iy=(ey*(puff?.38f:.30f)+v*.105f)*r;
      Dot(g,id==10?0x60362d:0x362238,ix,iy,r*.689f,r*.745f);
-     Dot(g,0x151220,ix,iy,r*.573f,r*.648f);
+     if(puff)Dot(g,0x655295,ix,iy+r*.12f,r*.64f,r*.59f);
+     Dot(g,0x151220,ix,iy,r*(.573f+(puff?.04f*grin:0)),r*.648f);
+     if(puff)Dot(g,0xbdefff,ix-r*.4f,iy+r*.14f,2.5f,2.5f);
      Dot(g,0xffffff,ix-r*.22f,iy-r*.31f,r*.135f,r*.135f);
      Dot(g,0xffefcf,ix+r*.21f,iy+r*.21f,r*.056f,r*.056f,220);
      g.Restore(save);
     }
    }else Stroke(g,puff?0x433153:0x5c302a,3.8f,new PointF(-r*.8f,6),new PointF(-r*.35f,15),new PointF(r*.35f,15),new PointF(r*.8f,6));
-   Dot(g,0xff6875,side*17,35,17,7,(int)(grin*83));g.Restore(st);
+   if(!puff)Dot(g,0xff6875,side*17,35,17,7,(int)(grin*83));g.Restore(st);
   }
-  var anchor=Project(id,puff?.55f:0,puff?-.46f:-.52f,puff?1.22f:.9f,u,v);
-  g.TranslateTransform(anchor.X,anchor.Y);g.RotateTransform(-tilt*57.2958f-(puff?12:5));
+  var anchor=Project(id,0,puff?-.475f:-.52f,puff?1.05f:.9f,u,v);
+  g.TranslateTransform(anchor.X,anchor.Y);g.RotateTransform(-tilt*57.2958f-(puff?0:5));
   g.ScaleTransform((1-.09f*Math.Abs(u))*(puff?.78f:1),1);
   float span=23+grin*10,corner=-grin*6;
   if(grin>.03f){
@@ -154,10 +161,16 @@ class Gaze{
     g.SetClip(path,CombineMode.Intersect);Dot(g,0xff8d94,1,24,16,10);g.ResetClip();
    }
   }
-  Stroke(g,puff?0xee9b30:0x7f3432,puff?7:3.8f,new PointF(-span,corner),new PointF(-11,11),new PointF(10,11),new PointF(span,corner-2));
+  Stroke(g,puff?0x653853:0x7f3432,puff?4.3f:3.8f,new PointF(-span,corner),new PointF(-11,11),new PointF(10,11),new PointF(span,corner-2));
  }
  public Rectangle Update(Bitmap frame,Bitmap land,int id,Point target,float dt,bool force){
   float tx=Clamp(2.2f*target.X/frame.Width-1.1f),ty=Clamp(2.2f*target.Y/frame.Height-1.1f);
+  if(id==13){
+   // Aim from eye height. Saturate smoothly at the edges of an ultrawide.
+   float unit=Scale(frame.Size);
+   tx=(float)Math.Tanh((target.X-frame.Width*.5f)/(unit*215));
+   ty=(float)Math.Tanh((target.Y-Center(frame.Size)+81*unit)/(unit*178));
+  }
   if(force){pose=-1;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
   clock+=dt;rest=target==last?rest+dt:0;last=target;
   float blink=clock-nextBlink,lid=0;
@@ -167,7 +180,7 @@ class Gaze{
    else if(blink<.269f)lid=1-(blink-.144f)/.125f;
    else nextBlink=clock+2.6f+(float)random.NextDouble()*3.4f;
   }
-  float k=1-(float)Math.Exp(-dt*23),oldX=ex,oldY=ey,oldU=hx,oldV=hy;
+  float k=1-(float)Math.Exp(-dt*(id==13?29:23)),oldX=ex,oldY=ey,oldU=hx,oldV=hy;
   ex+=(tx-ex)*k;ey+=(ty-ey)*k;
   Spring(ref hx,ref vx,tx,dt);Spring(ref hy,ref vy,ty,dt);
   grin+=((rest>.55f?1:0)-grin)*(1-(float)Math.Exp(-dt*(rest>.55f?6:11)));

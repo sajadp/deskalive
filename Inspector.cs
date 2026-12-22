@@ -27,7 +27,8 @@ sealed partial class Lagoon {
   workStart.Glyph=workEnd.Glyph=Mark.Clock;
   focus.Click+=delegate{options.Focus=!options.Focus;ChangedWorld();Labels();};
   workStart.Click+=delegate{ChooseHour(true);};workEnd.Click+=delegate{ChooseHour(false);};
-  Setting(autostart,0,393,53,44);autostart.Toggle=true;Setting(startupText,57,393,287,44);
+  Place(autostart,531,10,55,44);autostart.Toggle=true;Place(startupText,589,10,218,44);
+  startupText.Font=Face(14,true);startupText.Cursor=Cursors.Hand;startupText.Click+=delegate{ToggleLogin();};
   autostart.Click+=delegate{ToggleLogin();};
   Setting(checkBtn,0,458,164,44);checkBtn.Glyph=Mark.Update;Setting(version,171,455,173,26);
   version.Text="DeskAlive   "+Releases.VersionText;version.Font=Face(14,true);

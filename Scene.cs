@@ -36,13 +36,13 @@ sealed class Scene:IDisposable {
  float x,y,angle,phase;
  bool changing,first=true;
  Rectangle last;
- readonly Polar polar=new Polar();
+ internal readonly Polar polar=new Polar();
  readonly Studio studio=new Studio();
  readonly Habitat theme;
  internal int ThemeId { get{return theme.Id;} }
  public int Blur=7,Tint=38,Gap=13,Bend=68,Curve=27;
  public void Glass(string path,int blur,int tint,int gap,bool reload,int bend=68,int curve=27){
-  if(theme.Id!=11)return;
+  if(theme.Id!=11&&theme.Id!=24)return;
   if(reload){if(String.IsNullOrEmpty(path))theme.Ocean(Water);else Backdrop.Cover(Water,path);}
   Blur=blur;Tint=tint;Gap=gap;Bend=bend;Curve=curve;DrawLand(1);first=true;
  }
@@ -180,7 +180,7 @@ sealed class Scene:IDisposable {
   if(relight){
    theme.Sky=sky;
    if(theme.Id==21){
-    Garden.Sky(Water,sky);studio.garden.SetSeason(sky.Season);
+    Garden.Sky(Water,sky);studio.garden.SetSeason(sky.Season);studio.garden.Daytime=!sky.Original&&sky.Day>.45f;
    }
    DrawLand(1);first=true;relight=false;
   }
@@ -204,7 +204,9 @@ sealed class Scene:IDisposable {
   if(theme.Id==25){
    if(aurora==null)aurora=new Aurora(Frame.Size);
    first=changing=false;
-   if(!aurora.Draw(Frame,target,dt,redraw,Eco||SuppressEffects))return Rectangle.Empty;
+   aurora.Palette=preset==null?0:preset.Palette;
+   aurora.Intensity=preset==null?1:.52f+preset.Strength*.008f;
+   if(!aurora.Draw(Frame,target,dt,redraw,Eco||SuppressEffects,SuppressEffects?0:Math.Min(1,AudioLevel*.65f+AudioBeat*.65f)))return Rectangle.Empty;
    Renders++;return new Rectangle(Point.Empty,Frame.Size);
   }
   if(theme.Id==22||theme.Id==24){

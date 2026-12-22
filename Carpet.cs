@@ -40,11 +40,29 @@ sealed class Carpet {
   Blossom(g,9,-23,10,rose);Blossom(g,-4,-16,7,teal);Blossom(g,22,-7,6,ink);
   Dot(g,-19,16,2,linen);g.Restore(state);
  }
+ // Curled boteh with a gold vine, almond leaves and a small rosette.
+ void Boteh(Graphics g,float x,float y,float angle,float scale){
+  var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform(angle);g.ScaleTransform(scale,scale);
+  using(var path=new GraphicsPath()){
+   path.AddBezier(0,24,-23,24,-24,0,-8,-13);
+   path.AddBezier(-8,-13,2,-23,14,-36,20,-16);
+   path.AddBezier(20,-16,9,-24,6,-12,13,1);
+   path.AddBezier(13,1,19,14,9,24,0,24);
+   using(var b=new SolidBrush(ink))g.FillPath(b,path);
+   using(var p=new Pen(gold,2))g.DrawPath(p,path);
+   using(var p=new Pen(linen,1))g.DrawBezier(p,0,19,-17,9,-7,-9,10,-21);
+   Blossom(g,2,8,10,rose);
+   for(int i=0;i<4;i++)Star(g,-8+i*4,-2-i*4,3.6f,4,.5f,i%2==0?teal:linen,.35f);
+  }
+  g.Restore(state);
+ }
  void Border(Graphics g,int x,int y,float a,int length){
   var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform(a);
   int n=Math.Max(1,(int)Math.Round(length/22.0));
   for(int i=0;i<n;i++){
    float dx=(i+.5f)*length/n;
+   float side=i%2==0?1:-1;
+   using(var vine=new Pen(gold,1))g.DrawBezier(vine,dx-11,0,dx-5,side*12,dx+5,side*12,dx+11,0);
    Blossom(g,dx,0,8.6f,i%2==0?rose:teal);
    for(int sign=-1;sign<=1;sign+=2){
     Star(g,dx-10,sign*4,3.4f,4,.53f,gold);
@@ -65,7 +83,7 @@ sealed class Carpet {
    if((i+j)%2==0){
     for(int k=0;k<5;k++)Star(g,x,y+13-7*k,14-2*k,4,.59f,k%2==0?teal:gold);
     Dot(g,x,y+21,3,gold);Dot(g,x,y-23,2,rose);
-   }else{Blossom(g,x,y,28,rose);Blossom(g,x,y,14,teal);}
+   }else{Boteh(g,x,y,i%2==0?15:-15,1.18f);}
    for(int k=0;k<4;k++)Blossom(g,x+(k%2==0?-25:25),y+(k<2?-27:27),7,k%2==0?field:ink);
   }
  }
@@ -82,7 +100,7 @@ sealed class Carpet {
    Blossom(g,x,y,26*m,rose);
    if(j!=1)for(int k=0;k<2;k++)for(int n=-1;n<=1;n++){
     float dy=y+(k==0?-1:1)*(126+12*(n%2));
-    Paisley(g,x+n*58,dy,30+n*55,.98f);Blossom(g,x+n*58+21,dy+16,10,ink);
+    Boteh(g,x+n*58,dy,30+n*55,.98f);Blossom(g,x+n*58+21,dy+16,10,ink);
    }
   }
  }
@@ -115,7 +133,7 @@ sealed class Carpet {
     for(int row=0;row<4;row++)for(int col=0;col<5;col++){
      float x=34+col*53,y=20+row*40;
      if(x*x+y*y<13000)continue;
-     Paisley(g,x,y,33+col*33+row*47,.71f);Blossom(g,x-23,y+12,4.2f,teal);
+     if((row+col)%2==0)Boteh(g,x,y,151,.75f);else Paisley(g,x,y,33+col*33+row*47,.71f);Blossom(g,x-23,y+12,4.2f,teal);
     }
     for(int r=0;r<5;r++){
      float len=121-r*7;
@@ -126,6 +144,11 @@ sealed class Carpet {
      Blossom(g,278-Cos(a)*77,168-Sin(a)*54,8+j%2*2,teal);
     }
     Blossom(g,252,148,23,rose);
+    using(var vine=new Pen(gold,1.5f)){
+     g.DrawBezier(vine,22,149,125,180,91,50,224,57);
+     g.DrawBezier(vine,22,149,112,156,72,72,125,78);
+    }
+    for(int k=0;k<4;k++)Blossom(g,35+k*18,149-k*k*3,5,rose);
     g.Restore(save);
    }
    for(int i=-1;i<=1;i+=2){
@@ -273,14 +296,15 @@ sealed class Carpet {
       int lining=reverse[v*W+u];
       if(lining!=0){
        float lip=Math.Max(0,1-hem/5);
-       float shine=.89f-.38f*curl*curl+.34f*Math.Max(0,1-Math.Abs(t-.43f)*2.65f)+.20f*lip;
+       float gleam=Math.Max(0,1-Math.Abs(t-.43f)*2.16f);
+       float shine=.89f-.31f*curl*curl+.28f*gleam*gleam*(3-2*gleam)+.17f*lip*lip;
        row[i]=Light(lining,shine);continue;
       }
      }
      if(baseInk!=0){
       float edge=Math.Max(Math.Max(bx-W,by-H),Math.Max(-bx,-by));
       float shadow=1-Math.Min(1,Math.Max(0,edge)/(14+Math.Min(24,-d*.17f)));
-      row[i]=Light(baseInk,1-.56f*shadow*shadow);continue;
+      row[i]=Light(baseInk,1-.48f*shadow*shadow*(3-2*shadow));continue;
      }
     }
    }

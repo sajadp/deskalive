@@ -64,6 +64,7 @@ sealed partial class Lagoon:Form {
   go.Click+=delegate{if(active){Hide();DropDemo();}else{paused=false;Start(true);}};
   exit.Click+=delegate{Quit();};
   art.MouseDown+=delegate(object o,MouseEventArgs e){
+   if(chosen==16&&e.Button==MouseButtons.Right){PositionBeacon(e.Location);return;}
    if(chosen==22){SnowClick(e);return;}
    if(chosen==23&&demo!=null&&e.Button==MouseButtons.Left){demo.HoldYarn(true);demo.Tick(e.Location,.075f);return;}
    if(Studio.Free(chosen))return;
@@ -94,18 +95,18 @@ sealed partial class Lagoon:Form {
   };
  }
  void LoadGlass(){
-  try{Glass(true);}catch{photo="";Glass(true);SaveRole();MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Showing built-in glass."));}
+  try{Glass(true);}catch{photo="";Glass(true);SaveRole();MessageBox.Show(T("عکس در دسترس نبود. تصویر جایگزین نمایش داده می‌شود.","Photo unavailable. Using the original background."));}
  }
  void UpdateStyle(bool style){
   paddingTitle.Text=T("شعاع جزیره  ","Island radius  ")+radius+" px";
   if(style&&demo!=null)Samples();
   if(demo!=null){
-   if(style){demo.Change(chosen);demo.Set(samples,true);}else demo.ResizeShore(radius);
+   if(style){demo.Margin=radius;demo.Change(chosen);ApplyWorld(demo);SetBeacon(demo,selected,true,true);demo.Set(samples,true);}else demo.ResizeShore(radius);
   }
   foreach(var s in surfaces){
-   if(!style)s.Scene.ResizeShore(radius);
+   if(!style){if(s.Plan.Role==selected)s.Scene.ResizeShore(radius);}
    else if(s.Plan.Role==selected){
-    s.Scene.Change(chosen);
+    s.Scene.Margin=radius;s.Scene.Change(chosen);SetBeacon(s.Scene,s.Plan.Role,false,true);
     if(Studio.Free(chosen))s.Scene.Set(new List<Point>(),true);
    }
   }
@@ -113,7 +114,7 @@ sealed partial class Lagoon:Form {
   if(active&&NeedsIcons(false)){
    try{Read(true);}catch{Recover();}
   }
-  if(chosen==11)LoadGlass();
+  if(chosen==11||chosen==24)LoadGlass();
   if(demo!=null){PreparePreviewSnow(Point.Empty);demo.Tick(new Point(U(312),U(171)),.04f);art.Invalidate();}
   if(active&&!paused&&!saver&&visible)
    foreach(var s in surfaces){ApplyWorld(s.Scene);s.Draw(Cursor.Position,.04f,Throttle);}
@@ -128,7 +129,7 @@ sealed partial class Lagoon:Form {
  void Preview(){
   if(demo!=null)return;
   Samples();
-  demo=new Scene(art.Size,unit,chosen,radius);ApplyWorld(demo);PreparePreviewSnow(Point.Empty);demo.Set(samples,true);if(chosen==11)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;SyncRugs();
+  demo=new Scene(art.Size,unit,chosen,radius);ApplyWorld(demo);SetBeacon(demo,selected,true,true);PreparePreviewSnow(Point.Empty);demo.Set(samples,true);if(chosen==11||chosen==24)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;SyncRugs();
  }
  void DropDemo(){ClearPreviewRug();previewLayer=null;art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
  void Settings(){Preview();Show();WindowState=FormWindowState.Normal;Activate();Labels();}
@@ -172,12 +173,17 @@ sealed partial class Lagoon:Form {
   foreach(var s in surfaces)if((!exposedOnly||s.Exposed)&&!Studio.Free(ThemeFor(s)))return true;
   return false;
  }
+ int iconMisses;
  void Read(bool instant){
   var icons=shell.Read();
   Point origin=Point.Empty,spacing;
   if(!Host.ClientToScreen(Host.list,ref origin)||shell.folder.GetSpacing(out spacing)<0)throw new NotSupportedException();
   foreach(var s in surfaces)if((instant||s.Exposed)&&!Studio.Free(ThemeFor(s)))
-   s.Scene.Set(s.Plan.Icons(displays,icons,origin,spacing.X),instant);
+  {
+   var points=s.Plan.Icons(displays,icons,origin,spacing.X);
+   if(s.Snapshot.Accept(points,instant,clock.ElapsedMilliseconds))s.Scene.Set(points,instant);
+  }
+  iconMisses=0;
  }
  AttachmentIssue issue;
  internal static bool FitsDisplay(Size size){return DisplayPlan.FitsDisplay(size);}
@@ -211,7 +217,7 @@ sealed partial class Lagoon:Form {
   }
  }
  void End(){
-  HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=false;
+  CloseMeters();HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=false;
   foreach(var surface in surfaces)surface.Dispose();
   surfaces.Clear();
   if(shell!=null){shell.Dispose();shell=null;}
@@ -285,7 +291,11 @@ sealed partial class Lagoon:Form {
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
-  if(NeedsIcons(true)&&now>=scan&&GetAsyncKeyState(1)>=0){Read(false);scan=now+300;}
+  if(NeedsIcons(true)&&now>=scan&&GetAsyncKeyState(1)>=0){
+   scan=now+300;
+   try{Read(false);}catch(COMException){if(++iconMisses>=5)throw;}
+   catch(NotSupportedException){if(++iconMisses>=5)throw;}
+  }
   if(now+2<draw)return;
   draw=now+limit;
   UpdateLedges(now,mouse);
@@ -304,6 +314,7 @@ sealed partial class Lagoon:Form {
  protected override void Dispose(bool disposing){
   if(disposing&&!IsDisposed){
    SystemEvents.SessionSwitch-=Session;SystemEvents.DisplaySettingsChanged-=Display;SystemEvents.PowerModeChanged-=PowerChange;
+   CloseMeters();
    if(usage!=null)usage.Dispose();
    DisposeSnowUi();
    if(saveRugAt>0)StoreRug();
