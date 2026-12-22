@@ -1,0 +1,25 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="DeskAlive" Manufacturer="Sajad Parvaneh" Version="0.8.0" Language="1033"
+           UpgradeCode="34FA2F03-E976-4CAA-9F6A-B6EC5F0D718C" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer DeskAlive is installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="DeskIcon" SourceFile="lagoon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="DeskIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/sajadp/deskalive" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Apps" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="DeskAlive">
+          <Component Id="DesktopApp" Guid="3C7FE243-73A4-48F1-BB13-FED2435A7216">
+            <RegistryValue Root="HKCU" Key="Software\DeskAlive" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+            <File Id="Runner" Source="DeskAlive.exe" />
+            <File Source="Readme-en.txt" />
+            <File Source="Readme-fa.txt" />
+            <Shortcut Id="DeskLink" Directory="ProgramMenuFolder" Name="DeskAlive" Target="[#Runner]" WorkingDirectory="INSTALLDIR" Icon="DeskIcon" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="DeskAlive" Level="1"><ComponentRef Id="DesktopApp" /></Feature>
+  </Package>
+</Wix>

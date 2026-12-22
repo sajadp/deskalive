@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -7,6 +7,45 @@ using System.Windows.Forms;
 sealed class WorldTests {
  internal static void Check(bool pass,string test){
   if(!pass)throw new Exception(test);Console.WriteLine("WORLD "+test+" OK");
+ }
+ static void CoastAndSky(){
+  var size=new Size(1100,640);
+  using(var scene=new Scene(size,1,9)){
+   var p=new WorldPreset{Theme=9,Weather=1,Boats=5,Birds=9};
+   scene.Configure(p,SkyState.At(DateTime.Now,p));
+   var points=new List<Point>{new Point(175,215),new Point(260,215),new Point(175,305),new Point(840,195),new Point(785,492)};
+   scene.Set(points,true);scene.Tick(Point.Empty,.05f);
+   var v=scene.Guests;
+   Check(v.Mooring.HasValue&&v.Mooring.Value.X<510&&v.Swimmers>=2&&v.Swimmers<=4,"lenj by largest beach and swimmers by small cays");
+   for(int k=0;k<12;k++)scene.Tick(new Point(520,315),.06f);
+   Check(v.Count>0&&v.Count<=v.Damage.Length,"bounded guest regions at maximum boat and bird settings");
+   points.Clear();points.AddRange(new[]{new Point(215,210),new Point(835,275),new Point(920,275),new Point(920,362)});
+   scene.Set(points,false);
+   for(int k=0;k<12;k++)scene.Tick(new Point(520,315),.06f);
+   Check(v.Mooring.HasValue&&v.Mooring.Value.X>610&&v.Swimmers>=1,"lenj follows regrouped icons");
+   scene.Set(new List<Point>(),true);
+   Check(!v.Mooring.HasValue&&v.Swimmers==0,"no stale anchorage");
+   scene.Change(0);scene.Tick(new Point(300,170),.05f);scene.Tick(new Point(435,170),.05f);
+   Check(v.Waves==1&&!v.Mooring.HasValue,"lagoon movement creates local wave");
+   for(int k=0;k<48;k++)scene.Tick(new Point(435,170),.05f);
+   Check(v.Waves==0&&v.Count==0,"quiet water loses the last ripple");
+  }
+  using(var still=new Scene(new Size(720,405),1,25))
+  using(var music=new Scene(new Size(720,405),1,25)){
+   var cursor=new Point(347,187);
+   music.AudioLevel=.7f;music.AudioBeat=.9f;
+   for(int k=0;k<4;k++){still.Tick(cursor,.06f);music.Tick(cursor,.06f);}
+   long lift=0;
+   for(int y=0;y<400;y+=5)for(int x=0;x<720;x+=4){
+    var a=still.Frame.GetPixel(x,y);var b=music.Frame.GetPixel(x,y);
+    if(a.R>b.R||a.G>b.G||a.B>b.B)throw new Exception("audio moved a curtain");
+    lift+=b.G-a.G;
+   }
+   Check(lift>10000&&music.Air.VisibleCount==0,"aurora brightness follows sound without bars or motion changes");
+   music.AudioLevel=music.AudioBeat=0;
+   for(int k=0;k<22;k++){still.Tick(cursor,.06f);music.Tick(cursor,.06f);}
+   Check(Pixels(still.Frame)==Pixels(music.Frame),"aurora returns to the silent frame");
+  }
  }
  static void Textile(string dir){
   var legacy=Path.Combine(dir,"legacy.json");bool bad;
@@ -242,7 +281,7 @@ sealed class WorldTests {
  [STAThread]static int Main(){
   string dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"DeskAlive-"+Guid.NewGuid().ToString("N"))).FullName;
   try{
-   Climate();Layers();Interactions();Textile(dir);
+   Climate();Layers();Interactions();CoastAndSky();Textile(dir);
    var path=Path.Combine(dir,"saved.deskalive");
    var p=new WorldPreset{Theme=21,Weather=3,Clock=3,Behavior=new[]{1,2,0,3,1},Tint=84,Radius=73};
    WorldOptions.Save(path,p);
@@ -269,7 +308,7 @@ sealed class WorldTests {
 sealed partial class Lagoon {
  internal void TestWorld(WorldPreset p){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
-  WorldTests.Check(tiles.Length==10&&chosen==22&&!active,"ten scenes and fresh Snowfall preview");
+  WorldTests.Check(tiles.Length==11&&chosen==22&&!active,"eleven scenes and fresh Snowfall preview");
   WorldTests.Check(demo.Winter!=null&&demo.Winter.Depth(1,200)>0,"sample ledge");
   var r=SampleBounds;
   SnowClick(new MouseEventArgs(MouseButtons.Left,1,r.Left+U(50),r.Top+U(42),0));

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -48,7 +48,7 @@ sealed partial class Lagoon {
   saveWorldAt=0;options.Manual=manual;options.Eco=low;
   CaptureStyle(options.Look);options.Restorable=true;
   try{WorldOptions.Save(worldFile,options);worldError=false;}catch{worldError=true;}
-  if(worldError)LoginText();
+  SaveBook();if(worldError)LoginText();
  }
  void CaptureStyle(WorldPreset p){
   p.Theme=chosen;p.Radius=padding.Value;p.Blur=blur.Value;p.Tint=tint.Value;p.Gap=gap.Value;p.Bend=bend.Value;p.Curve=curve.Value;
@@ -73,7 +73,16 @@ sealed partial class Lagoon {
  }
  bool Throttle{get{return low||workHours||loadGuard.Limited;}}
  void ApplyWorld(Scene s){
-  s.Configure(options.Look,daylight);
+  var p=options.Look;
+  SkyState lighting=daylight;
+  if(s!=demo)foreach(var output in surfaces)if(s==output.Scene&&output.Plan.Role!=selected){
+   p=LookFor((int)output.Plan.Role,s.ThemeId);
+   if(output.Sky==null||output.Look!=p||output.RefreshAt!=nextClock){
+    output.Look=p;output.Sky=SkyState.At(DateTime.Now,p);output.RefreshAt=nextClock;
+   }
+   lighting=output.Sky;break;
+  }
+  s.Configure(p,lighting);
   s.AudioLevel=s.ThemeId==25?pulse.Level:0;
   s.AudioBeat=s.ThemeId==25?pulse.Beat:0;
   s.Eco=Throttle;s.SuppressEffects=loadGuard.Critical;
@@ -123,6 +132,6 @@ sealed partial class Lagoon {
   SampleResources(now);
  }
  void Rest(){
-  CloseMeters();HidePowder();priorTime=0;timer.Interval=300;
+  CloseMeters();HidePowder();priorTime=0;timer.Interval=pet==null?300:Throttle?90:45;
  }
 }

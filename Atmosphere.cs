@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -201,12 +201,12 @@ sealed class Atmosphere {
  }
  // Drive a pair of arcs and a short fan of luminous points from attack and release.
  void Music(WorldPreset p,int theme){
-  if(amp<.018f)return;
+  if(amp<.018f||theme==25||theme==0)return;
   int color=shades[p.Palette];float w=screen.Width,h=screen.Height;
   float s=Math.Max(.64f,Math.Min(1.6f,h/800f));
   float x=w*.5f,y=h*(theme==16?.5f:theme==21?.34f:.82f);
   int a=(int)(Math.Min(1,.45f*beat+amp*1.6f)*235);
-  if(theme==16||theme==0)MarkAt(8,x,y,s,amp,beat,color,a,87,40);
+  if(theme==16)MarkAt(8,x,y,s,amp,beat,color,a,87,40);
   int n=tiny?4:9;
   for(int i=0;i<n;i++){
    float u=i/(float)(n-1);

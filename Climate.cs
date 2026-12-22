@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -26,16 +26,35 @@ sealed class WorldOptions {
    }
    string json=new UTF8Encoding(false,true).GetString(data).TrimStart('\ufeff');
    if(json.IndexOf("__type",StringComparison.OrdinalIgnoreCase)>=0)throw new InvalidDataException();
-   if(typeof(T)==typeof(WorldPreset)){
+   if(typeof(T)==typeof(WorldPreset))return (T)(object)Parse(json);
+   return serializer.Deserialize<T>(json);
+  }
+ }
+ internal static WorldPreset Parse(string json){
+  try{
+   if(json==null||json.Length>8192)throw new InvalidDataException();
+   var serializer=new JavaScriptSerializer{MaxJsonLength=8192,RecursionLimit=6};
+   {
+    if(json.IndexOf('\\')>=0)throw new InvalidDataException();
+    var names=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+    foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(json,"\\\"([a-zA-Z]+)\\\"\\s*:"))
+     if(!names.Add(m.Groups[1].Value))throw new InvalidDataException();
     var obj=serializer.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json);
-    if(obj==null||!obj.ContainsKey("Schema")||!obj.ContainsKey("Theme")||!obj.ContainsKey("Behavior"))throw new InvalidDataException();
+    if(obj==null||names.Count!=obj.Count||!obj.ContainsKey("Schema")||!obj.ContainsKey("Theme")||!obj.ContainsKey("Behavior"))throw new InvalidDataException();
     foreach(var key in obj.Keys){
      var field=typeof(WorldPreset).GetField(key);
+     if(key=="Behavior"){
+      var modes=obj[key] as System.Collections.ArrayList;
+      if(modes==null||modes.Count!=5)throw new InvalidDataException();
+      foreach(var value in modes)if(!(value is int))throw new InvalidDataException();
+     }
      if(field==null||key!="Behavior"&&!(obj[key] is int))throw new InvalidDataException();
     }
    }
-   return serializer.Deserialize<T>(json);
-  }
+   var preset=serializer.Deserialize<WorldPreset>(json);
+   if(preset==null||!preset.Valid())throw new InvalidDataException();
+   return preset;
+  }catch(Exception e){throw new InvalidDataException("Invalid preset",e);}
  }
  public static WorldOptions Load(string path){
   if(path!=null&&File.Exists(path))try{

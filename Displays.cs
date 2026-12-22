@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
@@ -34,10 +34,26 @@ sealed class DisplayInfo {
   }catch(EntryPointNotFoundException){return 0;}
   finally{DestroyWindow(probe);}
  }
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+ struct MonitorDevice {
+  public int Size;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)]public string Name;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string Text;
+  public int State;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string Identity;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]public string Key;
+ }
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern bool EnumDisplayDevices(string name,uint index,ref MonitorDevice device,uint flags);
+ static string Identity(string source){
+  var device=new MonitorDevice{Size=Marshal.SizeOf(typeof(MonitorDevice))};
+  for(uint n=0;n<16&&EnumDisplayDevices(source,n,ref device,1);n++)
+   if((device.State&1)!=0&&!String.IsNullOrEmpty(device.Identity))return device.Identity;
+  return source;
+ }
  public static DisplayInfo[] Capture(){
   var result=new List<DisplayInfo>();
   foreach(var s in Screen.AllScreens){
-   var d=new DisplayInfo(s.DeviceName,s.Bounds,s.Primary,EffectiveDpi(s.Bounds));
+   var d=new DisplayInfo(Identity(s.DeviceName),s.Bounds,s.Primary,EffectiveDpi(s.Bounds));
    if(s.Primary)result.Insert(0,d);else result.Add(d);
   }
   return result.ToArray();
@@ -124,7 +140,7 @@ sealed class IconSnapshot {
   var next=new HashSet<Point>(icons);
   if(!instant&&committed!=null){
    if(committed.SetEquals(next)){candidate=null;return false;}
-   if(next.Count<committed.Count||!next.Overlaps(committed)&&committed.Count>1){
+   if(next.Count<committed.Count||!next.Overlaps(committed)&&committed.Count>0||Math.Abs(next.Count-committed.Count)>1){
     if(candidate==null||!candidate.SetEquals(next)){candidate=next;since=now;return false;}
     if(now-since<(next.Count==0?1500:650))return false;
    }
@@ -136,6 +152,9 @@ sealed class DisplaySurface:IDisposable {
  public readonly IconSnapshot Snapshot=new IconSnapshot();
  public readonly DisplayPlan Plan;
  public readonly Scene Scene;
+ public WorldPreset Look;
+ public SkyState Sky;
+ public long RefreshAt;
  public Layer Window;
  public RugWindow Rug;
  public void ClearRug(){if(Rug!=null){Rug.Dispose();Rug=null;}}
@@ -160,12 +179,33 @@ sealed class DisplaySurface:IDisposable {
   Window.Attach(Plan.Area.Left-desktop.Left,Plan.Area.Top-desktop.Top);
   Window.Blit(new Rectangle(Point.Empty,Plan.Canvas));
  }
+ Bitmap prior;
+ float fading;
+ public void BeginFade(){
+  ClearFade();
+  float scale=Math.Min(1,960f/Math.Max(Scene.Frame.Width,Scene.Frame.Height));
+  prior=new Bitmap(Scene.Frame,Math.Max(1,(int)(Scene.Frame.Width*scale)),Math.Max(1,(int)(Scene.Frame.Height*scale)));
+  fading=1;
+ }
+ void ClearFade(){if(prior!=null)prior.Dispose();prior=null;}
  public void Draw(Point screen,float dt,bool eco){
   if(!Exposed)return;
   Scene.Eco=eco;
   var dirty=Scene.Tick(Pointer(screen),dt);
   if(Window==null)return;
+  if(prior!=null){
+   fading=Math.Max(0,fading-dt*1.8f);
+   Window.Blit(new Rectangle(Point.Empty,Plan.Canvas));
+   if(fading==0)ClearFade();
+   else using(var g=Graphics.FromHwnd(Window.Handle))
+    using(var attr=new System.Drawing.Imaging.ImageAttributes()){
+     attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix{Matrix33=fading*fading*(3-2*fading)});
+     g.DrawImage(prior,new Rectangle(Point.Empty,Plan.Area.Size),0,0,prior.Width,prior.Height,GraphicsUnit.Pixel,attr);
+    }
+   return;
+  }
   Window.Blit(dirty);
+  if(Scene.Guests.Count>0&&dirty.Size!=Scene.Frame.Size)Window.BlitShore(Scene.Guests.Damage,Scene.Guests.Count);
   if(Scene.Winter!=null&&Scene.Winter.Changed>0&&dirty.Size!=Scene.Frame.Size)
    Window.BlitSnow(Scene.Winter);
   if(Scene.Air.DamageCount>0&&dirty.Size!=Scene.Frame.Size){
@@ -175,7 +215,7 @@ sealed class DisplaySurface:IDisposable {
   if(Scene.SurfChanged&&dirty.Size!=Scene.Frame.Size)Window.BlitShore(Scene.ShoreBoxes);
  }
  public void Dispose(){
-  ClearRug();
+  ClearFade();ClearRug();
   if(Window!=null){Window.Frame=null;Window.Dispose();Window=null;}
   Scene.Dispose();
  }

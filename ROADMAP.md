@@ -1,23 +1,13 @@
-﻿# DeskAlive roadmap · نقشهٔ راه
+# DeskAlive roadmap
 
-## Community wallpapers
+0.8.0 includes a signed catalog of bounded numeric presets for the built-in renderers. The app never executes third-party theme code. See [review process](community/README.md).
 
-This is a design proposal for a future release. Version 0.7.0 ships ten built-in wallpapers. It has no online wallpaper catalog, generation service, API key field or submission flow.
+## Future work
 
-- Let creators describe a scene in Persian or English, preview it locally and publish under a display name only after explicit consent.
-- Keep credentials out of public profiles, files and submission forms. Review authentication, billing, data retention and signed application distribution before enabling any provider.
-- Use constrained scene parameters. Never run submitted scripts or load executable extensions. Keep a verified offline catalog and reject untrusted updates.
-- Require human review for content, attribution and rights. Check CPU and memory across standard, ultrawide and dual displays before approval.
-- Separate catalog approval from app publishing. Verify signed catalog revisions before refreshing the list without an application update.
+- Verify physical hot-plug and mixed-DPI behavior on more display models. Validate Windows 10, multiple GPUs and Windows N video components.
+- Consider optional local generation in a later release only after separate credential handling, consent, cost and distribution reviews. No API key entry, generation service or automatic submission is included.
+- Expand human review capacity before allowing larger community collections.
 
-## والپیپرهای کاربران
+## برنامهٔ توسعه
 
-<div dir="rtl" align="right">
-
-این بخش برای توسعهٔ آینده است. نسخهٔ ۰٫۷٫۰ با ده والپیپر داخلی عرضه می‌شود و کلید شخصی نمی‌خواهد.
-
-هدف این است که کاربر با یک توضیح فارسی یا انگلیسی، طرح تعاملی خودش را با کمک هوش مصنوعی بسازد، پیش‌نمایش بگیرد و در صورت تمایل آن را با نام خودش برای بررسی بفرستد. پس از بررسی محتوا، حقوق سازنده و مصرف منابع، طرح‌های تأییدشده بدون نصب نسخهٔ تازه در فهرست دیده شوند.
-
-پیش از ارائه، باید روش امن احراز هویت و هزینهٔ سرویس مشخص شود، اصالت برنامه و فهرست طرح‌ها قابل بررسی باشد و برنامه تنها تنظیمات محدود و تأییدشده را بخواند. هیچ طرحی نباید مجوز اجرای کد یا تغییر تنظیمات رایانه را داشته باشد.
-
-</div>
+در ۰٫۸٫۰ گالری به طرح‌های عددی امضاشده برای موتورهای داخلی محدود است. ساخت تم با هوش مصنوعی و ورود کلید شخصی همچنان به آینده موکول شده‌اند.

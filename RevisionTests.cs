@@ -68,7 +68,7 @@ sealed partial class Lagoon{
  internal void ExerciseDisplays(){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
   RevisionTests.Check(autostart.Visible&&startupText.Visible&&!autostart.Bounds.IntersectsWith(resources.Bounds),"startup switch on main view");
-  RevisionTests.Check(tiles.Length==10&&Array.TrueForAll(tiles,t=>t.Visible),"all ten built-in wallpapers visible");
+  RevisionTests.Check(tiles.Length==11&&Array.TrueForAll(tiles,t=>t.Visible),"all eleven built-in wallpapers visible");
   Pick(9,25);
   RevisionTests.Check(audioMode.Visible&&sensitivity.Visible&&options.Audio==2,"aurora meter controls");
   audioMode.PerformClick();

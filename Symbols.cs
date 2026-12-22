@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
 // One 24-unit outline grid, rendered at the monitor's effective scale. Avoid
 // font-dependent icon glyphs and extra font or network dependencies.
 enum Mark {None,Close,Minimize,Globe,Tune,Power,Back,Clock,Leaf,Auto,Speed,Play,Pause,Monitor,Window,
- Truck,Reset,Ball,Photo,Grid,Update,Link,Info,Snow,Check,Wave,Home,Pointer,Span,One,Two}
+ Truck,Reset,Ball,Photo,Grid,Update,Link,Info,Snow,Check,Wave,Home,Pointer,Span,One,Two,Sun,Moon}
 static class Symbols {
  static void Line(Graphics g,Pen p,params int[] v){
   var points=new Point[v.Length/2];for(int i=0;i<points.Length;i++)points[i]=new Point(v[i*2],v[i*2+1]);g.DrawLines(p,points);
@@ -15,6 +15,18 @@ static class Symbols {
   using(var p=new Pen(color,1.8f)){
    p.StartCap=p.EndCap=LineCap.Round;p.LineJoin=LineJoin.Round;
    switch(icon){
+    case Mark.Sun:
+     g.DrawEllipse(p,7,7,10,10);
+     for(int i=0;i<8;i++){
+      double a=i*Math.PI/4;float dx=(float)Math.Cos(a),dy=(float)Math.Sin(a);
+      g.DrawLine(p,12+dx*8,12+dy*8,12+dx*10,12+dy*10);
+     }
+     break;
+    case Mark.Moon:
+     g.DrawBezier(p,10,2.5f,0,5,1,20,12,21);
+     g.DrawBezier(p,12,21,17,21,20,18,21.5f,14);
+     g.DrawBezier(p,21.5f,14,13,17,7,10,10,2.5f);
+     break;
     case Mark.Minimize:g.DrawLine(p,5,12,19,12);break;
     case Mark.Close:g.DrawLine(p,6,6,18,18);g.DrawLine(p,18,6,6,18);break;
     case Mark.Globe:g.DrawEllipse(p,2,2,20,20);g.DrawEllipse(p,8,2,8,20);g.DrawLine(p,2,12,22,12);break;

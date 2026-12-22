@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -70,6 +70,7 @@ sealed class Snow {
  Point prev=new Point(-10000,-10000),origin;
  Drift support,source;
  public bool Interactive=true,Pressed=false,Released=false;
+ public float FlakeSize=1,FlakeSpeed=1;
  public float Wind=-.14f;
  float gust;
  internal float Gust{get{return gust;}}
@@ -256,7 +257,7 @@ sealed class Snow {
   for(int i=0;i<activeFlakes;i++){
    Flake f=flakes[i];float z=f.Depth;
    float oldY=f.Y,speed=(29+79*z*z)*u;
-   f.Y+=dt*speed;
+   f.Y+=dt*speed*FlakeSpeed;
    f.X+=dt*(float)(slope*speed+Math.Sin(age*(.64f+z)+f.Phase)*6*u);
    foreach(var bank in banks){
     if(f.X<bank.E.Left||f.X>bank.E.Right||oldY>bank.E.Y||f.Y<bank.E.Y-17*u)continue;
@@ -429,7 +430,7 @@ sealed class Snow {
    if(hint)using(var pen=new Pen(Color.White,2*u))g.DrawArc(pen,p.X-14*u,p.Y-14*u,28*u,28*u,-90,360*progress);
   }
  }
- float Radius(Flake f){return (.74f+f.Depth*f.Depth*1.89f)*u;}
+ float Radius(Flake f){return (.74f+f.Depth*f.Depth*1.89f)*u*FlakeSize;}
  void PaintBank(Graphics g,Drift d){
   Lip e=d.E;
   using(var path=new GraphicsPath()){

@@ -73,6 +73,34 @@ sealed class Garden:IDisposable {
  }
  int season=2;
  internal bool Daytime;
+ internal float Breeze,SunPosition=.5f;
+ internal int SwarmLimit=5,Shade;
+ float drift;
+
+ Rectangle CloudBox(Size size){
+  if(!Daytime||Shade==0)return Rectangle.Empty;
+  int w=size.Width,h=size.Height;
+  return new Rectangle((int)((drift*1.6f-.45f)*w),h/10,w/3,h/7);
+ }
+ void Clouds(Graphics g,Rectangle c,Size size){
+  if(c.IsEmpty)return;
+  var s=g.Save();
+  g.TranslateTransform(c.X,c.Y);g.ScaleTransform(c.Width/300f,c.Height/90f);
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var b=new SolidBrush(Color.FromArgb(Shade,255,250,241)))
+   g.FillClosedCurve(b,new[]{new Point(6,73),new Point(57,53),new Point(86,36),new Point(107,37),new Point(152,10),new Point(199,46),new Point(230,49),new Point(243,61),new Point(289,76),new Point(130,80)});
+  g.Restore(s);
+  var box=Shadow(c,size);
+  using(var p=new GraphicsPath()){
+   p.AddEllipse(box);
+   using(var b=new PathGradientBrush(p)){
+    b.CenterColor=Color.FromArgb(Shade,14,39,61);b.SurroundColors=new[]{Color.Transparent};g.FillPath(b,p);
+   }
+  }
+ }
+ Rectangle Shadow(Rectangle c,Size size){
+  return new Rectangle(c.X+(int)((.5f-SunPosition)*size.Width*.3f),size.Height*7/10,c.Width,size.Height/5);
+ }
  internal int Followers{get{return activeLights;}}
  internal PointF Leader{get{return fireflies[0];}}
  void Butterfly(Graphics g,int i,PointF p,float scale){
@@ -269,7 +297,7 @@ sealed class Garden:IDisposable {
  public Rectangle Render(Bitmap frame,Bitmap land,Point cursor,float dt,bool force,bool eco){
   if(force){time=still=0;Array.Clear(bend,0,Count);Array.Clear(open,0,Count);previous=Rectangle.Empty;}
   still=last==cursor?still+dt:0;last=cursor;elapsed+=dt;
-  if(!force&&((still>(eco?2.45f:4.7f)&&(eco||Energy<.03f))||elapsed<(eco?.071f:still>1.7?.098f:.040f)))return Rectangle.Empty;
+  if(!force&&((still>(eco?2.45f:4.7f)&&(eco||Energy<.03f&&Breeze==0))||elapsed<(eco?.071f:still>1.7?.098f:.040f)))return Rectangle.Empty;
   dt=Math.Min(.15f,elapsed);elapsed=0;time+=dt*(1+Energy*.9f);
   float sx=frame.Width/960f,sy=frame.Height/540f,px=cursor.X/sx,py=cursor.Y/sy;
   Cache(sx,sy);
@@ -280,10 +308,12 @@ sealed class Garden:IDisposable {
    if(d<best){best=d;near=i;}
    float push=dx*1.1f*(float)Math.Exp(-(dx*dx+Math.Max(0,dy)*Math.Max(0,dy))/7500);
    if(Math.Abs(push)<.6f)push=0;
-   bend[i]+=((still>.32f?0:push)-bend[i])*(1-(float)Math.Exp(-dt*9));
+   bend[i]+=((still>.32f?0:push)+Breeze*(float)(6*Math.Sin(time*1.3+i*.67)+2*Math.Sin(time*2.2+i))-bend[i])*(1-(float)Math.Exp(-dt*9));
   }
   Bloom=still>.48f?near:-1;
-  int n=eco?2:Daytime?3:fireflies.Length;
+  int n=Math.Min(SwarmLimit,eco?2:Daytime?3:fireflies.Length);
+  drift=(drift+dt*Breeze*.022f)%1;
+  var cloud=CloudBox(frame.Size);
   bool restart=force||n>activeLights;activeLights=n;
   Rectangle screen=new Rectangle(Point.Empty,frame.Size);
   for(int i=0;i<Count;i++){
@@ -302,8 +332,15 @@ sealed class Garden:IDisposable {
   float burst=(still-.54f)/1.35f;
   bool pollen=!Daytime&&!eco&&burst>0&&burst<1;
   if(pollen)here=Rectangle.Union(here,new Rectangle((int)((X(near)-96)*sx),(int)((Y(near)-143)*sy),(int)(192*sx),(int)(169*sy)));
+  if(!cloud.IsEmpty){
+   here=Rectangle.Union(here,Rectangle.Union(cloud,Shadow(cloud,frame.Size)));
+  }
   var dirty=force?screen:Rectangle.Intersect(screen,Rectangle.Union(here,previous));previous=here;
-  using(var g=Graphics.FromImage(frame))g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);
+  if(dirty.Width<=0||dirty.Height<=0)return Rectangle.Empty;
+  using(var g=Graphics.FromImage(frame)){
+   g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);
+   g.SetClip(dirty);Clouds(g,cloud,frame.Size);
+  }
   var dest=frame.LockBits(dirty,ImageLockMode.ReadWrite,frame.PixelFormat);
   try{
    for(int i=0;i<Count;i++){

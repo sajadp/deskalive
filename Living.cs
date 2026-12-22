@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
@@ -7,11 +7,19 @@ using System.Drawing.Drawing2D;
 sealed class WorldPreset {
  public int Schema=1,Theme=21,Clock=0,Season=0,Weather=0,Strength=60,Palette=0,Frequency=2;
  public int Radius=64,Blur=7,Tint=38,Gap=13,Bend=68,Curve=27,Snow=0;
+ public int Motion=100,WindFlow=45,Clouds=60,Boats=2,Birds=4,CatSize=100,Sleep=9;
+ public int RugDesign=0,RugScale=78,Fold=100,FlakeSize=100,FlakeSpeed=100,Swarm=5;
+ public int RugLeft=5000,RugTop=5000,BeaconLeft=5000,BeaconTop=5000;
  public int Wind=-14,SnowDensity=60;
  // Birds, meteors, butterflies, drifting leaves, glints. 0 off, 1 ambient,
  // 2 follows pointer, 3 triggered by sound.
  public int[] Behavior={1,1,1,1,1};
  public bool Valid(){
+  if(Motion<40||Motion>160||WindFlow<0||WindFlow>100||Clouds<0||Clouds>100||
+   Boats<0||Boats>5||Birds<0||Birds>9||CatSize<55||CatSize>115||Sleep<3||Sleep>40||
+   RugDesign<0||RugDesign>2||RugScale<25||RugScale>95||Fold<40||Fold>160||Swarm<1||Swarm>5||
+   FlakeSize<50||FlakeSize>140||FlakeSpeed<50||FlakeSpeed>150)return false;
+  foreach(int v in new[]{RugLeft,RugTop,BeaconLeft,BeaconTop})if(v<0||v>10000)return false;
   if(Wind< -100||Wind>100||SnowDensity<5||SnowDensity>100)return false;
   if(Schema!=1||(Theme!=20&&Array.IndexOf(Worlds.Ids,Theme)<0)||Behavior==null||Behavior.Length!=5||
      Clock<0||Clock>5||Season<0||Season>4||Weather<0||Weather>5||Strength<0||Strength>100||

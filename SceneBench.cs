@@ -10,14 +10,14 @@ static class SceneBench {
  static int Main(string[] args){
   int id;
   if(args.Length!=2||!Int32.TryParse(args[0],out id)||
-     Array.IndexOf(new[]{0,13,16,21,22,23,25},id)<0||
+     Array.IndexOf(new[]{0,9,13,16,21,22,23,25},id)<0||
      (args[1]!="balanced"&&args[1]!="eco"))return 2;
   var style=new WorldPreset{Theme=id,Clock=2,Season=1,Weather=1};
   using(var scene=new Scene(new Size(1920,1080),1,id))
   using(var process=Process.GetCurrentProcess()){
    scene.Eco=args[1]=="eco";scene.Configure(style,SkyState.At(new DateTime(2026,4,1,12,0,0),style));
    var icons=new List<Point>();
-   if(id==0||id==16)for(int i=0;i<24;i++)icons.Add(new Point(90+94*(i/8),92+111*(i%8)));
+   if(id==0||id==9||id==16)for(int i=0;i<24;i++)icons.Add(new Point(90+94*(i/8),92+111*(i%8)));
    scene.Set(icons,true);
    if(id==16)scene.polar.Move(new PointF(960,540),true);
    if(id==22)scene.SnowLayer().Sync(new[]{new Lip(1,360,1100,435),new Lip(-1,0,1919,1030,true)});

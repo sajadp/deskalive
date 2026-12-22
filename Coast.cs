@@ -87,22 +87,25 @@ sealed class Coast {
   }
   return result;
  }
+ internal readonly List<PointF[]> Shores=new List<PointF[]>();
  public readonly List<PointF[]> Surf=new List<PointF[]>();
  public Rectangle[] Boxes=new Rectangle[0];
  public bool Dry(float x,float y){
   int i=(int)(x/cell+pad),j=(int)(y/cell+pad);
   return i>=0&&i<w&&j>=0&&j<h&&mask[j*w+i]==1;
  }
- static PointF Shift(PointF[] edge,int i,float dist){
+ internal static PointF Shift(PointF[] edge,int i,float dist){
   int n=edge.Length;i%=n;PointF a=edge[(i+n-2)%n],b=edge[(i+2)%n];
   double theta=Math.Atan2(b.Y-a.Y,b.X-a.X);
   return new PointF(edge[i].X+(float)Math.Sin(theta)*dist,edge[i].Y-(float)Math.Cos(theta)*dist);
  }
  public void Paint(Graphics g,bool moving,List<Point> icons){
-  var loops=Contours();Surf.Clear();var bounds=new List<Rectangle>();Boxes=new Rectangle[0];
+  var loops=Contours();Shores.Clear();if(palette.Id==9)Shores.AddRange(loops);Surf.Clear();var bounds=new List<Rectangle>();Boxes=new Rectangle[0];
   if(loops.Count==0)return;
   using(var path=new GraphicsPath(FillMode.Alternate)){
    foreach(var loop in loops)path.AddClosedCurve(loop,.43f);
+   if(palette.Id==9)Gulf.Beach(g,path,loops,icons,s,moving);
+   else{
    var state=g.Save();
    g.TranslateTransform(3*s,5*s);
    Stroke(g,path,0x001222,37*s,31);Stroke(g,path,0x001728,21*s,65);
@@ -144,6 +147,7 @@ sealed class Coast {
    }
    g.Restore(inside);
    }
+   }
    foreach(var edge in loops){
     for(int i=0;i<edge.Length;i+=21){
      if(Surf.Count>=24)break;
@@ -154,7 +158,7 @@ sealed class Coast {
      for(int k=0;k<13;k++){pts[k]=Shift(edge,i+k,9*s);pts[k+13]=Shift(edge,i+k,22*s);}
      Surf.Add(pts);bounds.Add(box);
     }
-    if(palette.Id==16)continue;
+    if(palette.Id==16||palette.Id==9)continue;
     for(int i=3;i<edge.Length;i+=6){
      PointF p=Shift(edge,i,-(9+(i*17%8))*s);
      bool tree=i%24==3;
@@ -211,7 +215,7 @@ sealed class Coast {
      }
     }
    }
-  }else if(palette.Id==0||palette.Id==9||palette.Id==6){
+  }else if(palette.Id==0||palette.Id==6){
    g.RotateTransform(seed*71);
    for(int i=0;i<10;i++){
     g.RotateTransform(r.Next(29,43));float length=r.Next(14,24);
@@ -232,7 +236,3 @@ sealed class Coast {
   }
  }
 }
-
-
-
-

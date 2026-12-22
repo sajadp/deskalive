@@ -1,4 +1,4 @@
-﻿# Building DeskAlive 0.7.0
+# Building DeskAlive 0.8.0
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
@@ -12,7 +12,7 @@ DisplaysTest.cs uses a temporary profile and synthetic display snapshots. It als
 
 ## Optional developer checks
 
-Use a test account. Build the application first. Compile Acceptance.cs as a separate x64 executable beside the product to exercise the ten built-in wallpaper controls.
+Use a test account. Build the application first. Compile Acceptance.cs as a separate x64 executable beside the product to exercise the eleven built-in wallpaper controls.
 
     $c = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     & $c /nologo /target:exe /platform:x64 /win32manifest:app.manifest Acceptance.cs
@@ -58,3 +58,24 @@ The generator serves local geometry over loopback. Three.js 0.187.0 and playwrig
 Scene.cs dispatches scene changes. Coast.cs and Habitat.cs draw terrain and ocean layers. Polar.cs, Garden.cs, Glass.cs and Gaze.cs implement the scene interactions. Shell.cs isolates the Windows Explorer integration. GlowLagoon.cs retains the original internal class name and implements the DeskAlive lifecycle. Ui.cs, Startup.cs and Updates.cs implement scene selection, opt-in sign-in and the manual release check.
 
 The repository and author link live in Updates.cs. Publish stable versions as vMAJOR.MINOR.PATCH when ready. Update Releases.VersionText and app.manifest together. The assembly, settings, version check and HTTP user agent use VersionText.
+
+## 0.8.0 checks and packaging
+
+The revised build embeds two Vazirmatn instances (400 and 700) and the SIL Open Font License from models. Font registration is process-local. Controls.cs contains the visual palette, numeric and time inputs and choice controls. StudioTests checks paw connectivity by flood fill from a chest pixel in the rendered alpha mask at three scales and both orientations.
+
+StudioTests runs with the other suites. It includes a signed HTTP response fixture, unsigned and malformed input, presets, schedules, monitor swaps, synthetic portrait previews, UI localization and a private PNG. Pass an existing output directory to StudioTests.exe to render a square 10-second MP4 and UI images. No FFmpeg dependency is required by the application. Windows Media Foundation and an H.264 encoder are needed for MP4. The signing procedure is documented in [community](community/README.md).
+
+The optional foreground test opens a temporary normal window, exercises the companion at accelerated time and checks that focus and hit testing stay on the underlying windows. Do not interact with other apps while it runs. Acceptance --live now also refreshes the Explorer desktop twice and checks that the patch objects survive.
+
+    . .\build.ps1 -Test
+    & $compiler @appFlags /main:PetTest /out:PetTest.exe PetTest.cs @runtime @scene @assets
+    .\PetTest.exe
+    & $compiler /nologo /unsafe /optimize+ /platform:x64 /out:SceneBench.exe SceneBench.cs @scene @assets
+    .\SceneBench.exe 25 balanced
+
+Build the per-user MSI with WiX Toolset 5.0.2. Its inputs are DeskAlive.exe, lagoon.ico and the two plain text guides. Produce the portable package separately.
+
+    wix build DeskAlive.wxs -arch x64 -o DeskAlive-0.8.0-win-x64.msi -pdbtype none
+    Compress-Archive -LiteralPath DeskAlive.exe,Readme-en.txt,Readme-fa.txt -DestinationPath DeskAlive-0.8.0-win-x64.zip
+
+Only publish after the review build has been approved. Update readme download destinations together with the actual release assets.

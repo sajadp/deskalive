@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -45,8 +45,8 @@ sealed class RugWindow:Control {
  }
  internal void Advance(float seconds){
   if(Frozen)return;
-  Ease(ref fx,ref vx,tx,seconds,dragging?44:17);
-  Ease(ref fy,ref vy,ty,seconds,dragging?44:17);
+  Ease(ref fx,ref vx,tx,seconds,dragging?44:17*foldSpeed);
+  Ease(ref fy,ref vy,ty,seconds,dragging?44:17*foldSpeed);
   if(Math.Abs(tx-fx)+Math.Abs(ty-fy)<.0014f){fx=tx;fy=ty;vx=vy=0;motion.Stop();watch.Stop();}
   Redraw();
  }
@@ -57,7 +57,9 @@ sealed class RugWindow:Control {
    return c;
   }
  }
- public void Configure(DisplaySettings profiles,int slot){
+ float foldSpeed=1;
+ public void Configure(DisplaySettings profiles,int slot,float speed=1){
+  foldSpeed=speed;
   bool fresh=style!=profiles.RugStyle[slot];
   if(fresh){style=profiles.RugStyle[slot];pattern=new Carpet(style);}
   var r=Carpet.Fit(area,profiles.RugSize[slot],profiles.RugX[slot],profiles.RugY[slot]);
@@ -214,7 +216,7 @@ sealed partial class Lagoon {
     previewRug=MakeRug((int)selected,H.Zero,art.ClientRectangle);
     art.Controls.Add(previewRug);
    }
-   previewRug.Configure(profiles,(int)selected);
+   previewRug.Configure(profiles,(int)selected,options.Look.Fold*.01f);
   }else ClearPreviewRug();
   foreach(var s in surfaces){
    int slot=(int)s.Plan.Role;
@@ -223,7 +225,7 @@ sealed partial class Lagoon {
     var work=s.Plan.Role==DisplayRole.Span?s.Plan.Area:Screen.FromRectangle(s.Plan.Area).WorkingArea;
     s.Rug=MakeRug(slot,Host.def,work);
    }
-   s.Rug.Configure(profiles,slot);
+   s.Rug.Configure(profiles,slot,LookFor(slot,24).Fold*.01f);
   }
  }
 }

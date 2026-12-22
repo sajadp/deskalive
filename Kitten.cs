@@ -1,23 +1,107 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
 // A jointed pose with a separate physical ball. Pre-size the fur textures once
 // for this display. Only the moving bounds are copied back to the wallpaper.
+struct PetPose {
+ public float X,Y,Nap,Grip,Walk;
+ public int Side;
+ public ClimbRig Rig;
+ public float GroundOffset{get{return (14+23*Nap)*(1-Grip);}}
+ public static float Ease(float t){
+  t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);
+ }
+ // Anchor at the paws, in physical screen pixels. Use a constant character
+ // scale on the desktop plane. A jump is ballistic; the climb alternates paws.
+ public static PetPose At(Rectangle area,Rectangle window,int side,float t,float unit){
+  float floor=area.Bottom,home=area.Left+area.Width*.68f;
+  var p=new PetPose{X=home,Y=floor,Side=side};
+  if(window.IsEmpty){p.Nap=Ease((t-4)/2)*(1-Ease(t-43));return p;}
+  float edge=side==1?window.Left:window.Right;
+  float ledge=edge+side*224*unit;
+  float foot=Math.Min(floor-78*unit,window.Bottom-28*unit);
+  float height=Math.Max(0,(foot-window.Top)/unit-295);
+  // Work in the cat's own coordinates. Each step gains at most 95 units.
+  int steps=Math.Max(3,(int)Math.Ceiling(height/95));
+  float pitch=height/steps;
+  float duration=Math.Max(1.35f,steps*.295f);
+  float approach=Ease(t/3),takeoff=Ease((t-2.75f)/.25f);
+  float jump=Math.Max(0,Math.Min(1,(t-3)/.66f));
+  float latch=Ease((jump-.51f)/.49f);
+  float settle=Ease((t-3.66f)/.32f);
+  float phase=steps*Math.Max(0,Math.Min(1,(t-4.03f)/duration));
+  float tick=phase-(float)Math.Floor(phase);
+  // Push off, transfer weight, then release the trailing paw.
+  float gain=(float)Math.Floor(phase)+.18f*tick+.82f*Ease((tick-.10f)/.85f);
+  float atTop=4.03f+duration;
+  float hang=Ease((t-atTop)/.24f);
+  float haul=Ease((t-atTop-.20f)/.78f);
+  float cross=Ease((t-atTop-.40f)/.79f);
+  float pulse=(float)Math.Sin(Math.PI*tick);
+  float press=pulse*(1-hang);
+  float gap=150-23*press+14*(float)Math.Sin(Math.PI*settle)-21*hang;
+  float wall=edge-side*gap*unit;
+  float crouch=takeoff*(1-jump);
+  float bounce=(float)Math.Sin(Math.PI*settle)*30;
+  float vertical=gain*pitch-bounce;
+  float strideHeight=foot-unit*vertical;
+  p.X=home+(wall-side*108*unit-home)*approach+side*108*unit*jump+(ledge-wall)*cross;
+  p.Walk=t<3?Math.Sign(wall-home)*150*(float)Math.Sin(Math.PI*t/3):0;
+  p.Y=floor+(foot-floor)*jump*(2-jump)-unit*132*jump*(1-jump)-unit*vertical;
+  p.Y+=(window.Top-strideHeight)*haul-82*unit*(float)Math.Sin(Math.PI*cross);
+  p.Grip=latch*(1-Ease((t-atTop-.61f)/.56f));
+  p.Rig=new ClimbRig{Phase=phase,Pitch=pitch,Gain=vertical,Press=press,
+   Edge=(edge-p.X)*side/unit,Top=(window.Top-p.Y)/unit,Hang=hang,Haul=haul,
+   Air=4*jump*(1-jump),Crouch=crouch,Lean=side};
+  float down=atTop+3.6f;
+  if(t>=down){
+   float f=Math.Min(1,(t-down)/1.12f);
+   p.X=ledge+(home-ledge)*Ease(f);
+   p.Y=window.Top+(floor-window.Top)*f*f-360*unit*f*(1-f);
+   p.Rig=new ClimbRig{Air=4*f*(1-f),Crouch=(float)Math.Sin(Math.PI*Ease((t-down-1.12f)/.36f)),Lean=-side};
+   p.Nap=Ease((t-down-3)/2)*(1-Ease(t-43));
+  }
+  return p;
+ }
+}
+struct ClimbRig {
+ public float Phase,Pitch,Gain,Edge,Top,Press,Hang,Haul,Air,Crouch;
+ public int Lean;
+ static float Smooth(float t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
+ // The anchor stays fixed in window space throughout the support interval.
+ // A paired diagonal paw swings forward only when the other carries the load.
+ public PointF Contact(int leg,out float swing){
+  bool front=leg>=2;
+  float q=Phase+(front?0:.21f)+((leg==0||leg==3)?1:0);
+  float cycle=(float)Math.Floor(q/2)*2;
+  float f=Smooth((q-cycle-1.03f)/.90f);
+  swing=(float)Math.Sin(Math.PI*f);
+  float anchor=cycle+2*f-((leg==0||leg==3)?1:0);
+  float y=(front?-282:-57)+Gain-anchor*Pitch;
+  float x=Edge+6-swing*(front?52:40);
+  if(front){
+   float latch=Hang*(1-Smooth((Haul-.52f)/.48f));
+   y+=(Top-5-y)*latch;x+=latch*22;
+  }
+  return new PointF(x,y);
+ }
+}
 sealed class Kitten:IDisposable {
  readonly Bitmap face,torso,tail,left,right,yarn;
  readonly float u,cx,ground,reach;
  readonly Rectangle viewport;
  Rectangle last;
+ public float SleepAfter=8.5f;
  float age,x=177,y=-35,vx=-84,vy,spin,gaze,lift,swat,quiet,wait,blinkAt=3.1f,lean,delay;
  int side=1;
  Point previous;
  public int Hits{get;private set;}
  public PointF BallPosition{get{return new PointF(cx+x*u,ground+y*u);}}
- public Kitten(Size size){
+ public Kitten(Size size,float scale=1){
   viewport=new Rectangle(Point.Empty,size);
-  u=Math.Max(.15f,Math.Min(1.8f,Math.Min(size.Width/800f,size.Height/766f)));
+  u=scale*Math.Max(.15f,Math.Min(1.8f,Math.Min(size.Width/800f,size.Height/766f)));
   cx=size.Width*.5f;ground=size.Height*.82f;
   reach=Math.Min(420,size.Width*.45f/u);
   using(var stream=typeof(Kitten).Assembly.GetManifestResourceStream("kitten"))
@@ -136,7 +220,7 @@ sealed class Kitten:IDisposable {
   float mx=(mouse.X-cx)/u,my=(mouse.Y-ground)/u;
   if(petTime<0)stroke=0;
   happy=Ease(happy,petting?1:0,petting?7:2.5f,dt);
-  nap=Ease(nap,idle>8.5f&&!grabbed?1:0,idle>8.5f?2.5f:5,dt);
+  nap=Ease(nap,idle>SleepAfter&&!grabbed?1:0,idle>SleepAfter?2.5f:5,dt);
   if(!grabbed){
    // Put the yarn beside the paws before curling up. A stationary ball
    // directly below the chin would obscure the sleeping face.
@@ -226,7 +310,9 @@ sealed class Kitten:IDisposable {
      if(alpha==255){output[col]=fg;continue;}
      uint bg=output[col],inv=256-alpha;
      const uint mask=0xff00ff;
-     output[col]=0xff000000| (fg+((((bg&mask)*inv)>>8)&mask)+((((bg&0xff00)*inv)>>8)&0xff00));
+     uint backgroundAlpha=bg>>24;
+     uint opacity=backgroundAlpha==255?255:alpha+(backgroundAlpha*inv>>8);
+     output[col]=(Math.Min(255u,opacity)<<24)| (fg+((((bg&mask)*inv)>>8)&mask)+((((bg&0xff00)*inv)>>8)&0xff00));
     }
    }
   }finally{tex.UnlockBits(src);}
@@ -272,8 +358,48 @@ sealed class Kitten:IDisposable {
   float angle=-(float)Math.Atan2(dx,dy)*57.29578f;
   float length=(float)Math.Sqrt(dx*dx+dy*dy);
   // Both foreleg textures have the shoulder at (39,18) and toe at y=173.
-  Pose(dst,(i&1)==0?left:right,leg.JointX-39,leg.JointY-18,angle,39,18,
-       (i<2?1.24f:1.04f)+nap*.12f,length/155);
+  var texture=(i&1)==0?left:right;
+  float width=(i<2?1.24f:1.04f)+nap*.12f;
+  if(companion&&length>178){
+   // Telescope the upper segment only. Keep the paw at its natural scale.
+   float start=(length-147)/length;
+   Pose(dst,texture,leg.JointX-39,leg.JointY-18,angle,39,18,width,(length-80)/155);
+   Pose(dst,texture,leg.JointX+dx*start-39,leg.JointY+dy*start-18,angle,39,18,width,147f/155);
+  }else Pose(dst,texture,leg.JointX-39,leg.JointY-18,angle,39,18,width,Math.Max(.16f,length/155));
+ }
+ // Local anchors use the same pivot, rotation and scale as the torso.
+ // The shoulder/hip lies inside the opaque fur, including mid-jump and during naps.
+ void BindJoints(float centerX,float pivotY,float angle,float sx,float sy){
+  double radians=angle*Math.PI/180;
+  float c=(float)Math.Cos(radians),s=(float)Math.Sin(radians);
+  for(int i=0;i<4;i++){
+   bool front=i>=2;
+   int side=i%2==0?-1:1;
+   float localX=side*(front?34:48)*(1-.45f*climbing)+(front?28:4)*climbing;
+   float localY=front?-136:-77;
+   localX*=sx;localY*=sy;
+   legs[i].JointX=centerX+localX*c-localY*s;
+   legs[i].JointY=pivotY+localY*c+localX*s;
+  }
+ }
+ internal Point PawPixel(int i,bool mirror){
+  int px=(int)(cx+legs[i].X*u);
+  return new Point(mirror?viewport.Width-1-px:px,(int)(ground+legs[i].Y*u));
+ }
+ internal ClimbRig Rig;
+ bool companion;
+ float climbing;
+ int wallSide;
+ public void Companion(Bitmap frame,float t,float rest,float grip,int side,float walkSpeed,PointF look){
+  bool mirror=side<0;
+  if(mirror){walkSpeed=-walkSpeed;look.X=-look.X;Rig.Lean=-Rig.Lean;side=1;}
+  companion=true;age=t;nap=rest;climbing=grip;wallSide=side;
+  speed=walkSpeed;stride=t*1.65f;
+  gaze=Clamp(look.X,1)*(1-grip)+side*.72f*grip;lift=Clamp(look.Y,1)*(1-grip)-grip;
+  blink=Math.Max(nap,(float)Math.Max(0,1-Math.Abs(t%4.1f-3.7f)*9));
+  using(var g=Graphics.FromImage(frame))g.Clear(Color.Transparent);
+  Paint(frame,null,viewport);
+  if(mirror){frame.RotateFlip(RotateFlipType.RotateNoneFlipX);Rig.Lean=-Rig.Lean;}
  }
  void Paint(Bitmap frame,Bitmap land,Rectangle dirty){
   float breath=(float)Math.Sin(age*2.35)*2.3f;
@@ -282,23 +408,43 @@ sealed class Kitten:IDisposable {
   float walking=Math.Min(1,Math.Abs(speed)/110)*stand,swing=(float)Math.Sin(stride*2*Math.PI)*walking;
   float bob=6*Math.Abs(swing);
   Feet(walking,bob,kick);
-  headX=walk+(lean+gaze*24+happy*(float)Math.Sin(age*6)*7+Clamp(speed/6,27))*stand+nap*57;
-  headY=(-315+lift*15-bob-10*happy)*stand-128*nap+breath;
-  float rotation=(gaze*6+lean*.08f+swing*3+happy*9)*stand+nap*12;
+  float tuck=Rig.Crouch*43+Rig.Air*18;
+  float load=climbing*Rig.Press;
+  float rock=climbing*(float)Math.Sin(Rig.Phase*Math.PI);
+  for(int i=0;i<4&&companion;i++){
+   bool front=i>=2;
+   legs[i].Y-=Rig.Air*(front?57:39);
+   if(climbing<=0)continue;
+   float swingPaw;var toe=Rig.Contact(i,out swingPaw);
+   legs[i].X+=(wallSide*Math.Max(-55,Math.Min(194,toe.X))-legs[i].X)*climbing;
+   legs[i].Y+=(Math.Max(-397,Math.Min(57,toe.Y))-legs[i].Y)*climbing;
+  }
+  float bodyX=walk+lean*.24f-46*nap;
+  float bodyY=-27+breath-bob-walking*29+nap*19+tuck*.19f;
+  float tilt=wallSide*climbing*(13+4*rock);
+  float sx=1+.15f*nap-.12f*climbing,sy=1-.34f*nap-.1f*walking+.18f*climbing-tuck*.004f;
+  if(companion)BindJoints(bodyX,bodyY,tilt,sx,sy);
+  headX=walk-wallSide*climbing*(36-11*load)+Rig.Lean*Rig.Air*21+(lean+gaze*24+happy*(float)Math.Sin(age*6)*7+Clamp(speed/6,27))*stand+nap*57;
+  headY=tuck-18*load-8*rock+(-315+lift*15-bob-10*happy)*stand-128*nap+breath;
+  float rotation=wallSide*climbing*(-13+rock*5)+(gaze*6+lean*.08f+swing*3+happy*9)*stand+nap*12;
   using(var g=Graphics.FromImage(frame)){
-   g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);Transform(g);
+   if(land!=null)g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);Transform(g);
+   if(climbing<.1f&&Rig.Air<.08f){
    Shade(g,walk+4,-3,183+nap*35,31,182);Shade(g,walk-155,-6,111,20,110);
    foreach(var foot in legs)
     Shade(g,foot.X,foot.Y+foot.Lift-2,48,11,(int)(180*Math.Max(0,1-foot.Lift/38)));
-   Shade(g,x,6,56,12,(int)Math.Max(20,178+y*.94f));
+   if(!companion)Shade(g,x,6,56,12,(int)Math.Max(20,178+y*.94f));
+   }
   }
   var dst=frame.LockBits(viewport,ImageLockMode.ReadWrite,frame.PixelFormat);
   try{
-   Pose(dst,tail,walk-251,-101+nap*15-walking*23,5+(float)Math.Sin(age*(2.1+happy*3))*4*stand+walking*16,202,67);
+   Pose(dst,tail,walk-251,-101+nap*15-walking*23+tuck,5-climbing*(47+rock*14)-Rig.Air*23+(float)Math.Sin(age*(2.1+happy*3))*4*stand+walking*16,202,67);
    DrawLeg(dst,0);DrawLeg(dst,1);
-   Pose(dst,torso,walk-128+lean*.24f-46*nap,-232+breath-bob-walking*29+nap*19,0,128,205,1+.15f*nap,1-.34f*nap-.1f*walking);
-   DrawLeg(dst,2);DrawLeg(dst,3);
+   Pose(dst,torso,bodyX-128,bodyY-205,tilt,128,205,sx,sy);
+   DrawLeg(dst,2);
+   if(climbing<=.5f)DrawLeg(dst,3);
    Pose(dst,face,headX-167,headY-141,rotation,167,141,1-.12f*nap,1-.12f*nap);
+   if(climbing>.5f)DrawLeg(dst,3);
   }finally{frame.UnlockBits(dst);}
   using(var g=Graphics.FromImage(frame)){
    Transform(g);
@@ -311,6 +457,15 @@ sealed class Kitten:IDisposable {
     }
     g.Restore(st);
    }
+  if(companion){
+   if(climbing>.92f){
+    int index=wallSide==1?3:2;var toe=legs[index];float swingPaw;
+    Rig.Contact(index,out swingPaw);
+    if(swingPaw<.2f)using(var claw=new Pen(Color.FromArgb(162,254,233,207),3.5f))
+     for(int n=-1;n<=1;n++)g.DrawLine(claw,toe.X+wallSide*8+n*9,toe.Y-6,toe.X+wallSide*13+n*9,toe.Y+4);
+   }
+   return;
+  }
   using(var thread=new Pen(Color.FromArgb(155,28,59),3.9f)){
    thread.StartCap=thread.EndCap=LineCap.Round;
    for(int i=0;i<2;i++){
@@ -326,7 +481,7 @@ sealed class Kitten:IDisposable {
  }
  public Rectangle Render(Bitmap frame,Bitmap land,Point target,float dt,bool force,bool eco){
   delay+=dt;
-  if(!force&&target==previous&&!manualRelease&&!manualHold&&sinceThrow>0&&((eco&&Sleeping&&nap>.993f&&idle>8.5f)||delay<(Sleeping&&idle>8.5f?.38f:eco?.07f:.042f)))return Rectangle.Empty;
+  if(!force&&target==previous&&!manualRelease&&!manualHold&&sinceThrow>0&&((eco&&Sleeping&&nap>.993f&&idle>SleepAfter)||delay<(Sleeping&&idle>SleepAfter?.38f:eco?.07f:.042f)))return Rectangle.Empty;
   if(!force&&delay<(eco?.062f:.031f))return Rectangle.Empty;
   float elapsed=Math.Min(.4f,delay);delay=0;Gesture(target,elapsed);
   while(elapsed>0){float part=Math.Min(.017f,elapsed);Simulate(target,part);elapsed-=part;}

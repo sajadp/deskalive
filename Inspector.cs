@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
@@ -44,7 +44,7 @@ sealed partial class Lagoon {
    picker.FormBorderStyle=FormBorderStyle.FixedDialog;picker.MinimizeBox=picker.MaximizeBox=false;
    picker.ShowInTaskbar=false;picker.StartPosition=FormStartPosition.CenterParent;
    picker.Text=from?T("آغاز تمرکز","Quiet hours begin"):T("پایان تمرکز","Quiet hours end");
-   picker.BackColor=Paper;picker.ClientSize=new Size(U(416),U(204));
+   picker.ForeColor=Chip.Ink;picker.BackColor=Paper;picker.ClientSize=new Size(U(416),U(204));
    for(int i=0;i<24;i++){
     int hour=i;var b=new Chip{Unit=unit,Text=hour.ToString("00")+":00",Font=anchor.Font,Selected=hour==(from?options.Start:options.End)};
     b.Bounds=new Rectangle(U(12+i%6*66),U(14+i/6*45),U(62),U(40));
@@ -58,6 +58,7 @@ sealed partial class Lagoon {
   page=next;SuspendLayout();
   foreach(var c in settingsPanel)c.Visible=page==1;
   foreach(var b in tiles)b.Visible=page==0;
+  workshop.Visible=page==0;
   Labels();ResumeLayout();Invalidate();
  }
  void InspectorText(){

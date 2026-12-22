@@ -16,7 +16,7 @@ sealed class Habitat {
  {0x063650,0x168ca4,0xf6b080,0x214a42,0x679365,0x0c3931,0x378572,0x88daa6,0xffedcd},
  {0x190f27,0x772d3e,0xfc8840,0x241e29,0x61434c,0x301b1b,0xa34826,0xffab43,0xffbd68},
  {0x051429,0x236469,0x84b9b2,0x102e34,0x355d53,0x082329,0x1f5a48,0x8dc695,0xd1fff5},
- {0x117d97,0x65e2d4,0xffedc4,0xbe965e,0xf5dda2,0x26432a,0x5b892e,0xcce36a,0xffffff}};
+ {0x033e73,0x3de2d9,0xffedc4,0xbe965e,0xf5dda2,0x26432a,0x5b892e,0xcce36a,0xffffff}};
  public int Id;
  public SkyState Sky;
  public int this[int n]{get{
@@ -52,9 +52,14 @@ sealed class Habitat {
      if(Id==1||Id==8)t*=.65;
      if(Id==3)t+=.25*Math.Cos(u*2+v*.45);
      if(Id==7)t*=.66;
+     if(Id==9)t=.14+f*.77+.27*Math.Cos(u*.87+v*.63+1.7*f);
      int c=Mix(this[0],this[1],t);
      if(f>.565)c=Mix(c,this[0],(f-.565)*(2+Hash(x,y)*4));
-     if(Id==4||Id==9||Id==0)c=Mix(c,0xeeffff,Math.Max(0,.026-Math.Abs(N(u*13,v*13)-.5))*1.65);
+     if(Id==9){
+      float light=N(u*17+f*3,v*23-f*4);
+      c=Mix(c,0xd0ffff,Math.Max(0,.085-Math.Abs(light-.54))*(.14+1.35*t));
+     }
+     if(Id==4||Id==0)c=Mix(c,0xeeffff,Math.Max(0,.026-Math.Abs(N(u*13,v*13)-.5))*1.65);
      row[x]=c|unchecked((int)0xff000000);
     }
     Marshal.Copy(row,0,bits.Scan0+y*bits.Stride,b.Width);
@@ -116,8 +121,3 @@ sealed class Habitat {
   }
  }
 }
-
-
-
-
-

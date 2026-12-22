@@ -58,6 +58,7 @@ sealed partial class Lagoon:Form {
    delegate{return System.Threading.Tasks.Task.FromResult(false);}));
   InitDisplays(dir,initial);
   InitWorld(dir,sandbox!=null);
+  InitProfiles(dir);InitPet();
   nextProbe=clock.ElapsedMilliseconds+5000;
   language.Click+=delegate{fa=!fa;Labels();QueueSave();};
   eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
@@ -106,7 +107,7 @@ sealed partial class Lagoon:Form {
   foreach(var s in surfaces){
    if(!style){if(s.Plan.Role==selected)s.Scene.ResizeShore(radius);}
    else if(s.Plan.Role==selected){
-    s.Scene.Margin=radius;s.Scene.Change(chosen);SetBeacon(s.Scene,s.Plan.Role,false,true);
+    s.Scene.Margin=radius;s.Scene.Change(chosen);ApplyWorld(s.Scene);SetBeacon(s.Scene,s.Plan.Role,false,true);
     if(Studio.Free(chosen))s.Scene.Set(new List<Point>(),true);
    }
   }
@@ -121,6 +122,7 @@ sealed partial class Lagoon:Form {
  }
  void Samples(){
   samples.Clear();if(Studio.Free(chosen))return;samples.Add(new Point(U(132),U(121)));samples.Add(new Point(U(471),U(222)));
+  if(chosen==9){samples.Add(new Point(U(211),U(121)));samples.Add(new Point(U(132),U(203)));}
   if(chosen==11||chosen==16){
    samples.Add(new Point(U(208),U(121)));samples.Add(new Point(U(132),U(205)));samples.Add(new Point(U(208),U(205)));
    if(chosen==16)samples[1]=new Point(U(515),U(220));
@@ -192,7 +194,7 @@ sealed partial class Lagoon:Form {
    // Preflight the actual bounding rectangle (including gaps) before any
    // wallpaper surfaces, Shell objects or hidden desktop children are made.
    var actual=DisplayInfo.Capture();
-   if(!DisplayInfo.Same(displays,actual)){displays=actual;LoadRole();DropDemo();}
+   if(!DisplayInfo.Same(displays,actual)){SaveBook();BindScreens(actual);displays=actual;LoadRole();DropDemo();}
    DisplayPlan[] plan;
    issue=DisplayPlan.Create(displays,selected,out plan);
    if(issue!=AttachmentIssue.None)throw new NotSupportedException();
@@ -217,6 +219,7 @@ sealed partial class Lagoon:Form {
   }
  }
  void End(){
+  StopPet();
   CloseMeters();HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=false;
   foreach(var surface in surfaces)surface.Dispose();
   surfaces.Clear();
@@ -257,8 +260,10 @@ sealed partial class Lagoon:Form {
   if(saveAt>0&&now>=saveAt)SaveNow();
   if(now>=powerCheck){CheckPower();powerCheck=now+2000;}
   if(saveWorldAt>0&&now>=saveWorldAt)SaveWorld();
+  if(!petClock.Enabled)AnimatePet(now);
   if(locked||sleep){Rest();timer.Interval=500;return;}
   ProbeDisplays(now);
+  if(!recover&&!paused&&!saver&&!editing)RunSchedule(now,DateTime.Now);
   if(recover){
    if(surfaces.Count!=0){Recover();return;}
    if(now>=retry){
@@ -287,7 +292,7 @@ sealed partial class Lagoon:Form {
    Point p=art.PointToClient(mouse);
    if(!art.ClientRectangle.Contains(p))p=chosen==22?new Point(-1,-1):new Point(art.Width/2,art.Height/2);
    ApplyWorld(demo);PreparePreviewSnow(p);
-   var r=demo.Tick(p,dt);if(!r.IsEmpty||demo.Winter!=null&&demo.Winter.Changed>0||demo.Air.DamageCount>0||drag>=0)art.Invalidate();
+   var r=demo.Tick(p,dt);if(!r.IsEmpty||demo.Winter!=null&&demo.Winter.Changed>0||demo.Guests.Count>0||demo.Air.DamageCount>0||drag>=0)art.Invalidate();
   }
   if(!active||!visible){timer.Interval=Visible&&WindowState!=FormWindowState.Minimized?limit:300;return;}
   timer.Interval=limit;
@@ -309,6 +314,7 @@ sealed partial class Lagoon:Form {
   if(saveRugAt>0)StoreRug();
   if(saveAt>0)SaveNow();
   if(saveWorldAt>0)SaveWorld();
+  SaveBook();
   timer.Stop();base.OnFormClosing(e);
  }
  protected override void Dispose(bool disposing){
@@ -318,7 +324,7 @@ sealed partial class Lagoon:Form {
    if(usage!=null)usage.Dispose();
    DisposeSnowUi();
    if(saveRugAt>0)StoreRug();
-   End();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
+   End();petClock.Dispose();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
   }
   base.Dispose(disposing);
  }

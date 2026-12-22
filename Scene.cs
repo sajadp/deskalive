@@ -12,6 +12,7 @@ sealed class Scene:IDisposable {
  internal Snow Winter;
  Kitten kitten;
  Aurora aurora;
+ internal readonly Visitors Guests=new Visitors();
  public bool SnowEnabled{get{return theme.Id==22&&!SuppressEffects&&(preset==null||preset.Snow!=2);}}
  public Snow SnowLayer(){return Winter??(Winter=new Snow(Frame.Size,Scale));}
  public void Toss(){if(kitten!=null)kitten.Toss();}
@@ -57,7 +58,7 @@ sealed class Scene:IDisposable {
    Frame=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
   }catch{Dispose();throw;}
  }
- public void Dispose(){if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
+ public void Dispose(){Guests.Dispose();if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
  static void Smooth(Graphics g){g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;}
  static Color C(int rgb,int alpha=255){return Color.FromArgb(alpha,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
  static void Dot(Graphics g,int c,float x,float y,float a,float b,int alpha=255){
@@ -121,17 +122,30 @@ sealed class Scene:IDisposable {
    Smooth(g);g.DrawImageUnscaled(Water,0,0);
    if(theme.Id>=10&&theme.Id!=16){if(theme.Id==11)studio.Lens.Paint(g,Water,islands.ConvertAll(a=>a.p),Scale,Gap,Blur,Tint,Bend,Curve);return;}
    coast.Reset();
-   foreach(Patch a in islands)coast.Stamp(a.p.X,a.p.Y,Margin*Scale*Ease(a.size));
+   foreach(Patch a in islands){
+     float r=Margin*Scale*Ease(a.size);
+     coast.Stamp(a.p.X,a.p.Y,r);
+     if(theme.Id==9){
+      // Offset sand spits turn even single-icon islands into asymmetric cays.
+      int seed=unchecked(a.p.X*38197+a.p.Y*397)&255;
+      float theta=(seed-128)*.007f;
+      float dx=(float)Math.Cos(theta)*r,dy=(float)Math.Sin(theta)*r;
+      coast.Stamp(a.p.X+.89f*dx,a.p.Y+.89f*dy,.58f*r);
+      coast.Stamp(a.p.X-.66f*dx+.34f*dy,a.p.Y-.66f*dy-.34f*dx,.62f*r);
+     }
+    }
    foreach(Link l in bridges)coast.Join(l.a.p,l.b.p,(Margin-4)*Scale*Ease(l.size));
    var icons=islands.ConvertAll(a=>a.p);
    coast.Paint(g,changing,icons);
-   if(theme.Id==16)polar.Layout(coast,icons,Scale,Land.Size);
+   if(theme.Id==9)Guests.Layout(coast,Land.Size,Scale,changing);
+    if(theme.Id==16)polar.Layout(coast,icons,Scale,Land.Size);
   }
  }
  public void ResizeShore(float value){
   Margin=value;DrawLand(1);first=true;
  }
  public void Change(int id){
+  Guests.Dispose();
   if(aurora!=null){aurora.Dispose();aurora=null;}
   if(kitten!=null){kitten.Dispose();kitten=null;}Winter=null;
   studio.garden.Dispose();Air.Reset();theme.Id=id;theme.Ocean(Water);relight=sky!=null;DrawLand(1);first=true;
@@ -174,6 +188,7 @@ sealed class Scene:IDisposable {
  }
  public Rectangle Tick(Point target,float dt){
   if(SnowEnabled&&Eco&&!relight&&!first&&Winter!=null&&Air.DamageCount==0&&Winter.Resting(target))return Rectangle.Empty;
+  Guests.Restore(Frame);
   if(Winter!=null&&!SnowEnabled)first=true;
   if(Winter!=null)Winter.Restore(Frame);
   Air.Restore(Frame);
@@ -187,13 +202,22 @@ sealed class Scene:IDisposable {
   bool step=Air.Step(dt,first,Eco,SuppressEffects,AudioLevel);
   float energy=(preset==null||SuppressEffects?0:Math.Min(1,AudioLevel+AudioBeat*.52f)*preset.Strength*.01f);
   studio.garden.Energy=polar.Energy=energy;
-  var rect=PaintBase(target,dt);
+  float pace=preset==null?1:preset.Motion*.01f;
+  if(preset!=null&&theme.Id==21){
+   studio.garden.SwarmLimit=preset.Swarm;studio.garden.Breeze=SuppressEffects||Eco?0:preset.WindFlow*.01f;
+   studio.garden.Shade=Eco||SuppressEffects?0:preset.Clouds;studio.garden.SunPosition=sky==null?.5f:sky.Sun;
+  }
+  var rect=PaintBase(target,theme.Id==25?dt:dt*pace);
   if((step||Air.DamageCount!=0)&&theme.Id<23)
    Air.Render(Frame,target,preset,sky,theme.Id,Eco,SuppressEffects,step,AudioLevel,AudioBeat);
   if(SnowEnabled){
+   SnowLayer().FlakeSpeed=preset==null?1:preset.FlakeSpeed*.01f;
+   SnowLayer().FlakeSize=preset==null?1:preset.FlakeSize*.01f;
    SnowLayer().Wind=preset==null?-.14f:preset.Wind*.01f;
    SnowLayer().Render(Frame,target,dt,Eco,preset==null?60:preset.SnowDensity,true);
   }else if(Winter!=null){Winter=null;rect=new Rectangle(Point.Empty,Frame.Size);}
+  if(!SuppressEffects&&(theme.Id==9||theme.Id==0))
+   Guests.Draw(Frame,coast,theme.Id,preset,target,dt*pace,Eco);
   if(rect.IsEmpty&&(Air.DamageCount!=0||Winter!=null&&Winter.Changed>0))Renders++;
   return rect;
  }
@@ -204,6 +228,7 @@ sealed class Scene:IDisposable {
   if(theme.Id==25){
    if(aurora==null)aurora=new Aurora(Frame.Size);
    first=changing=false;
+   aurora.Speed=preset==null?1:preset.Motion*.01f;
    aurora.Palette=preset==null?0:preset.Palette;
    aurora.Intensity=preset==null?1:.52f+preset.Strength*.008f;
    if(!aurora.Draw(Frame,target,dt,redraw,Eco||SuppressEffects,SuppressEffects?0:Math.Min(1,AudioLevel*.65f+AudioBeat*.65f)))return Rectangle.Empty;
@@ -216,7 +241,8 @@ sealed class Scene:IDisposable {
    Renders++;return new Rectangle(Point.Empty,Frame.Size);
   }
   if(theme.Id==23){
-   if(kitten==null)kitten=new Kitten(Frame.Size);
+   if(kitten==null)kitten=new Kitten(Frame.Size,preset==null?1:preset.CatSize*.01f);
+   kitten.SleepAfter=preset==null?8.5f:preset.Sleep;
    first=changing=false;
    Rectangle area=kitten.Render(Frame,Land,target,dt,redraw,Eco);
    if(!area.IsEmpty)Renders++;return area;
@@ -231,7 +257,7 @@ sealed class Scene:IDisposable {
    Rectangle region=studio.Update(Frame,Land,theme.Id,target,dt,redraw,Eco);
    first=false;if(!region.IsEmpty)Renders++;return region;
   }
-  if(target!=oldTarget||redraw){activeTime=2.6f;oldTarget=target;}
+  if(target!=oldTarget||redraw||theme.Id==9){activeTime=2.6f;oldTarget=target;}
   if(!redraw&&activeTime<=0&&speed==0&&wakeCount==0)return Rectangle.Empty;
   if(changing)DrawLand(dt);
   activeTime=Math.Max(0,activeTime-dt);
@@ -279,7 +305,7 @@ sealed class Scene:IDisposable {
     wakeCount=Math.Min(wake.Length,wakeCount+1);
    }else wakeCount=Math.Max(0,wakeCount-1);
   }
-  int pad=(int)Math.Ceiling(54*Scale);
+  int pad=(int)Math.Ceiling((theme.Id==9?64:54)*Scale);
   Rectangle here=new Rectangle((int)x-pad,(int)y-pad,2*pad,2*pad);
   for(int i=0;i<wakeCount;i++)here=Rectangle.Union(here,new Rectangle((int)wake[i].X-10,(int)wake[i].Y-10,20,20));
   Rectangle dirty=redraw?new Rectangle(Point.Empty,Frame.Size):Rectangle.Union(last,here);
@@ -304,7 +330,8 @@ sealed class Scene:IDisposable {
    }
    if(!coast.Dry(x,y)){
     g.TranslateTransform(x,y);g.ScaleTransform(Scale,Scale);g.RotateTransform(angle*57.29578f);
-    Fish(g,phase,Eco,.12f+effort*.88f,bank,theme.Id==1||theme.Id==4||theme.Id==8);
+    if(theme.Id==9)Gulf.Dolphin(g,phase,effort,bank);
+    else Fish(g,phase,Eco,.12f+effort*.88f,bank,theme.Id==1||theme.Id==4||theme.Id==8);
    }
   }
   last=here;first=false;Renders++;return dirty;

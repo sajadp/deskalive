@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -107,7 +107,7 @@ sealed partial class Lagoon {
  void LoadRole(){
   selected=profiles.Selected(displays.Length);
   chosen=profiles.Themes[(int)selected];photo=(chosen==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
-  current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;
+  current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;Recall();
  }
  void SaveRole(){
   profiles.Themes[(int)selected]=chosen;
@@ -134,7 +134,7 @@ sealed partial class Lagoon {
   if(role==DisplayRole.Span&&reason!=AttachmentIssue.None){
    error=true;issue=reason;Labels();return;
   }
-  error=false;profiles.Slot=(int)role;LoadRole();SaveRole();
+  SaveBook();error=false;profiles.Slot=(int)role;LoadRole();SaveRole();
   DropDemo();
   if(changeMode&&active){
    bool hold=paused;End();paused=hold;Start();
@@ -145,7 +145,7 @@ sealed partial class Lagoon {
  void ReplaceDisplays(DisplayInfo[] fresh){
   if(DisplayInfo.Same(displays,fresh))return;
   bool preview=demo!=null;
-  displays=fresh;LoadRole();DropDemo();error=false;
+  SaveBook();BindScreens(fresh);displays=fresh;LoadRole();DropDemo();error=false;
   if(active)Recover();
   if(preview)Preview();
   Labels();
@@ -160,18 +160,13 @@ sealed partial class Lagoon {
   foreach(var output in plan){
    int slot=(int)output.Role;
    int id=profiles.Themes[slot];
-   var surface=new DisplaySurface(output,id,radius,low);
+   var look=LookFor(slot,id);
+   var surface=new DisplaySurface(output,id,look.Radius,low);
    surfaces.Add(surface);
    ApplyWorld(surface.Scene);
    SetBeacon(surface.Scene,output.Role,false,true);
    if(Studio.Free(id))surface.Scene.Set(new System.Collections.Generic.List<Point>(),true);
-   if(id==11||id==24){
-    try{surface.Scene.Glass(id==24?profiles.RugPhotos[slot]:profiles.Photos[slot],blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);}
-    catch(Exception ex){
-     if(!(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException))throw;
-     surface.Scene.Glass("",blur.Value,tint.Value,gap.Value,true,bend.Value,curve.Value);
-    }
-   }
+   if(id==11||id==24)SurfacePhoto(surface,look);
   }
  }
 }
