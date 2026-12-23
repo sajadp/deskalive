@@ -1,0 +1,21 @@
+# DeskAlive for macOS · engineering preview
+
+This branch is for testing. No installer, analytics, microphone, Finder automation, screen recording or private Apple APIs. macOS 13+ with an Intel processor or Apple silicon is the target, not a guarantee of compatibility on every device.
+
+## Reproduce
+
+A push containing changes to macOS/ or the dedicated workflow on macos/preview starts a standard Windows runner for artwork only. It compiles the original local drawing routines and exports a small set of textures. On a Windows machine the equivalent is to run macOS/Artwork.ps1 from the repository root and transfer mac-art to the same location in a Mac checkout. No user desktop or local user photo is read by the generator.
+
+Run `bash macOS/build.sh` in a checkout with mac-art and Xcode command-line tools. This builds two native architectures with Swift 5 language mode and combines the slices. The workflow exercises the app on Apple silicon and then checks the exact same ZIP on Intel. Only use the artifact from a successful run. Unzip the outer Actions download, verify with `shasum -a 256 -c SHA256SUMS.txt`, then expand the inner ZIP with Archive Utility. The build uses a local ad hoc signature for testing. It has no Developer ID or notarization. Gatekeeper may block a downloaded build. Keep macOS security protections enabled. Build locally for development or use a notarized build for distribution.
+
+The preview lives in the menu bar. Closing Studio hides settings. Click the menu bar icon to reopen, pause, deactivate or quit. Activation is explicit. If enabled, login registration is handled by the OS. Presets are small local JSON files for the Mac preview only. They exclude photo paths and login settings.
+
+## Scope
+
+Eleven scene choices use original DeskAlive artwork with native layer animation. Milo and Miro share a tile. Move the pointer for gaze, ripples, the beacon and lights. Stroke the kitten or toss yarn. Move the rug in the preview and hover to fold. Pick a local photo for glass or rug. The desktop stays below Finder icons and passes through clicks. The ice, island and default glass layouts are illustrative. They do not track Finder icons. The glass panels over custom photos use tint. Snow and the plow are confined to the wallpaper. Window ledges, window kitten, desktop rug dragging, audio reactivity, full weather, a spanning canvas, gallery sync and movie export are outside this preview. Scheduled switching uses a day and night pair per display.
+
+Artwork is shared through a cost-limited cache. The limit is a cache hint, not a RAM cap. Animation uses a bounded layer count and per-window timers. Covered windows, sleep, manual pause and critical thermals stop animation. Battery, low power, reduced motion, idle and multi-display policies bound frame cadence. A policy test is not a measurement.
+
+## Hardware checks before release
+
+Verify Finder icon drag, Mission Control, Spaces, Stage Manager, full-screen apps, sleep, reconnect, Retina and mixed scale external displays. Test local photos and launch at login from Applications. Compare the same wallpaper for five minutes each with the desktop idle, pointer active, fully covered and on battery against the system wallpaper. Use Activity Monitor and Instruments to capture process CPU, memory, energy impact and WindowServer cost. Record the Mac model, monitor count, scale and OS. Do not extrapolate from a VM or a screenshot.

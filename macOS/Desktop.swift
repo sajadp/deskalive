@@ -1,0 +1,270 @@
+import AppKit
+import SwiftUI
+import ServiceManagement
+import IOKit.ps
+import UniformTypeIdentifiers
+
+func screenID(_ screen: NSScreen) -> String {
+    let number = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+    if let id = CGDisplayCreateUUIDFromDisplayID(number)?.takeRetainedValue() {
+        return CFUUIDCreateString(nil,id) as String
+    }
+    return "display-\(number)"
+}
+
+final class Surface: NSView {
+    let world = Canvas()
+    var profile = Profile()
+    var photo: URL?
+    var preview = false
+    var drag: ((CGPoint)->Void)?
+    var changed = true
+    private var tick: Timer?
+    private var last = 0.0
+    private var rate = 0
+    private var saving = false
+    override init(frame: NSRect) {
+        super.init(frame:frame)
+        wantsLayer = true
+        layer?.addSublayer(world.layer)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func layout() {
+        super.layout()
+        changed = true
+        paint(force:true)
+    }
+    override func mouseDragged(with event: NSEvent) {
+        if preview && profile.scene == 24 {
+            let pt = convert(event.locationInWindow,from:nil)
+            drag?(CGPoint(x:min(1,max(0,pt.x/max(1,bounds.width))),
+                          y:min(1,max(0,1-pt.y/max(1,bounds.height)))))
+        }
+    }
+    override func mouseDown(with event:NSEvent) {
+        if preview && profile.scene == 23 { world.motion.toss(0.76) }
+    }
+    private var mouse: CGPoint? {
+        guard let win = window else { return nil }
+        return Monitor.local(NSEvent.mouseLocation,win.convertToScreen(convert(bounds,to:nil)))
+    }
+    func setBudget(_ budget: Budget) {
+        var plan = budget
+        plan.visible = plan.visible && window?.isVisible == true &&
+            window?.occlusionState.contains(.visible) == true && !isHiddenOrHasHiddenAncestor
+        plan.preview = preview
+        plan.idle = world.motion.rest > 2
+        saving = plan.eco || plan.battery || plan.lowPower || plan.warm || plan.reducedMotion
+        let fps = plan.fps
+        if rate != fps {
+            stop()
+            if fps > 0 {
+                rate = fps
+                let clock = Timer(timeInterval:1/Double(fps),repeats:true) { [weak self] _ in
+                    self?.paint(force:false)
+                }
+                clock.tolerance = 0.12/Double(fps)
+                RunLoop.main.add(clock,forMode:.common)
+                tick = clock
+                changed = true
+            }
+        }
+        if changed && plan.visible { paint(force:true) }
+    }
+    func paint(force:Bool) {
+        guard bounds.width > 1, bounds.height > 1, window != nil else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let dt = last == 0 ? 0.016 : max(0,now-last)
+        if !force && window?.occlusionState.contains(.visible) != true { stop(); return }
+        last = now
+        let cursor = mouse
+        if !force && !changed && (profile.scene == 11 || profile.scene == 24)
+            && world.motion.rest > 2 && cursor == lastCursor { return }
+        lastCursor = cursor
+        world.draw(bounds.size,profile,cursor,dt,eco:saving,background:photo)
+        changed = false
+    }
+    private var lastCursor: CGPoint?
+    func stop() {
+        tick?.invalidate();tick = nil;rate = 0;last = 0
+    }
+    deinit { tick?.invalidate() }
+}
+
+final class DesktopWindow: NSWindow {
+    let surface = Surface(frame:.zero)
+    init(_ screen: NSScreen) {
+        super.init(contentRect:screen.frame,styleMask:.borderless,backing:.buffered,defer:false)
+        isReleasedWhenClosed = false; hasShadow = false; ignoresMouseEvents = true
+        isOpaque = true; backgroundColor = .black
+        level = NSWindow.Level(rawValue:Int(CGWindowLevelForKey(.desktopWindow))+1)
+        collectionBehavior = [.canJoinAllSpaces,.stationary,.ignoresCycle]
+        isExcludedFromWindowsMenu = true
+        contentView = surface
+        setFrame(screen.frame,display:false)
+    }
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+final class Store: ObservableObject {
+    @Published var screens = NSScreen.screens
+    @Published var target = ""
+    @Published var selection = Profile() {
+        didSet {
+            guard !target.isEmpty, selection.safe else { return }
+            profiles[target] = selection
+            defaults.set(try? JSONEncoder().encode(profiles),forKey:"profiles")
+            apply()
+        }
+    }
+    @Published var running = false
+    @Published var paused = false
+    @Published var eco = false {didSet{defaults.set(eco,forKey:"eco"); refresh()}}
+    @Published var fa = false {didSet{defaults.set(fa,forKey:"fa")}}
+    @Published var status = ""
+    @Published var power = ""
+    @Published var login = SMAppService.mainApp.status == .enabled
+    private let defaults = CommandLine.arguments.contains("--smoke-test")
+        ? UserDefaults(suiteName:"DeskAlive.Tests."+UUID().uuidString)! : UserDefaults.standard
+    var profiles = [String:Profile]()
+    private var photos = [String:String]()
+    private var desktops = [String:DesktopWindow]()
+    let preview = Surface(frame:NSRect(x:0,y:0,width:600,height:340))
+    var sleeping = false
+    private var timer: Timer?
+    private var lastHour = -1
+    private var battery = false
+    private var lastPower = -10.0
+    var onChange: (() -> Void)?
+
+    init() {
+        if let d = defaults.data(forKey:"profiles"), let saved = try? JSONDecoder().decode([String:Profile].self,from:d) {
+            profiles = saved.filter { $0.value.safe }
+        }
+        photos = defaults.dictionary(forKey:"photos") as? [String:String] ?? [:]
+        eco = defaults.bool(forKey:"eco"); fa = defaults.bool(forKey:"fa")
+        preview.preview = true
+        preview.drag = { [weak self] point in
+            guard let self = self else {return}
+            var next = self.selection
+            next.rugX = point.x; next.rugY = point.y
+            self.selection = next
+        }
+    }
+    func start() {
+        topology()
+        if defaults.bool(forKey:"resume") { activate(true) }
+        timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in self?.refresh() }
+        timer?.tolerance = 0.22
+    }
+    func choose(_ key: String) {
+        target = key; selection = profiles[key] ?? Profile()
+    }
+    func topology() {
+        let list = NSScreen.screens
+        let keys = list.map(screenID)
+        screens = list
+        if !keys.contains(target), let first = keys.first { choose(first) }
+        guard running else { apply(); return }
+        for key in Array(desktops.keys) where !keys.contains(key) { remove(key) }
+        for s in list {
+            let key = screenID(s)
+            if let old = desktops[key] { old.setFrame(s.frame,display:false) }
+            else {
+                let window = DesktopWindow(s)
+                desktops[key] = window
+                assign(window.surface,key)
+                window.orderFrontRegardless()
+                window.surface.paint(force:true)
+            }
+        }
+        apply()
+    }
+    func activate(_ value:Bool) {
+        running = value; paused = false; defaults.set(value,forKey:"resume")
+        if value { topology() }
+        else { for key in Array(desktops.keys) { remove(key) }; refresh() }
+        onChange?()
+    }
+    private func remove(_ key:String) {
+        guard let w = desktops.removeValue(forKey:key) else {return}
+        w.surface.stop(); w.orderOut(nil); w.close()
+    }
+    func setPaused(_ pause:Bool) {
+        paused = pause;refresh();onChange?()
+    }
+    func toss() {
+        preview.world.motion.toss(0.8)
+        desktops[target]?.surface.world.motion.toss(0.8)
+    }
+    func local(_ en:String,_ persian:String) -> String { fa ? persian : en }
+    func assign(_ view:Surface,_ key:String) {
+        var p = profiles[key] ?? Profile()
+        p.scene = p.at(Calendar.current.component(.hour,from:Date()))
+        let file = [11,24].contains(p.scene) ? photos[key].map { URL(fileURLWithPath:$0) } : nil
+        if p != view.profile || file != view.photo {
+            view.profile = p; view.photo = file;view.changed = true
+        }
+    }
+    func apply() {
+        assign(preview,target)
+        for (key,w) in desktops { assign(w.surface,key) }
+        lastHour = Calendar.current.component(.hour,from:Date())
+        refresh()
+    }
+    func refresh() {
+        if lastHour != Calendar.current.component(.hour,from:Date()) { apply();return }
+        let info = ProcessInfo.processInfo
+        if info.systemUptime-lastPower > 15 {
+            lastPower = info.systemUptime
+            if let source = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() {
+                battery = (IOPSGetProvidingPowerSourceType(source)?.takeUnretainedValue() as String?) == "Battery Power"
+            }
+        }
+        var b = Budget()
+        b.screens = max(1,desktops.count)
+        b.paused = paused || sleeping
+        b.battery = battery; b.lowPower = info.isLowPowerModeEnabled
+        b.warm = info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        b.critical = info.thermalState == .critical
+        b.eco = eco; b.reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let message = b.fps == 0 ? local("Paused","متوقف") : b.fps <= 12 ? local("Eco","کم‌مصرف") : local("Balanced","متعادل")
+        if power != message { power = message }
+        preview.setBudget(b)
+        for w in desktops.values { w.surface.setBudget(b) }
+    }
+    func toggleLogin() {
+        do {
+            if login { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+            login = SMAppService.mainApp.status == .enabled
+            status = SMAppService.mainApp.status == .requiresApproval ?
+                local("Allow DeskAlive in Login Items.","اجازه را در Login Items تأیید کن.") : ""
+        } catch {status = error.localizedDescription}
+    }
+    func file(_ action:Int) {
+        do {
+            if action == 0 {
+                let panel = NSSavePanel(); panel.nameFieldStringValue = "Scene.deskalive-mac"
+                if panel.runModal() == .OK, let url = panel.url {
+                    try JSONEncoder().encode(selection).write(to:url,options:.atomic)
+                }
+            } else if action == 3 { photos[target] = nil }
+            else {
+                let panel = NSOpenPanel(); panel.canChooseDirectories = false
+                if action == 2 { panel.allowedContentTypes = [.png,.jpeg,.heic] }
+                guard panel.runModal() == .OK, let url = panel.url else {return}
+                if action == 2 { photos[target] = url.path }
+                else {
+                    let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max
+                    guard size <= 8192 else {throw CocoaError(.fileReadTooLarge)}
+                    let p = try JSONDecoder().decode(Profile.self,from:Data(contentsOf:url))
+                    guard p.safe else {throw CocoaError(.fileReadCorruptFile)}
+                    selection = p
+                }
+            }
+            defaults.set(photos,forKey:"photos"); apply();status = ""
+        } catch { status = error.localizedDescription }
+    }
+}

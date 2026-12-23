@@ -1,0 +1,84 @@
+import AppKit
+import QuartzCore
+import UniformTypeIdentifiers
+
+private func check(_ pass: Bool,_ desc: String) {
+    if !pass { print("FAIL \(desc)");exit(1) }
+    print("PASS \(desc)")
+}
+private func screenshot(_ world:Canvas,_ dest:URL) -> Data {
+    let width = Int(world.layer.bounds.width), height = Int(world.layer.bounds.height)
+    let ctx = CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:4*width,
+                        space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.translateBy(x:0,y:Double(height));ctx.scaleBy(x:1,y:-1)
+    world.layer.render(in:ctx)
+    let data = Data(bytes:ctx.data!,count:4*width*height)
+    let image = ctx.makeImage()!
+    let png = CGImageDestinationCreateWithURL(dest as CFURL,UTType.png.identifier as CFString,1,nil)!
+    CGImageDestinationAddImage(png,image,nil)
+    check(CGImageDestinationFinalize(png) && Set(data.prefix(100000)).count > 10,"image \(dest.lastPathComponent)")
+    return data
+}
+func runTests() {
+    let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")
+    try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+    check(World.library.count == 11,"11 worlds")
+    for n in [1,2,3,4,8] {
+        var b = Budget(); b.screens = n
+        check(b.fps*n <= 60,"display budget \(n)")
+        b.battery = true; check(b.fps <= 12,"battery")
+        b.idle = true; check(b.fps <= 3,"idle")
+        b.visible = false;check(b.fps == 0,"occlusion")
+        b.visible = true;b.critical = true;check(b.fps == 0,"critical")
+        b.critical = false;b.paused = true;check(b.fps == 0,"pause")
+    }
+    let r = CGRect(x:-1920,y:0,width:1920,height:1080)
+    check(Monitor.local(CGPoint(x:-960,y:540),r) == CGPoint(x:0.5,y:0.5),"left of primary")
+    check(Monitor.local(.zero,r) == nil,"seam")
+    check(Monitor.local(CGPoint(x:480,y:1320),CGRect(x:0,y:1080,width:960,height:960)) == CGPoint(x:0.5,y:0.75),"above primary")
+    var p = Profile()
+    p.schedule = true
+    check(p.at(6)==25 && p.at(7)==9 && p.at(19)==25,"schedule")
+    p.sunrise = 19;p.sunset = 6
+    check(p.at(23)==9 && p.at(11)==25,"overnight")
+    let json = try! JSONEncoder().encode(p)
+    let copy = try! JSONDecoder().decode(Profile.self,from:json)
+    check(copy == p && copy.safe,"local preset")
+    p.scene = -42;check(!p.safe,"invalid theme")
+    p = Profile();p.zoom = 999; check(!p.safe,"invalid zoom")
+    for id in [10,13,20] {
+        let pack = Poses(id)!
+        check(pack.frame(0)?.width == 960 && pack.frame(pack.offsets.count) == nil,"pose bounds \(id)")
+        if id != 13 {check(pack.frame(589)?.height == 416,"pose crop")}
+    }
+    var motion = Motion()
+    motion.toss(1.3)
+    for _ in 0..<900 {
+        motion.advance(1/30,CGPoint(x:0.1,y:0.1),23)
+        if motion.ball < 0 || motion.ball > 1 || motion.high < 0 {fatalError("ball")}
+    }
+    check(motion.nap>0.9 && motion.smile>0.9,"sleep, smile and ball bounds")
+    let canvas = Canvas()
+    for id in World.library.map({$0.id})+[20] {
+        autoreleasepool {
+            let p = Profile(scene:id)
+            check(Images.get("tile\(id).jpg") != nil,"thumbnail \(id)")
+            let size = CGSize(width:960,height:540)
+            for _ in 0..<10 {canvas.draw(size,p,CGPoint(x:0.28,y:0.42),0.05,eco:false)}
+            let a = screenshot(canvas,folder.appendingPathComponent("\(id)-a.png"))
+            for frame in 0..<36 {
+                canvas.draw(size,p,CGPoint(x:0.80,y:0.78),1/30,eco:frame>30)
+            }
+            let b = screenshot(canvas,folder.appendingPathComponent("\(id)-b.png"))
+            check(a != b,"scene changes \(id)")
+            check(canvas.nodes.count < 120,"bounded layer count \(id)")
+            for sz in [CGSize(width:384,height:768),CGSize(width:1024,height:360),CGSize(width:512,height:512)] {
+                canvas.draw(sz,p,nil,5,eco:true)
+                check(canvas.layer.bounds.size == sz,"layout \(sz)")
+            }
+        }
+    }
+    canvas.clear()
+    check(canvas.nodes.isEmpty,"released layers")
+    print("PASS offline macOS renderer. No physical display or battery measurement.")
+}
