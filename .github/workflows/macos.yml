@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: deskalive-native-preview
+  group: deskalive-macos-universal
   cancel-in-progress: true
 
 jobs:
@@ -27,7 +27,15 @@ jobs:
           retention-days: 1
   build:
     needs: artwork
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            cpu: arm64
+          - os: macos-26-intel
+            cpu: x86_64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -37,34 +45,19 @@ jobs:
         with:
           name: Native-art
           path: mac-art
-      - name: Build Universal 2 app and run Apple silicon checks
-        run: bash macOS/build.sh
+      - name: Build Universal 2 and test the native slice
+        run: |
+          test "$(uname -m)" = "${{ matrix.cpu }}"
+          bash macOS/build.sh
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-screenshots
+          name: Mac-evidence-${{ matrix.cpu }}
           path: Evidence
           retention-days: 7
       - uses: actions/upload-artifact@v6
         with:
-          name: DeskAlive-macOS-Universal-Preview
+          name: DeskAlive-macOS-Universal-Preview-${{ matrix.cpu }}
           path: MacPreview
           if-no-files-found: error
           retention-days: 14
-  intel:
-    needs: build
-    runs-on: macos-15-intel
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: DeskAlive-macOS-Universal-Preview
-      - name: Check archive and run Intel tests
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = x86_64
-          shasum -a 256 -c SHA256SUMS.txt
-          ditto -x -k DeskAlive-macOS-Preview.zip .
-          codesign --verify --strict DeskAlive.app
-          ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
-          ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
