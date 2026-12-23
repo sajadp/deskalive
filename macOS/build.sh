@@ -38,5 +38,6 @@ mkdir -p MacPreview
 ditto -c -k --keepParent "$app" MacPreview/DeskAlive-macOS-Preview.zip
 ditto -x -k MacPreview/DeskAlive-macOS-Preview.zip "$dest/check"
 codesign --verify --strict "$dest/check/DeskAlive.app"
+"$dest/check/DeskAlive.app/Contents/MacOS/DeskAlive" --self-test
 cd MacPreview
 shasum -a 256 DeskAlive-macOS-Preview.zip | tee SHA256SUMS.txt

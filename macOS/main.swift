@@ -45,7 +45,24 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 v.cacheDisplay(in:v.bounds,to:rep)
                 try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
                 print("PASS AppKit panel, preview switch, pause and click-through window configuration")
-                exit(0)
+                if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
+                    // Exercise only the ephemeral Actions desktop. No OS wallpaper
+                    // preference is written and the normal defaults are isolated.
+                    self.store.activate(true)
+                    let windows = NSApp.windows.compactMap { $0 as? DesktopWindow }.filter { $0.isVisible }
+                    precondition(windows.count == NSScreen.screens.count)
+                    for display in NSScreen.screens {
+                        let screenWindow = windows.first(where: { $0.frame == display.frame })!
+                        precondition(screenWindow.ignoresMouseEvents && !screenWindow.canBecomeKey)
+                        precondition(screenWindow.surface.updates > 0)
+                    }
+                    self.store.activate(false)
+                    precondition(windows.allSatisfy { !$0.isVisible })
+                    print("PASS temporary desktop windows on \(windows.count) virtual screens, teardown verified")
+                    self.store.selection = Profile(scene:25)
+                    self.store.start(test:true)
+                    Probe(self.store,self.panel).run()
+                } else { exit(0) }
             }
             return
         }

@@ -17,6 +17,8 @@ final class Surface: NSView {
     var profile = Profile()
     var photo: URL?
     var preview = false
+    private(set) var updates = 0
+    var synthetic: Bool?
     var drag: ((CGPoint)->Void)?
     var changed = true
     private var tick: Timer?
@@ -45,6 +47,10 @@ final class Surface: NSView {
         if preview && profile.scene == 23 { world.motion.toss(0.76) }
     }
     private var mouse: CGPoint? {
+        if let moving = synthetic {
+            let time = ProcessInfo.processInfo.systemUptime
+            return moving ? CGPoint(x:0.5+0.42*cos(time*1.8),y:0.5+0.38*sin(time*3)) : CGPoint(x:0.5,y:0.5)
+        }
         guard let win = window else { return nil }
         return Monitor.local(NSEvent.mouseLocation,win.convertToScreen(convert(bounds,to:nil)))
     }
@@ -82,6 +88,7 @@ final class Surface: NSView {
             && world.motion.rest > 2 && cursor == lastCursor { return }
         lastCursor = cursor
         world.draw(bounds.size,profile,cursor,dt,eco:saving,background:photo)
+        updates += 1
         changed = false
     }
     private var lastCursor: CGPoint?
@@ -152,9 +159,9 @@ final class Store: ObservableObject {
             self.selection = next
         }
     }
-    func start() {
+    func start(test: Bool = false) {
         topology()
-        if defaults.bool(forKey:"resume") { activate(true) }
+        if !test && defaults.bool(forKey:"resume") { activate(true) }
         timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in self?.refresh() }
         timer?.tolerance = 0.22
     }
