@@ -17,7 +17,7 @@ for arch in arm64 x86_64; do
         -framework QuartzCore -framework ImageIO -o "$dest/$arch"
 done
 xcrun lipo -create "$dest/arm64" "$dest/x86_64" -output "$bundle/MacOS/DeskAlive"
-xcrun lipo -verify_arch arm64 x86_64 "$bundle/MacOS/DeskAlive"
+xcrun lipo "$bundle/MacOS/DeskAlive" -verify_arch arm64 x86_64
 xcrun lipo -archs "$bundle/MacOS/DeskAlive"
 mkdir -p "$dest/DeskAlive.iconset"
 for dim in 16 32 128 256 512; do

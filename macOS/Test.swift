@@ -16,7 +16,8 @@ private func screenshot(_ world:Canvas,_ dest:URL) -> Data {
     let image = ctx.makeImage()!
     let png = CGImageDestinationCreateWithURL(dest as CFURL,UTType.png.identifier as CFString,1,nil)!
     CGImageDestinationAddImage(png,image,nil)
-    check(CGImageDestinationFinalize(png) && Set(data.prefix(100000)).count > 10,"image \(dest.lastPathComponent)")
+    let samples = stride(from:0,to:data.count,by:113).map { data[$0] }
+    check(CGImageDestinationFinalize(png) && Set(samples).count > 10,"image \(dest.lastPathComponent)")
     return data
 }
 func runTests() {
