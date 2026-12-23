@@ -1,0 +1,1 @@
+"DeskAlive for macOS" is a native engineering preview for macOS 13 and later. It is separate from the stable Windows release. See [Testing.md](Testing.md) for build instructions and known limitations.
