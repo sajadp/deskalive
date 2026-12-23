@@ -236,7 +236,7 @@ sealed partial class Lagoon{
  readonly Label audioLevel=new Label();
  void ExtraControls(){
   Place(beaconSide,26,566,141,44);Place(beaconHome,170,566,45,44);
-  beaconSide.Click+=delegate{profiles.BeaconDisplay=1-profiles.BeaconDisplay;MoveBeacon();};
+  beaconSide.Click+=delegate{profiles.BeaconDisplay=(profiles.BeaconIndex(displays.Length)+1)%Math.Max(1,displays.Length);MoveBeacon();};
   beaconHome.Click+=delegate{PositionBeacon(new Point(art.Width/2,art.Height/2));};
   Place(audioMode,26,566,240,44);Place(sensitivity,282,566,245,44);Place(audioLevel,530,566,174,44);
   audioMode.Click+=delegate{options.Audio=(options.Audio+1)%3;CloseMeters();ChangedWorld(false);Labels();};
@@ -262,7 +262,8 @@ sealed partial class Lagoon{
   bool polar=chosen==16,aurora=chosen==25,rug=chosen==24;
   beaconSide.Visible=polar&&selected==DisplayRole.Span;beaconHome.Visible=polar;
   beaconHome.Left=U(beaconSide.Visible?170:26);
-  beaconSide.Text=profiles.BeaconDisplay==0?T("فانوس روی اصلی","On primary"):T("فانوس روی دوم","On second");
+  int side=profiles.BeaconIndex(displays.Length);
+  beaconSide.Text=displays.Length>2?DisplayName(side+1):side==0?T("فانوس روی اصلی","On primary"):T("فانوس روی دوم","On second");
   NameButton(beaconHome,T("وسط نمایشگر","Center beacon"),Mark.Reset,true);
   padding.SetBounds(U(polar?223:26),U(566),U(polar?261:337),U(44));
   paddingTitle.SetBounds(U(polar?487:399),U(566),U(polar?217:305),U(44));
@@ -304,13 +305,14 @@ sealed partial class Lagoon{
   g.Restore(st);
  }
  bool ConfirmTarget(bool image){
-  if(displays.Length!=2||testMode)return true;
+  if(displays.Length<2||testMode)return true;
   var role=selected;
-  string screen=role==DisplayRole.Span?T("هر دو نمایشگر به‌صورت سرتاسری","both displays as one"):
-    role==DisplayRole.Primary?T("نمایشگر اصلی","the primary display"):T("نمایشگر دوم","the second display");
+  var snapshot=displays;
+  string screen=role==DisplayRole.Span?T("همهٔ نمایشگرها به‌صورت سرتاسری","all displays as one"):
+    role==DisplayRole.Primary?T("نمایشگر اصلی","the primary display"):DisplayName((int)role);
   string question=T(image?"این عکس روی ":"این تم روی ",image?"Apply this photo to ":"Apply this theme to ")+screen+T(" اعمال شود؟","?");
   return MessageBox.Show(this,question,"DeskAlive",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes
-   &&role==selected&&displays.Length==2&&!topologyDirty;
+   &&role==selected&&snapshot==displays&&!topologyDirty;
  }
  void Photo(string file){
   if(!ConfirmTarget(true))return;
@@ -340,9 +342,9 @@ sealed partial class Lagoon{
  }
  string AttachmentMessage(){
   switch(issue){
-   case AttachmentIssue.Monitors:return T("یک یا دو نمایشگر در حالت گسترش لازم است.","Use one display or two in Extend mode.");
+   case AttachmentIssue.Monitors:return T("در تنظیمات ویندوز حالت گسترش نمایشگرها را انتخاب کن.","Choose Extend in Windows display settings.");
    case AttachmentIssue.Resolution:return T("وضوح نمایشگر خارج از محدوده است. وضوح پایین‌تری انتخاب کن.","Unsupported display size. Try a lower resolution.");
-   case AttachmentIssue.SpanBudget:return T("سرتاسری از سقف ۹۶ مگابایت گذشت. «اصلی» را بزن.","Span exceeds 96 MiB. Select Primary or Secondary.");
+   case AttachmentIssue.SpanBudget:return T("سرتاسری از سقف ۹۶ مگابایت گذشت. یک نمایشگر را انتخاب کن.","Span exceeds 96 MiB. Choose an individual display.");
    case AttachmentIssue.Memory:return T("حافظه کافی نیست. وضوح را کاهش بده.","Not enough memory. Reduce display resolution.");
    case AttachmentIssue.Scaling:return T("مقیاس نمایشگر را بین ۱۰۰ تا ۳۰۰ درصد بگذار.","Set display scaling to 100–300%.");
    case AttachmentIssue.Icons:return T("نمایش آیکن‌های دسکتاپ را روشن کن.","Enable Show desktop icons.");

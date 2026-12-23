@@ -48,9 +48,9 @@ class OptionsTest {
    File.Delete(Path.Combine(scratch,"usage-v1.txt"));
    Directory.Delete(scratch);
    var current=new Version(Releases.VersionText);
-   Check(Releases.Parse("{\"tag_name\":\"v0.6.1\"}")<current,"previous release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.8.0\"}")<current,"previous release");
    Check(Releases.Parse("{\"tag_name\":\"v0.9.0\"}")>current,"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.8.0\"}")==current,"same release");
+   Check(Releases.Parse("{\"tag_name\":\"0.8.1\"}")==current,"same release");
    string asset="DeskAlive-0.9.0-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.9.0/"+asset;
    string jsonAsset="{\"tag_name\":\"v0.9.0\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
    Check(Releases.Read(jsonAsset).Download==url&&Releases.Read(jsonAsset.Replace("github.com","example.org")).Download==null,"exact ZIP or release fallback");

@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="DeskAlive" Manufacturer="Sajad Parvaneh" Version="0.8.0" Language="1033"
+  <Package Name="DeskAlive" Manufacturer="Sajad Parvaneh" Version="0.8.1" Language="1033"
            UpgradeCode="34FA2F03-E976-4CAA-9F6A-B6EC5F0D718C" Scope="perUser" InstallerVersion="500">
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer DeskAlive is installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />

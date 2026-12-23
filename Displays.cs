@@ -72,6 +72,7 @@ sealed class DisplayInfo {
                    Math.Min(Bounds.Bottom-1,anchor.Y+half+(int)(9*Scale)));
  }
 }
+// Persisted slot 0 is Span. Slots 1..N follow the primary-first snapshot.
 enum DisplayRole { Span, Primary, Secondary }
 enum AttachmentIssue { None, Explorer, Monitors, Resolution, Scaling, Icons, SpanBudget, Memory }
 sealed class DisplayPlan {
@@ -81,13 +82,14 @@ sealed class DisplayPlan {
  public readonly int Factor;
  public readonly Size Canvas;
  public const long BufferLimit=96L*1024*1024;
- DisplayPlan(DisplayRole role,Rectangle area,float scale){
-  Role=role;Area=area;
-  // Independent 5K/8K output can render at half resolution. Span must
-  // always pass the original full-resolution 96 MiB preflight.
-  Factor=role!=DisplayRole.Span&&!WithinBudget(area.Size)?2:1;
-  Canvas=new Size((area.Width+Factor-1)/Factor,(area.Height+Factor-1)/Factor);
-  Scale=scale/Factor;
+ // Keep the aggregate main bitmap budget within the previous two-display
+ // worst case. Auxiliary textures, window surfaces and the preview are extra.
+ public const long TotalLimit=2*BufferLimit;
+ public long Bytes{get{return 12L*Canvas.Width*Canvas.Height;}}
+ DisplayPlan(DisplayRole role,Rectangle area,float scale,int factor){
+  Role=role;Area=area;Factor=factor;
+  Canvas=new Size((area.Width+factor-1)/factor,(area.Height+factor-1)/factor);
+  Scale=scale/factor;
  }
  public Point Local(Point screen){return new Point((screen.X-Area.X)/Factor,(screen.Y-Area.Y)/Factor);}
  public static bool FitsDisplay(Size size){
@@ -98,27 +100,56 @@ sealed class DisplayPlan {
   // Divide first, so even malformed positive Int32 dimensions cannot wrap.
   return size.Width>0&&size.Height>0&&(long)size.Width*size.Height<=BufferLimit/(3*4);
  }
+ static DisplayPlan Independent(DisplayInfo d,int i,int factor){
+  return new DisplayPlan((DisplayRole)(i+1),d.Bounds,d.Scale,factor);
+ }
  public static AttachmentIssue Create(DisplayInfo[] devices,DisplayRole role,out DisplayPlan[] plans){
   plans=null;
-  if(devices.Length<1||devices.Length>2||!devices[0].Primary)return AttachmentIssue.Monitors;
-  foreach(var d in devices){
+  if(devices==null||devices.Length==0)return AttachmentIssue.Monitors;
+  for(int i=0;i<devices.Length;i++){
+   var d=devices[i];
+   if(d==null||d.Primary!=(i==0))return AttachmentIssue.Monitors;
    if(!FitsDisplay(d.Bounds.Size))return AttachmentIssue.Resolution;
    if(d.Dpi<96||d.Dpi>288)return AttachmentIssue.Scaling;
+   for(int j=0;j<i;j++)if(d.Bounds.IntersectsWith(devices[j].Bounds))return AttachmentIssue.Monitors;
   }
-  var a=devices[0];
-  var first=new DisplayPlan(DisplayRole.Primary,a.Bounds,a.Scale);
-  if(devices.Length==1){plans=new[]{first};return AttachmentIssue.None;}
-  var b=devices[1];
-  if(b.Primary||a.Bounds.IntersectsWith(b.Bounds))return AttachmentIssue.Monitors;
-  if(role==DisplayRole.Span){
-   var area=Rectangle.Union(a.Bounds,b.Bounds);
+  var area=Desktop(devices);
+  if(area.Width<=0||area.Height<=0)return AttachmentIssue.Resolution;
+  if(role==DisplayRole.Span&&devices.Length>1){
    if(!WithinBudget(area.Size))return AttachmentIssue.SpanBudget;
-   plans=new[]{new DisplayPlan(DisplayRole.Span,area,a.Scale)};
-  }else plans=new[]{first,new DisplayPlan(DisplayRole.Secondary,b.Bounds,b.Scale)};
+   plans=new[]{new DisplayPlan(DisplayRole.Span,area,devices[0].Scale,1)};
+   return AttachmentIssue.None;
+  }
+  var independent=new DisplayPlan[devices.Length];
+  long total=0;
+  for(int i=0;i<devices.Length;i++){
+   var d=devices[i];
+   independent[i]=Independent(d,i,WithinBudget(d.Bounds.Size)?1:2);
+   total+=independent[i].Bytes;
+  }
+  // Reduce the largest canvases first. Break ties in favour of the primary.
+  // No Scene, GDI bitmap or Explorer child is allocated during planning.
+  while(total>TotalLimit){
+   int largest=-1;
+   for(int i=independent.Length-1;i>=0;i--){
+    var p=independent[i];
+    if(p.Canvas.Width<640||p.Canvas.Height<640)continue;
+    if(largest<0||p.Bytes>independent[largest].Bytes)largest=i;
+   }
+   if(largest<0)return AttachmentIssue.Memory;
+   var old=independent[largest];
+   var next=Independent(devices[largest],largest,old.Factor*2);
+   total+=next.Bytes-old.Bytes;
+   independent[largest]=next;
+  }
+  plans=independent;
   return AttachmentIssue.None;
  }
  public static Rectangle Desktop(DisplayInfo[] devices){
-  return devices.Length==2?Rectangle.Union(devices[0].Bounds,devices[1].Bounds):devices[0].Bounds;
+  if(devices==null||devices.Length==0)return Rectangle.Empty;
+  var area=devices[0].Bounds;
+  for(int i=1;i<devices.Length;i++)area=Rectangle.Union(area,devices[i].Bounds);
+  return area;
  }
  public List<Point> Icons(DisplayInfo[] devices,List<Point> input,Point origin,int spacing){
   var result=new List<Point>();

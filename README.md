@@ -6,15 +6,15 @@
 
 [▶ Original film with sound · ویدیو با صدا](https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775) &nbsp; · &nbsp; [Full HD MP4](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
 
-# DeskAlive 0.8.0
+# DeskAlive 0.8.1
 
 **[Growth dashboard · داشبورد دانلود، ستاره‌ها و فعالیت هفتگی](STATS.md)**
 
 **11 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
 
-**[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)**
+**[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)**
 
-[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.8.0)
+[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.8.1)
 
 </div>
 
@@ -46,6 +46,8 @@ Turn on **Window kitten** in the title bar and activate a wallpaper. The kitten 
 </div>
 
 ## What's new
+
+**0.8.1** fixes a problem that prevented wallpaper activation with three or more displays in Extend mode. Choose a display above the preview to set its wallpaper.
 
 ### A coral beach around your folders
 
@@ -80,18 +82,18 @@ Choose **Scene settings** above the gallery. Weather and event controls are avai
 
 ## Get started
 
-**Already using 0.8.0?** This rebuild keeps the same version number. Download the MSI or ZIP again to get the changes. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
+**Already using 0.8.0?** Use **Check updates** or download the 0.8.1 MSI or ZIP. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
 
 | Choose one | How to run it |
 |---|---|
-| **[Windows installer · MSI](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)** | Install for your user account and launch from Start. Remove through Installed apps. |
-| **[Portable · ZIP](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)** | Extract the archive to a folder you plan to keep. Run `DeskAlive.exe` as a regular user. |
+| **[Windows installer · MSI](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** | Install for your user account and launch from Start. Remove through Installed apps. |
+| **[Portable · ZIP](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)** | Extract the archive to a folder you plan to keep. Run `DeskAlive.exe` as a regular user. |
 
 1. Keep desktop icons visible. Choose **English** or **فارسی** in the title bar.
-2. Select a display and preview a scene. In Extend, each display can have a different look. Span uses one canvas across both screens.
+2. Select a display and preview a scene. In Extend, each display can have a different look. Span uses one canvas across all screens when it fits the 96 MiB buffer limit.
 3. Select **Activate wallpaper**. Double-click the purple tray icon to return. Right-click to pause, deactivate or quit.
 
-Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Windows Media Foundation. The EXE and MSI are unsigned. Compare your download with the [published SHA-256 values](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt). [English guide](Readme-en.txt) · [All versions](https://github.com/sajadp/deskalive/releases)
+Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Windows Media Foundation. The EXE and MSI are unsigned. Compare your download with the [published SHA-256 values](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt). [English guide](Readme-en.txt) · [All versions](https://github.com/sajadp/deskalive/releases)
 
 ## Performance
 
@@ -115,7 +117,9 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 <div dir="rtl">
 
-**[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt)
+**[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt)
+
+**نسخهٔ ۰٫۸٫۱** مشکل فعال‌سازی والپیپر روی سه نمایشگر یا بیشتر را در حالت Extend برطرف می‌کند. برای انتخاب تم هر نمایشگر، از فهرست بالای پیش‌نمایش استفاده کن.
 
 در نسخهٔ **۰٫۸٫۰** پوشه‌ها را کنار هم بگذار تا لنج چوبی کنار بزرگ‌ترین جزیرهٔ خلیج فارس پهلو بگیرد. بین مرجان‌ها دلفین را دنبال کن. توی تالاب شب‌تاب هم حرکت ماوس موج‌های کوتاهی می‌سازد که آرام محو می‌شوند.
 
@@ -123,7 +127,7 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 ![رابط فارسی و ساحل خلیج فارس](media/light-fa-080.webp)
 
-۱. اگر نسخهٔ اولیهٔ ۰٫۸٫۰ را داری، همین نسخه را دوباره دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
+۱. اگر نسخهٔ ۰٫۸٫۰ را داری، «بررسی نسخه» را بزن یا نسخهٔ ۰٫۸٫۱ را دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
 
 ۲. نمایش آیکن‌های دسکتاپ را روشن بگذار، نمایشگر و تم را انتخاب کن و «فعال‌کردن والپیپر» را بزن. برای بازگشت به تنظیمات روی آیکن بنفش کنار ساعت دو بار کلیک کن.
 

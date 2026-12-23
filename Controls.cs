@@ -123,6 +123,7 @@ sealed class Choice:Control {
   e.SuppressKeyPress=true;
  }
  protected override void OnClick(EventArgs e){Focus();Open();base.OnClick(e);}
+ internal void CloseMenu(){if(menu.Visible)menu.Close();}
  internal void Open(){
   if(menu.Visible)return;
   while(menu.Items.Count>0)menu.Items[0].Dispose();

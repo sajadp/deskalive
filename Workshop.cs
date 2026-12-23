@@ -95,7 +95,7 @@ sealed partial class Lagoon {
     using(var source=new ShareScene(p,size,tab==1&&watermark)){
      var old=proof.Image;proof.Image=source.Next(20);if(old!=null)old.Dispose();
     }
-    title.Text=NameOf(p.Theme)+"   ·   "+(slot==0?L("سرتاسری","Span"):slot==1?L("اصلی","Primary"):L("دوم","Second"));
+    title.Text=NameOf(p.Theme)+"   ·   "+host.DisplayName(slot);
    }catch(Exception){Notice(L("پیش‌نمایش در دسترس نیست","Preview unavailable"));}
   }
   bool Ready(){
