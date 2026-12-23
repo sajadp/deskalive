@@ -20,6 +20,20 @@
 
 Move a folder and watch the shoreline change. Pull back a Persian rug to find the icons underneath. Play a song and watch the sky light up.
 
+## DeskAlive for Mac · نسخهٔ مک
+
+**[Explore the Mac preview](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md)** &nbsp; · &nbsp; **[Download for Mac · 0.1.0 ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Release notes & SHA-256](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1)
+
+Toss yarn to a kitten, trace ripples under the northern lights, or place islands under your Finder icons. The native Mac preview includes **11 offline wallpapers** in one download for Apple silicon and Intel. It targets macOS 13 and later. This build has a test signature and hasn’t been notarized by Apple, so macOS may block it.
+
+Windows remains the stable release. We’re working on bringing DeskAlive to more platforms. The videos and setup guide below show the Windows version.
+
+<div dir="rtl">
+
+**[راهنمای فارسی مک](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#فارسی)** · نسخهٔ آزمایشی مک با ۱۱ والپیپر آفلاین برای اینتل و اپل سیلیکون آماده است. این نسخه هنوز امضای رسمی و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. نسخهٔ پایدار ویندوز از بالای صفحه در دسترس است. روی نسخه‌های پلتفرم‌های دیگر هم کار می‌کنیم.
+
+</div>
+
 ## Video gallery
 
 **[فیلم هر تم را جدا ببین](media/previews/)** · Select a preview for its 8-second MP4. Milo and Miro share one tile in the app.
