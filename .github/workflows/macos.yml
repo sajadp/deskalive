@@ -27,15 +27,8 @@ jobs:
           retention-days: 1
   build:
     needs: artwork
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-26
-            cpu: arm64
-          - os: macos-26-intel
-            cpu: x86_64
-    runs-on: ${{ matrix.os }}
+    name: Universal ZIP and Intel tests
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -47,17 +40,42 @@ jobs:
           path: mac-art
       - name: Build Universal 2 and test the native slice
         run: |
-          test "$(uname -m)" = "${{ matrix.cpu }}"
+          test "$(uname -m)" = x86_64
           bash macOS/build.sh
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-evidence-${{ matrix.cpu }}
+          name: Mac-evidence-Intel
           path: Evidence
           retention-days: 7
       - uses: actions/upload-artifact@v6
         with:
-          name: DeskAlive-macOS-Universal-Preview-${{ matrix.cpu }}
+          name: DeskAlive-macOS-Universal-Preview
           path: MacPreview
           if-no-files-found: error
           retention-days: 14
+  apple:
+    name: Verify the same ZIP on Apple silicon
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: DeskAlive-macOS-Universal-Preview
+      - name: Validate archive and run the native arm64 slice
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          shasum -a 256 -c SHA256SUMS.txt
+          ditto -x -k DeskAlive-macOS-Preview.zip .
+          codesign --verify --strict DeskAlive.app
+          xcrun lipo DeskAlive.app/Contents/MacOS/DeskAlive -verify_arch arm64 x86_64
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Mac-evidence-Apple
+          path: Evidence
+          retention-days: 7
