@@ -1,1 +1,80 @@
-"DeskAlive for macOS" is a native engineering preview for macOS 13 and later. It is separate from the stable Windows release. See [Testing.md](Testing.md) for build instructions and known limitations.
+# DeskAlive for Mac
+
+Toss a ball of yarn to a kitten. Skim the lake under the northern lights. Or give the folders on your desktop their own islands.
+
+**11 interactive wallpapers · Apple silicon and Intel · English and فارسی**
+
+**[Download the Mac preview · 0.1.0 · 27.5 MB](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
+
+> **Before you download**  
+> This preview targets macOS 13 or later. It has a local test signature and hasn’t been signed with an Apple Developer ID or notarized by Apple. Gatekeeper may block it. Keep macOS security protections enabled. [How Apple checks downloaded apps](https://support.apple.com/en-us/102445)
+
+![DeskAlive for Mac with Kitten & Yarn selected, the Toss yarn button and the display picker](../media/Mac-Studio.png)
+
+*The Mac app running on GitHub’s Intel test machine. You can try a scene in Studio before it takes over your desktop.*
+
+## Start with a little movement
+
+1. Open `DeskAlive-macOS-Preview.zip`, move **DeskAlive** to Applications and open it. The same app runs on both Mac architectures.
+2. Pick a display at the top. Choose **Kitten & Yarn**, move the pointer over the kitten’s head, then click **Toss yarn** in Studio.
+3. Select **Activate wallpaper**. The wallpaper sits behind Finder icons and leaves clicks to the desktop. Close Studio and use the menu bar icon to reopen it, pause, deactivate or quit.
+
+| Persian Gulf | Northern Lights | Liquid Glass |
+|:---:|:---:|:---:|
+| ![Two islands placed using sample icon coordinates](../media/Mac-Gulf.png) | ![Green and violet light reflected in a lake](../media/Mac-Aurora.png) | ![Frosted glass panels over a snowy village](../media/Mac-Glass.png) |
+| Place islands under your icons. | Move across the water to bend the reflection. | Choose **Photo…** to use your own background. |
+
+These frames come from the Mac renderer. The islands use sample icon positions. The glass example uses a bundled image.
+
+**Give each display its own rhythm.** Pick a scene for the day and another for the night in Settings. Choose their start times for each display. Turn on **Always use Eco** if you prefer less motion. Launch at login is off by default.
+
+## What stays on your Mac
+
+- **Offline by default.** All 11 scenes are bundled. This preview needs no account, sends no usage reports and requests neither microphone nor screen recording access.
+- **Finder alignment is optional.** In Persian Gulf, Glow Lagoon or Polar Light, click **Align with Finder** to request icon positions once. macOS may ask for Automation permission. DeskAlive keeps up to 80 positions per display in memory. It doesn’t request file names or move files. After rearranging icons, click again to refresh or choose **Original layout** to clear the alignment.
+- **Your photos stay local.** DeskAlive remembers the path to the background you choose. Exported Mac presets omit photo paths and login settings.
+
+## How the preview was tested
+
+The [same ZIP](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) passed automated tests on [Apple silicon with macOS 15](https://github.com/sajadp/deskalive/actions/runs/51445701954/job/158975790135) and [Intel with macOS 26](https://github.com/sajadp/deskalive/actions/runs/51445701954/job/158974582532). Each hosted Mac rendered all 11 scenes, switched the preview, paused it, then created and closed a wallpaper window on one virtual display.
+
+The app reduces animation on battery and stops its animation timers when macOS reports a window is fully hidden. In the short Northern Lights preview test, both machines recorded **zero frame updates** while paused or hidden. We haven’t measured laptop battery life or tested a physical multi-monitor setup. Finder alignment was tested with sample coordinates. We’d especially like feedback on Finder, Spaces, external displays and macOS 13–14.
+
+<details>
+<summary>Check the download and inspect the source</summary>
+
+Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks file integrity. Apple signing and notarization are separate checks.
+
+[Source for 0.1.0](https://github.com/sajadp/deskalive/tree/1876fd97ca278700f15ca327dad0ad334161948e/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/1876fd97ca278700f15ca327dad0ad334161948e/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/51445701954)
+
+</details>
+
+## Coming from Windows?
+
+The Mac preview uses Swift, SwiftUI, AppKit and Core Animation. Some interactions differ. Position the Persian rug in Studio and hover over a corner to fold it. Snow stays inside the wallpaper. Window kitten, audio reactions, video export and a single wallpaper spanning multiple screens are currently available on [Windows](https://github.com/sajadp/deskalive/tree/main) only.
+
+[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.0%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
+
+## فارسی
+
+<div dir="rtl">
+
+پیش‌نمایش DeskAlive برای مک ۱۱ والپیپر تعاملی دارد. به اینترنت و حساب کاربری نیاز ندارد و آمار استفاده نمی‌فرستد. نسخهٔ هدف macOS ۱۳ به بالاست. همین فایل روی مک‌های مجازی گیت‌هاب با تراشهٔ اپل و macOS ۱۵ و اینتل و macOS ۲۶ تست شده است.
+
+**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt)
+
+برنامه هنوز امضای رسمی توسعه‌دهنده و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. تنظیمات امنیتی را روشن نگه دار.
+
+فایل فشرده را باز کن، DeskAlive را به پوشهٔ Applications منتقل کن و برنامه را باز کن. زبان فارسی را از بالای پنجره انتخاب کن. اول در «پیشی و کاموا» دکمهٔ «پرتاب کاموا» را امتحان کن. بعد از فعال‌سازی، از آیکن نوار منوی مک می‌توانی برنامه را متوقف کنی یا والپیپر را برداری.
+
+در تم‌های جزیره‌ای، «هماهنگی با Finder» اختیاری است. هر بار فقط جای آیکن‌ها را می‌خواند. بعد از جابه‌جایی آیکن‌ها دوباره دکمه را بزن. چیدمان چند نمایشگر واقعی و مصرف باتری هنوز نیاز به تست دارند.
+
+</div>
+
+Created by [Sajad Parvaneh](https://sajadparvaneh.ir/) · [Copyright](../COPYRIGHT.md) · [DeskAlive for Windows](https://github.com/sajadp/deskalive/releases/latest)
