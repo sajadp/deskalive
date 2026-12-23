@@ -217,7 +217,8 @@ final class Store: ObservableObject {
         p.scene = p.at(Calendar.current.component(.hour,from:Date()))
         let next = [0,9,16].contains(p.scene) ? anchors[key] : nil
         if view.world.icons != next { view.world.icons = next;view.changed = true }
-        view.referenceWidth = screens.first(where:{screenID($0)==key})?.frame.width ?? 0
+        let screenWidth: CGFloat = screens.first(where:{screenID($0)==key})?.frame.width ?? 0
+        view.referenceWidth = Double(screenWidth)
         let file = [11,24].contains(p.scene) ? photos[key].map { URL(fileURLWithPath:$0) } : nil
         if p != view.profile || file != view.photo {
             view.profile = p; view.photo = file;view.changed = true
