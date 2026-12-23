@@ -1,0 +1,70 @@
+name: DeskAlive macOS preview
+on:
+  push:
+    branches: [macos/preview]
+    paths: ['macOS/**', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+concurrency:
+  group: deskalive-native-preview
+  cancel-in-progress: true
+
+jobs:
+  artwork:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Generate and verify offline artwork
+        run: ./macOS/Artwork.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Native-art
+          path: mac-art
+          if-no-files-found: error
+          retention-days: 1
+  build:
+    needs: artwork
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: Native-art
+          path: mac-art
+      - name: Build Universal 2 app and run Apple silicon checks
+        run: bash macOS/build.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Mac-screenshots
+          path: Evidence
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DeskAlive-macOS-Universal-Preview
+          path: MacPreview
+          if-no-files-found: error
+          retention-days: 14
+  intel:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: DeskAlive-macOS-Universal-Preview
+      - name: Check archive and run Intel tests
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          shasum -a 256 -c SHA256SUMS.txt
+          ditto -x -k DeskAlive-macOS-Preview.zip .
+          codesign --verify --strict DeskAlive.app
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
