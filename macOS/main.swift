@@ -32,42 +32,55 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
             store.choose(screenID(screen))
             open()
             DispatchQueue.main.asyncAfter(deadline:.now()+0.9) {
-                guard self.panel.isVisible, let v = self.panel.contentView else {fatalError("No panel")}
+                guard self.panel.isVisible else { fatalError("No panel") }
                 self.store.selection = Profile(scene:23)
                 self.store.preview.paint(force:true)
                 precondition(self.store.preview.world.id == 23)
                 self.store.setPaused(true); self.store.setPaused(false)
-                let test = DesktopWindow(screen)
-                precondition(test.ignoresMouseEvents && !test.canBecomeKey)
-                precondition(test.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)))
-                test.close()
-                let rep = v.bitmapImageRepForCachingDisplay(in:v.bounds)!
-                v.cacheDisplay(in:v.bounds,to:rep)
-                try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
-                print("PASS AppKit panel, preview switch, pause and click-through window configuration")
-                if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
-                    // Exercise only the ephemeral Actions desktop. No OS wallpaper
-                    // preference is written and the normal defaults are isolated.
-                    self.store.activate(true)
-                    let windows = NSApp.windows.compactMap { $0 as? DesktopWindow }.filter { $0.isVisible }
-                    precondition(windows.count == NSScreen.screens.count)
-                    for display in NSScreen.screens {
-                        let screenWindow = windows.first(where: { $0.frame == display.frame })!
-                        precondition(screenWindow.ignoresMouseEvents && !screenWindow.canBecomeKey)
-                        precondition(screenWindow.surface.updates > 0)
-                    }
-                    self.store.activate(false)
-                    precondition(windows.allSatisfy { !$0.isVisible })
-                    print("PASS temporary desktop windows on \(windows.count) virtual screens, teardown verified")
-                    self.store.selection = Profile(scene:25)
-                    self.store.start(test:true)
-                    Probe(self.store,self.panel).run()
-                } else { exit(0) }
+                // AppKit paints the canvas immediately. Give SwiftUI a separate
+                // run loop turn to update the selected row, label and controls.
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.6) {
+                    self.checkStudio()
+                }
             }
             return
         }
         store.start(); menu()
         if !store.running { open() }
+    }
+
+    private func checkStudio() {
+        guard panel.isVisible, let v = panel.contentView else { fatalError("Panel closed") }
+        precondition(store.selection.scene == 23 && store.preview.world.id == 23)
+        v.layoutSubtreeIfNeeded()
+        v.displayIfNeeded()
+        guard let screen = panel.screen ?? NSScreen.screens.first else { fatalError("No display") }
+        let test = DesktopWindow(screen)
+        precondition(test.ignoresMouseEvents && !test.canBecomeKey)
+        precondition(test.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)))
+        test.close()
+        let rep = v.bitmapImageRepForCachingDisplay(in:v.bounds)!
+        v.cacheDisplay(in:v.bounds,to:rep)
+        try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
+        print("PASS AppKit panel, preview switch, pause and click-through window configuration")
+        if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
+            // Exercise only the ephemeral Actions desktop. No OS wallpaper
+            // preference is written and the normal defaults are isolated.
+            self.store.activate(true)
+            let windows = NSApp.windows.compactMap { $0 as? DesktopWindow }.filter { $0.isVisible }
+            precondition(windows.count == NSScreen.screens.count)
+            for display in NSScreen.screens {
+                let screenWindow = windows.first(where: { $0.frame == display.frame })!
+                precondition(screenWindow.ignoresMouseEvents && !screenWindow.canBecomeKey)
+                precondition(screenWindow.surface.updates > 0)
+            }
+            self.store.activate(false)
+            precondition(windows.allSatisfy { !$0.isVisible })
+            print("PASS temporary desktop windows on \(windows.count) virtual screens, teardown verified")
+            self.store.selection = Profile(scene:25)
+            self.store.start(test:true)
+            Probe(self.store,self.panel).run()
+        } else { exit(0) }
     }
     @objc func sleeping(_ n:Notification) { store.sleeping = true; store.refresh() }
     @objc func awake(_ n:Notification) { store.sleeping = false; store.topology() }
