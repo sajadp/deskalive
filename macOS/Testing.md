@@ -1,6 +1,6 @@
 # DeskAlive for macOS · engineering preview
 
-This branch is for testing. No installer, analytics, microphone, Finder automation, screen recording or private Apple APIs. macOS 13+ with an Intel processor or Apple silicon is the target, not a guarantee of compatibility on every device.
+This branch is for testing. No installer, analytics, microphone, automatic Finder access, screen recording or private Apple APIs. macOS 13+ with an Intel processor or Apple silicon is the target, not a guarantee of compatibility on every device.
 
 ## Reproduce
 
@@ -12,7 +12,7 @@ The preview lives in the menu bar. Closing Studio hides settings. Click the menu
 
 ## Scope
 
-Eleven scene choices use original DeskAlive artwork with native layer animation. Milo and Miro share a tile. Move the pointer for gaze, ripples, the beacon and lights. Stroke the kitten or toss yarn. Move the rug in the preview and hover to fold. Pick a local photo for glass or rug. The desktop stays below Finder icons and passes through clicks. The ice, island and default glass layouts are illustrative. They do not track Finder icons. The glass panels over custom photos use tint. Snow and the plow are confined to the wallpaper. Window ledges, window kitten, desktop rug dragging, audio reactivity, full weather, a spanning canvas, gallery sync and movie export are outside this preview. Scheduled switching uses a day and night pair per display.
+Eleven scene choices use original DeskAlive artwork with native layer animation. Milo and Miro share a tile. Move the pointer for gaze, ripples, the beacon and lights. Stroke the kitten or toss yarn. Move the rug in the preview and hover to fold. Pick a local photo for glass or rug. The desktop stays below Finder icons and passes through clicks. The ice, island and default glass layouts are illustrative. For islands choose Align with Finder to request a one-time layout snapshot. macOS may ask to allow Finder automation. The request returns only positions. Up to 80 positions per selected display stay in memory until a display change, reset or quit. Refresh after moving icons. CI uses synthetic coordinates only. Photo panels use a shared low-resolution texture for the frost. Snow and the plow are confined to the wallpaper. Window ledges, window kitten, desktop rug dragging, audio reactivity, full weather, a spanning canvas, gallery sync and movie export are outside this preview. Scheduled switching uses a day and night pair per display.
 
 Artwork is shared through a cost-limited cache. The limit is a cache hint, not a RAM cap. Animation uses a bounded layer count and per-window timers. Covered windows, sleep, manual pause and critical thermals stop animation. Battery, low power, reduced motion, idle and multi-display policies bound frame cadence. A policy test is not a measurement.
 

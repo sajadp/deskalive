@@ -13,6 +13,7 @@
  <key>CFBundleIconFile</key><string>DeskAlive.icns</string>
  <key>LSMinimumSystemVersion</key><string>13.0</string>
  <key>LSUIElement</key><true/>
+ <key>NSAppleEventsUsageDescription</key><string>When you choose Align with Finder, DeskAlive requests desktop icon positions to place islands. Positions stay in memory and no files are moved.</string>
  <key>NSHighResolutionCapable</key><true/>
  <key>NSHumanReadableCopyright</key><string>© Sajad Parvaneh</string>
 </dict>

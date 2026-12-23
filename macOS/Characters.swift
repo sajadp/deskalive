@@ -82,14 +82,7 @@ extension Canvas {
         }
         let bx = width*m.ball, by = floor-(36*s+m.high*height)
         disc("ballShadow",bx,floor,80*s,11*s,0x441d13,0.3)
-        let ball = disc("ball",bx,by,80*s,80*s,0xb42e62)
-        ball.masksToBounds = true
-        ball.setAffineTransform(CGAffineTransform(rotationAngle:m.ball*width/(40*s)))
-        for i in 0...8 {
-            let strip = put("wool\(i)",Double(i)*10*s,39*s,4*s,120*s,nil,0.55,parent:ball)
-            strip.backgroundColor = color(0xff8aaa,0.86)
-        }
-        disc("gleam",26*s,21*s,30*s,15*s,0xffcdbb,0.48,parent:ball)
+        put("ball",bx,by,86*s,86*s,"wool.png",m.ball*width/(40*s))
     }
 
     // Reflect the lifted triangle across the crease. It remains a separate

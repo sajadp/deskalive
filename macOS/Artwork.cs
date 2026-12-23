@@ -33,8 +33,54 @@ class Artwork {
    Save(b,name+".png");
   }
  }
+ static Bitmap MakeBall(){
+  const float u=3;
+  var img=new Bitmap(240,240);
+  using(var g=Graphics.FromImage(img)){
+   g.SmoothingMode=SmoothingMode.AntiAlias;g.ScaleTransform(u,u);g.TranslateTransform(40,40);
+   using(var circle=new GraphicsPath()){
+    circle.AddEllipse(-36,-36,72,72);
+    using(var b=new PathGradientBrush(circle)){
+     b.CenterPoint=new PointF(-14,-16);b.CenterColor=Color.FromArgb(255,154,121);
+     b.SurroundColors=new[]{Color.FromArgb(144,31,55)};b.FocusScales=new PointF(.24f,.24f);g.FillPath(b,circle);
+    }
+    g.SetClip(circle);
+    var rng=new Random(40);
+    for(int set=0;set<5;set++){
+     g.RotateTransform(set==0?-30:71);
+     for(int i=0;i<(set==0?25:10);i++){
+      int j=-35+i*3;
+      using(var p=new Pen(Color.FromArgb(128,97,11,36),3.7f)){
+       g.DrawBezier(p,-38,j+8,-16,j-5,17,j-6,38,j+6);
+       p.Color=Color.FromArgb(255,220+rng.Next(33),69+rng.Next(33),87);p.Width=2.6f;
+       g.DrawBezier(p,-38,j+8,-16,j-5,17,j-6,38,j+6);
+       p.Color=Color.FromArgb(154,255,203,166);p.Width=.8f;
+       g.DrawBezier(p,-38,j+7,-16,j-6,17,j-7,38,j+5);
+      }
+     }
+    }
+    using(var b=new LinearGradientBrush(new Point(-14,-31),new Point(10,32),Color.FromArgb(27,255,220,181),Color.FromArgb(157,76,0,33)))g.FillPath(b,circle);
+   }
+  }
+  return img;
+ }
+ static void Island(int id){
+  using(var scene=new Scene(new Size(640,640),2,id,72)){
+   scene.Set(new List<Point>{new Point(320,320)},true);
+   using(var tile=new Bitmap(640,640)){
+    for(int y=0;y<640;y++)for(int x=0;x<640;x++){
+     var a=scene.Land.GetPixel(x,y);var b=scene.Water.GetPixel(x,y);
+     int alpha=Math.Min(255,Math.Max(0,Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B)-3)*6);
+     if(alpha>0)tile.SetPixel(x,y,Color.FromArgb(alpha,a));
+    }
+    Save(tile,"island"+id+".png",384,384);
+   }
+  }
+ }
  static void Main(string[] args){
   dir=args[0];
+  using(var yarn=MakeBall())Save(yarn,"wool.png");
+  foreach(int type in new[]{0,9,16})Island(type);
   using(var icon=new Bitmap(1024,1024)){
    using(var g=Graphics.FromImage(icon)){
     g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -55,6 +101,7 @@ class Artwork {
     var points=new List<Point>{new Point(296,255),new Point(398,255),new Point(296,358),new Point(398,358),
      new Point(1218,550),new Point(1320,550),new Point(1218,651),new Point(485,675)};
     s.Set(points,true);
+    if(id==0||id==9||id==16)Save(s.Water,"sea"+id+".jpg");
     for(int f=0;f<16;f++)s.Tick(new Point(922,376),.05f);
     if(id==21||id==25)Save(s.Frame,"world"+id+".jpg");
     else if(!Studio.Faces(id))Save(s.Land,"world"+id+".jpg");

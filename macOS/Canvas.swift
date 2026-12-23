@@ -60,6 +60,8 @@ final class Canvas {
     private var lastPhoto: URL?
     private var backdrop: CGImage?
     private var photo: CGImage?
+    private var blurred: CGImage?
+    var icons: [CGPoint]? { didSet { if icons != oldValue { clear() } } }
     private var ripple = 0.0, origin = CGPoint.zero
     private var lastMouse: CGPoint?
     var width = 0.0, height = 0.0, unit = 1.0
@@ -72,7 +74,7 @@ final class Canvas {
     }
     func clear() {
         layer.sublayers = nil; nodes.removeAll()
-        pose = nil; backdrop = nil; photo = nil; lastPhoto = nil
+        pose = nil; backdrop = nil; photo = nil; blurred = nil; lastPhoto = nil
         motion = Motion(); scene = -1; lastPose = -1
         swimmer = .zero; heading = 0; lastSwim = 0
         lastMouse = nil; ripple = 0
@@ -128,15 +130,23 @@ final class Canvas {
             if [10,13,20].contains(scene) {
                 pose = Poses(scene); backdrop = pose?.frame(0)
             } else {
-                backdrop = Images.get("world\(scene).jpg")
+                let tiles = icons != nil && [0,9,16].contains(scene)
+                backdrop = Images.get((tiles ? "sea" : "world") + "\(scene).jpg")
             }
         }
         if lastPhoto != background {
-            lastPhoto = background; photo = nil
+            lastPhoto = background; photo = nil; blurred = nil
             if let url = background, let src = CGImageSourceCreateWithURL(url as CFURL,nil) {
                 let opts: [CFString:Any] = [kCGImageSourceCreateThumbnailFromImageAlways:true,
                     kCGImageSourceThumbnailMaxPixelSize:2048,kCGImageSourceCreateThumbnailWithTransform:true]
                 photo = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary)
+                if scene == 11 {
+                    // A tiny filtered mip, reused across glass panes. No full-size
+                    // blur pass is performed when the pointer moves.
+                    var small = opts
+                    small[kCGImageSourceThumbnailMaxPixelSize] = 80
+                    blurred = CGImageSourceCreateThumbnailAtIndex(src,0,small as CFDictionary)
+                }
             }
         }
         width = size.width; height = size.height
@@ -200,14 +210,20 @@ final class Canvas {
                          (fish ? "fish":"dolphin")+frame+".png",heading)
         // Slip under land instead of swimming over the islands.
         let land = [(347.0,306.0,172.0),(1269,600,172),(485,675,115)]
+        let centers = icons?.map { CGPoint(x:$0.x*width,y:$0.y*height) } ?? land.map { pixel($0.0,$0.1) }
         var fade = 1.0
-        for (x,y,r) in land {
-            let a = pixel(x,y)
-            fade = min(fade,max(0,(hypot(swimmer.x-a.x,swimmer.y-a.y)/mult-r)/36))
+        let factor = max(0.1,Double(unitForIcons))
+        for (index,a) in centers.enumerated() {
+            let r = icons == nil ? land[index].2*mult : 55*factor
+            let dist = hypot(swimmer.x-a.x,swimmer.y-a.y)
+            fade = min(fade,max(0,(dist-r)/(max(0.2,mult)*36)))
+            if icons != nil {
+                put("isle\(index)",a.x,a.y,235*factor,235*factor,"island\(scene).png")
+            }
         }
         animal.opacity = Float(fade)
-        if scene == 9 {
-            let a = pixel(595,248)
+        if scene == 9, let first = centers.first {
+            let a = icons == nil ? pixel(595,248) : CGPoint(x:first.x+(first.x>width/2 ? -1 : 1)*122*factor,y:first.y)
             put("ship",a.x,a.y+sin(1.3*t)*3*s,147*s,114*s,"lenj.png",0.07*sin(t*0.82))
         }
         if scene == 16 {
@@ -225,8 +241,9 @@ final class Canvas {
             }
             disc("roof",cx,cy-8*s,24*s,8*s,0x112838)
             light("lamp",cx,cy,14*s,0xffec99,1)
-            for i in 0...2 {
-                let a = pixel(304+Double(i)*47+sin(t*0.62)*42,283+Double(i)*28+sin(t*7+Double(i))*2)
+            for i in 0...2 where !centers.isEmpty {
+                let origin = centers[i%centers.count]
+                let a = CGPoint(x:origin.x+sin(t*0.62+Double(i))*24*factor,y:origin.y+sin(t*7+Double(i))*2*factor)
                 disc("bird\(i)",a.x,a.y,10*s,15*s,0x193644)
                 disc("belly\(i)",a.x,a.y+2*s,6*s,8*s,0xfafcff)
             }
@@ -234,19 +251,43 @@ final class Canvas {
         wave()
     }
     private var swimmer = CGPoint.zero, heading = 0.0, lastSwim = 0.0
+    var unitForIcons = 1.0
+    func glow(_ key:String,_ x:Double,_ y:Double,_ diameter:Double,_ tint:Int,_ strength:Double) {
+        let glow: CAGradientLayer
+        if let existing = nodes[key] as? CAGradientLayer { glow = existing }
+        else {
+            glow = CAGradientLayer()
+            glow.type = .radial
+            glow.startPoint = CGPoint(x:0.5,y:0.5)
+            glow.endPoint = CGPoint(x:1,y:1)
+            glow.colors = [color(tint,1),color(tint,0.27),color(tint,0)]
+            glow.locations = [0,0.45,1]
+            nodes[key] = glow; layer.addSublayer(glow)
+        }
+        glow.bounds = CGRect(x:0,y:0,width:diameter,height:diameter)
+        glow.position = CGPoint(x:x,y:y);glow.opacity = Float(strength)
+    }
     func glass() {
-        if photo != nil {
+        if let image = photo {
+            let k = max(width/Double(image.width),height/Double(image.height))
+            let iw = Double(image.width)*k, ih = Double(image.height)*k
             for i in 0...2 {
                 let tile = put("glass\(i)",width*([0.23,0.48,0.73][i]),height*(i == 1 ? 0.64 : 0.33),145*unit,132*unit)
+                let w = tile.bounds.width, h = tile.bounds.height
+                tile.contents = blurred
+                tile.contentsRect = CGRect(x:(tile.frame.minX+(iw-width)/2+4)/iw,
+                                           y:(tile.frame.minY+(ih-height)/2+4)/ih,
+                                           width:max(1,w-8)/iw,height:max(1,h-8)/ih)
+                tile.masksToBounds = true
+                let shade = put("tint\(i)",w/2,h/2,w,h,parent:tile)
+                shade.backgroundColor = color(0xffffff,0.14)
                 tile.cornerRadius = 22*unit
                 tile.backgroundColor = color(0xffffff,0.14)
                 tile.borderColor = color(0xffffff,0.47);tile.borderWidth = 1.4
                 tile.isHidden = false
             }
         } else { for i in 0...2 {nodes["glass\(i)"]?.isHidden = true} }
-        let glint = disc("glint",motion.x*width,motion.y*height,105*unit,105*unit,0xffffff,0.08)
-        glint.shadowColor = color(0xffffff); glint.shadowOffset = .zero
-        glint.shadowOpacity = 0.7; glint.shadowRadius = 20*unit
+        glow("glint",motion.x*width,motion.y*height,240*unit,0xffffff,0.24)
     }
     func aurora(_ p: Profile) {
         let t = motion.time, x = motion.x - 0.5
@@ -257,12 +298,8 @@ final class Canvas {
         for i in 0..<5 {
             let a = Double(i), u = 0.12+0.18*a
             let v = 0.32+0.08*sin(t*0.54+a*1.7)
-            let n = disc("light\(i)",width*(u+0.16*x),height*v,160*unit,160*unit,
-                         i%2 == 0 ? 0x3afae8 : 0xaf73ff,0.3)
-            n.opacity = Float(p.strength*(0.28+0.18*sin(t+a)))
-            n.shadowRadius = 65*unit; n.shadowColor = color(0x44eeff)
-            n.shadowPath = CGPath(ellipseIn:n.bounds,transform:nil)
-            n.shadowOpacity = 1; n.shadowOffset = .zero
+            glow("light\(i)",width*(u+0.16*x),height*v,395*unit,
+                 i%2 == 0 ? 0x3afae8 : 0xaf73ff,p.strength*(0.3+0.13*sin(t+a)))
         }
         if origin.y < 0.7 { ripple = 0 }
         wave()

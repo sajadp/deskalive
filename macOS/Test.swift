@@ -36,6 +36,8 @@ func runTests() {
     let r = CGRect(x:-1920,y:0,width:1920,height:1080)
     check(Monitor.local(CGPoint(x:-960,y:540),r) == CGPoint(x:0.5,y:0.5),"left of primary")
     check(Monitor.local(.zero,r) == nil,"seam")
+    let points = FinderLayout.parse("-960,540\n-960,540\n0,0\nbad",primaryTop:1080,screen:r)
+    check(points == [CGPoint(x:0.5,y:0.5)],"Finder geometry and duplicate removal")
     check(Monitor.local(CGPoint(x:480,y:1320),CGRect(x:0,y:1080,width:960,height:960)) == CGPoint(x:0.5,y:0.75),"above primary")
     var p = Profile()
     p.schedule = true
@@ -79,6 +81,16 @@ func runTests() {
             }
         }
     }
+    canvas.icons = [CGPoint(x:0.2,y:0.37),CGPoint(x:0.8,y:0.53)]
+    for kind in [0,9,16] {
+        canvas.draw(CGSize(width:960,height:540),Profile(scene:kind),nil,0.1,eco:true)
+        check(canvas.nodes["isle1"]?.contents != nil,"sample icon layout")
+        _ = screenshot(canvas,folder.appendingPathComponent("aligned-\(kind).png"))
+    }
+    canvas.icons = nil
+    canvas.draw(CGSize(width:960,height:540),Profile(scene:11),nil,0.1,eco:true,background:art.appendingPathComponent("world22.jpg"))
+    check(canvas.nodes["glass0"]?.contents != nil,"custom photo panels")
+    _ = screenshot(canvas,folder.appendingPathComponent("photo.png"))
     canvas.clear()
     check(canvas.nodes.isEmpty,"released layers")
     print("PASS offline macOS renderer. No physical display or battery measurement.")

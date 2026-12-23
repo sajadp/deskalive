@@ -17,6 +17,7 @@ final class Surface: NSView {
     var profile = Profile()
     var photo: URL?
     var preview = false
+    var referenceWidth = 0.0
     private(set) var updates = 0
     var synthetic: Bool?
     var drag: ((CGPoint)->Void)?
@@ -87,6 +88,7 @@ final class Surface: NSView {
         if !force && !changed && (profile.scene == 11 || profile.scene == 24)
             && world.motion.rest > 2 && cursor == lastCursor { return }
         lastCursor = cursor
+        world.unitForIcons = referenceWidth > 0 ? bounds.width/referenceWidth : 1
         world.draw(bounds.size,profile,cursor,dt,eco:saving,background:photo)
         updates += 1
         changed = false
@@ -130,6 +132,8 @@ final class Store: ObservableObject {
     @Published var eco = false {didSet{defaults.set(eco,forKey:"eco"); refresh()}}
     @Published var fa = false {didSet{defaults.set(fa,forKey:"fa")}}
     @Published var status = ""
+    @Published var hint = ""
+    var anchors = [String:[CGPoint]]()
     @Published var power = ""
     @Published var login = SMAppService.mainApp.status == .enabled
     private let defaults = CommandLine.arguments.contains("--smoke-test")
@@ -166,9 +170,11 @@ final class Store: ObservableObject {
         timer?.tolerance = 0.22
     }
     func choose(_ key: String) {
+        hint = ""
         target = key; selection = profiles[key] ?? Profile()
     }
     func topology() {
+        anchors.removeAll(); hint = ""
         let list = NSScreen.screens
         let keys = list.map(screenID)
         screens = list
@@ -209,6 +215,9 @@ final class Store: ObservableObject {
     func assign(_ view:Surface,_ key:String) {
         var p = profiles[key] ?? Profile()
         p.scene = p.at(Calendar.current.component(.hour,from:Date()))
+        let next = [0,9,16].contains(p.scene) ? anchors[key] : nil
+        if view.world.icons != next { view.world.icons = next;view.changed = true }
+        view.referenceWidth = screens.first(where:{screenID($0)==key})?.frame.width ?? 0
         let file = [11,24].contains(p.scene) ? photos[key].map { URL(fileURLWithPath:$0) } : nil
         if p != view.profile || file != view.photo {
             view.profile = p; view.photo = file;view.changed = true
