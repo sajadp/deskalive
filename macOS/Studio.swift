@@ -13,7 +13,6 @@ struct LivePreview: NSViewRepresentable {
 struct StudioView: View {
     @ObservedObject var store: Store
     @State private var settings = false
-    @State private var rtl = false
     let accent = Color(red:0.39, green:0.26, blue:0.86)
     func t(_ en:String,_ fa:String) -> String { store.local(en,fa) }
     var id: Int {store.selection.scene}
@@ -31,9 +30,11 @@ struct StudioView: View {
                 Spacer()
                 Picker("",selection:Binding(get:{store.target},set:{store.choose($0)})) {
                     ForEach(Array(store.screens.enumerated()),id:\.offset) { i,s in
-                        Text("\(i+1)  ·  \(s.localizedName)   \(Int(s.frame.width)) × \(Int(s.frame.height))").tag(screenID(s))
+                        Text("\(i+1)  ·  \(s.localizedName)  ·  \(Int(s.frame.width))×\(Int(s.frame.height))")
+                            .lineLimit(1).truncationMode(.middle).tag(screenID(s))
                     }
-                }.labelsHidden().frame(width:238)
+                }.labelsHidden().frame(width:288)
+                 .help(store.screens.first(where:{screenID($0)==store.target})?.localizedName ?? "")
                 Button(store.fa ? "English" : "فارسی") { store.fa.toggle();store.onChange?() }
                 Button(action:{settings.toggle()}) { Image(systemName:"slider.horizontal.3") }
                     .help(t("Settings","تنظیمات")).popover(isPresented:$settings){ preferences }

@@ -14,7 +14,7 @@ for arch in arm64 x86_64; do
     xcrun swiftc -swift-version 5 -O -whole-module-optimization \
         -target "$arch-apple-macosx13.0" macOS/*.swift \
         -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement \
-        -framework QuartzCore -framework ImageIO -o "$dest/$arch"
+        -framework QuartzCore -framework ImageIO -framework CoreImage -o "$dest/$arch"
 done
 xcrun lipo -create "$dest/arm64" "$dest/x86_64" -output "$bundle/MacOS/DeskAlive"
 xcrun lipo "$bundle/MacOS/DeskAlive" -verify_arch arm64 x86_64

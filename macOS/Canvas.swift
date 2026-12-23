@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import QuartzCore
 import ImageIO
 
@@ -141,11 +142,19 @@ final class Canvas {
                     kCGImageSourceThumbnailMaxPixelSize:2048,kCGImageSourceCreateThumbnailWithTransform:true]
                 photo = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary)
                 if scene == 11 {
-                    // A tiny filtered mip, reused across glass panes. No full-size
-                    // blur pass is performed when the pointer moves.
+                    // Reuse a single edge-clamped, low-resolution Gaussian pass
+                    // across panes. Never run the filter on a pointer event.
                     var small = opts
-                    small[kCGImageSourceThumbnailMaxPixelSize] = 80
-                    blurred = CGImageSourceCreateThumbnailAtIndex(src,0,small as CFDictionary)
+                    small[kCGImageSourceThumbnailMaxPixelSize] = 640
+                    if let sample = CGImageSourceCreateThumbnailAtIndex(src,0,small as CFDictionary) {
+                        let input = CIImage(cgImage:sample)
+                        let radius = max(1.0,Double(max(sample.width,sample.height))*0.009)
+                        let result = input.clampedToExtent()
+                            .applyingFilter("CIGaussianBlur",parameters:[kCIInputRadiusKey:radius])
+                            .cropped(to:input.extent)
+                        let context = CIContext(options:[.useSoftwareRenderer:true,.cacheIntermediates:false])
+                        blurred = context.createCGImage(result,from:input.extent) ?? sample
+                    }
                 }
             }
         }
