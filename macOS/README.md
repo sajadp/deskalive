@@ -4,7 +4,7 @@ Toss a ball of yarn to a kitten. Skim the lake under the northern lights. Or giv
 
 **11 interactive wallpapers · Apple silicon and Intel · English and فارسی**
 
-**[Download the Mac preview · 0.1.0 · 27.5 MB](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
+**[Download the Mac preview · 0.1.1](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.1-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
 
 > **Before you download**  
 > This preview targets macOS 13 or later. It has a local test signature and hasn’t been signed with an Apple Developer ID or notarized by Apple. Gatekeeper may block it. Keep macOS security protections enabled. [How Apple checks downloaded apps](https://support.apple.com/en-us/102445)
@@ -28,22 +28,23 @@ These frames come from the Mac renderer. The islands use sample icon positions. 
 
 **Give each display its own rhythm.** Pick a scene for the day and another for the night in Settings. Choose their start times for each display. Turn on **Always use Eco** if you prefer less motion. Launch at login is off by default.
 
-## What stays on your Mac
+## Privacy and weekly activity
 
-- **Offline by default.** All 11 scenes are bundled. This preview needs no account, sends no usage reports and requests neither microphone nor screen recording access.
+- **Offline wallpapers.** All 11 scenes are bundled. No account, microphone or screen recording permission is needed.
+- **Weekly activity in 0.1.1.** Studio explains this before the first activation. Preview alone sends nothing. With an active, visible wallpaper, the app automatically reports the platform (macOS), a first-report flag and a random receipt that changes each Monday UTC. Offline use still works. A retry in the same week reuses the receipt. The service sees your connection IP. Receipts expire after about three weeks. Only [aggregate counts](https://github.com/sajadp/deskalive/blob/main/STATS.md) are public. No device ID, file names or screenshots are sent. The [older 0.1.0 build](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) sends no usage reports.
 - **Finder alignment is optional.** In Persian Gulf, Glow Lagoon or Polar Light, click **Align with Finder** to request icon positions once. macOS may ask for Automation permission. DeskAlive keeps up to 80 positions per display in memory. It doesn’t request file names or move files. After rearranging icons, click again to refresh or choose **Original layout** to clear the alignment.
 - **Your photos stay local.** DeskAlive remembers the path to the background you choose. Exported Mac presets omit photo paths and login settings.
 
 ## How the preview was tested
 
-The [same ZIP](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) passed automated tests on [Apple silicon with macOS 15](https://github.com/sajadp/deskalive/actions/runs/51445701954/job/158975790135) and [Intel with macOS 26](https://github.com/sajadp/deskalive/actions/runs/51445701954/job/158974582532). Each hosted Mac rendered all 11 scenes, switched the preview, paused it, then created and closed a wallpaper window on one virtual display.
+The [same ZIP](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.1-preview.1) passed automated tests on [Apple silicon with macOS 15](https://github.com/sajadp/deskalive/actions/runs/51664347224/job/159702726460) and [Intel with macOS 26](https://github.com/sajadp/deskalive/actions/runs/51664347224/job/159701292354). Each hosted Mac rendered all 11 scenes, switched the preview, paused it, then created and closed a wallpaper window on one virtual display.
 
 The app reduces animation on battery and stops its animation timers when macOS reports a window is fully hidden. In the short Northern Lights preview test, both machines recorded **zero frame updates** while paused or hidden. We haven’t measured laptop battery life or tested a physical multi-monitor setup. Finder alignment was tested with sample coordinates. We’d especially like feedback on Finder, Spaces, external displays and macOS 13–14.
 
 <details>
 <summary>Check the download and inspect the source</summary>
 
-Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
+Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -51,7 +52,7 @@ shasum -a 256 -c SHA256SUMS.txt
 
 A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks file integrity. Apple signing and notarization are separate checks.
 
-[Source for 0.1.0](https://github.com/sajadp/deskalive/tree/1876fd97ca278700f15ca327dad0ad334161948e/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/1876fd97ca278700f15ca327dad0ad334161948e/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/51445701954)
+[Source for 0.1.1](https://github.com/sajadp/deskalive/tree/442ed3db05efd34da7f03da3d1ccdbcef51eee61/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/442ed3db05efd34da7f03da3d1ccdbcef51eee61/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/51664347224)
 
 </details>
 
@@ -59,15 +60,17 @@ A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks fi
 
 The Mac preview uses Swift, SwiftUI, AppKit and Core Animation. Some interactions differ. Position the Persian rug in Studio and hover over a corner to fold it. Snow stays inside the wallpaper. Window kitten, audio reactions, video export and a single wallpaper spanning multiple screens are currently available on [Windows](https://github.com/sajadp/deskalive/tree/main) only.
 
-[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.0%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
+[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.1%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
 
 ## فارسی
 
 <div dir="rtl">
 
-پیش‌نمایش DeskAlive برای مک ۱۱ والپیپر تعاملی دارد. به اینترنت و حساب کاربری نیاز ندارد و آمار استفاده نمی‌فرستد. نسخهٔ هدف macOS ۱۳ به بالاست. همین فایل روی مک‌های مجازی گیت‌هاب با تراشهٔ اپل و macOS ۱۵ و اینتل و macOS ۲۶ تست شده است.
+پیش‌نمایش DeskAlive برای مک ۱۱ والپیپر تعاملی دارد. همهٔ محیط‌ها آفلاین و بدون حساب کاربری کار می‌کنند. نسخهٔ هدف macOS ۱۳ به بالاست. همین فایل روی مک‌های مجازی گیت‌هاب با تراشهٔ اپل و macOS ۱۵ و اینتل و macOS ۲۶ تست شده است.
 
-**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.0-preview.1/SHA256SUMS.txt)
+در نسخهٔ ۰٫۱٫۱ قبل از اولین فعال‌سازی، برنامه دربارهٔ گزارش هفتگی توضیح می‌دهد. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. وقتی والپیپر فعال و قابل‌مشاهده باشد، نام سیستم‌عامل، اولین گزارش بودن و یک کد تصادفی هفتگی به‌صورت خودکار ارسال می‌شوند. کد هر دوشنبه به وقت جهانی عوض می‌شود و بعد از حدود سه هفته از سرور حذف می‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. شناسهٔ دستگاه، نام فایل و تصویر صفحه ارسال نمی‌شود. فقط مجموع آمار عمومی است. نسخهٔ ۰٫۱٫۰ گزارش فعالیت ندارد.
+
+**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt)
 
 برنامه هنوز امضای رسمی توسعه‌دهنده و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. تنظیمات امنیتی را روشن نگه دار.
 
