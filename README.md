@@ -1,150 +1,87 @@
-<p align="center">
-  <a href="https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775"><img src="media/DeskAlive-Launch.webp" width="100%" alt="DeskAlive · 32-second original launch film with Persian and English captions"></a>
-</p>
+# DeskAlive for Mac
 
-<div align="center">
+Toss a ball of yarn to a kitten. Skim the lake under the northern lights. Or give the folders on your desktop their own islands.
 
-[▶ Original film with sound · ویدیو با صدا](https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775) &nbsp; · &nbsp; [Full HD MP4](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
+**11 interactive wallpapers · Apple silicon and Intel · English and فارسی**
 
-# DeskAlive 0.8.1
+**[Download the Mac preview · 0.1.1](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.1-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
 
-**[Growth dashboard · داشبورد دانلود، ستاره‌ها و فعالیت هفتگی](STATS.md)**
+> **Before you download**  
+> This preview targets macOS 13 or later. It has a local test signature and hasn’t been signed with an Apple Developer ID or notarized by Apple. Gatekeeper may block it. Keep macOS security protections enabled. [How Apple checks downloaded apps](https://support.apple.com/en-us/102445)
 
-**11 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
+![DeskAlive for Mac with Kitten & Yarn selected, the Toss yarn button and the display picker](media/Mac-Studio.png)
 
-**[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)**
+*The Mac app running on GitHub’s Intel test machine. You can try a scene in Studio before it takes over your desktop.*
 
-[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.8.1)
+## Start with a little movement
 
-</div>
+1. Open `DeskAlive-macOS-Preview.zip`, move **DeskAlive** to Applications and open it. The same app runs on both Mac architectures.
+2. Pick a display at the top. Choose **Kitten & Yarn**, move the pointer over the kitten’s head, then click **Toss yarn** in Studio.
+3. Select **Activate wallpaper**. The wallpaper sits behind Finder icons and leaves clicks to the desktop. Close Studio and use the menu bar icon to reopen it, pause, deactivate or quit.
 
-Move a folder and watch the shoreline change. Pull back a Persian rug to find the icons underneath. Play a song and watch the sky light up.
-
-## Video gallery
-
-**[فیلم هر تم را جدا ببین](media/previews/)** · Select a preview for its 8-second MP4. Milo and Miro share one tile in the app.
-
-| Preview · ۱ | Preview · ۲ | Preview · ۳ |
+| Persian Gulf | Northern Lights | Liquid Glass |
 |:---:|:---:|:---:|
-| [![Persian Gulf · خلیج فارس](media/previews/persian-gulf.webp)](media/previews/persian-gulf.mp4)<br>[▶ Persian Gulf · خلیج فارس](media/previews/persian-gulf.mp4) | [![Northern Lights · شفق شمالی](media/previews/northern-lights.webp)](media/previews/northern-lights.mp4)<br>[▶ Northern Lights · شفق شمالی](media/previews/northern-lights.mp4) | [![Glow Lagoon · تالاب شب‌تاب](media/previews/glow-lagoon.webp)](media/previews/glow-lagoon.mp4)<br>[▶ Glow Lagoon · تالاب شب‌تاب](media/previews/glow-lagoon.mp4) |
-| [![Persian Rug · فرش ایرانی](media/previews/persian-rug.webp)](media/previews/persian-rug.mp4)<br>[▶ Persian Rug · فرش ایرانی](media/previews/persian-rug.mp4) | [![Liquid Glass · شیشهٔ زلال](media/previews/liquid-glass.webp)](media/previews/liquid-glass.mp4)<br>[▶ Liquid Glass · شیشهٔ زلال](media/previews/liquid-glass.mp4) | [![Polar Light · فانوس قطبی](media/previews/polar-light.webp)](media/previews/polar-light.mp4)<br>[▶ Polar Light · فانوس قطبی](media/previews/polar-light.mp4) |
-| [![Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.webp)](media/previews/firefly-garden.mp4)<br>[▶ Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.mp4) | [![Snowfall · شب برفی](media/previews/snowfall.webp)](media/previews/snowfall.mp4)<br>[▶ Snowfall · شب برفی](media/previews/snowfall.mp4) | [![Snow Puff · غول برفی](media/previews/snow-puff.webp)](media/previews/snow-puff.mp4)<br>[▶ Snow Puff · غول برفی](media/previews/snow-puff.mp4) |
-| [![Kitten & Yarn · پیشی و کاموا](media/previews/kitten-yarn.webp)](media/previews/kitten-yarn.mp4)<br>[▶ Kitten & Yarn · پیشی و کاموا](media/previews/kitten-yarn.mp4) | [![Milo · میلو](media/previews/milo.webp)](media/previews/milo.mp4)<br>[▶ Milo · میلو](media/previews/milo.mp4) | [![Miro · میرو](media/previews/miro.webp)](media/previews/miro.mp4)<br>[▶ Miro · میرو](media/previews/miro.mp4) |
+| ![Two islands placed using sample icon coordinates](media/Mac-Gulf.png) | ![Green and violet light reflected in a lake](media/Mac-Aurora.png) | ![Frosted glass panels over a snowy village](media/Mac-Glass.png) |
+| Place islands under your icons. | Move across the water to bend the reflection. | Choose **Photo…** to use your own background. |
 
-### Window kitten · پیشی پنجره‌ها
+These frames come from the Mac renderer. The islands use sample icon positions. The glass example uses a bundled image.
 
-[![Window kitten climbing a window frame](media/previews/window-kitten.webp)](media/previews/window-kitten.mp4)
+**Give each display its own rhythm.** Pick a scene for the day and another for the night in Settings. Choose their start times for each display. Turn on **Always use Eco** if you prefer less motion. Launch at login is off by default.
 
-[▶ Watch the 22-second window demo](media/previews/window-kitten.mp4) · [Download MP4](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/window-kitten.mp4)
+## Privacy and weekly activity
 
-Turn on **Window kitten** in the title bar and activate a wallpaper. The kitten walks, pounces, grooms, paws, naps and climbs when there is space. The clip shows a simulated window. The separate **Kitten & Yarn** wallpaper is in the gallery above.
+- **Offline wallpapers.** All 11 scenes are bundled. No account, microphone or screen recording permission is needed.
+- **Weekly activity in 0.1.1.** Studio explains this before the first activation. Preview alone sends nothing. With an active, visible wallpaper, the app automatically reports the platform (macOS), a first-report flag and a random receipt that changes each Monday UTC. Offline use still works. A retry in the same week reuses the receipt. The service sees your connection IP. Receipts expire after about three weeks. Only [aggregate counts](https://github.com/sajadp/deskalive/blob/main/STATS.md) are public. No device ID, file names or screenshots are sent. The [older 0.1.0 build](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) sends no usage reports.
+- **Finder alignment is optional.** In Persian Gulf, Glow Lagoon or Polar Light, click **Align with Finder** to request icon positions once. macOS may ask for Automation permission. DeskAlive keeps up to 80 positions per display in memory. It doesn’t request file names or move files. After rearranging icons, click again to refresh or choose **Original layout** to clear the alignment.
+- **Your photos stay local.** DeskAlive remembers the path to the background you choose. Exported Mac presets omit photo paths and login settings.
 
-<div dir="rtl">
+## How the preview was tested
 
-کلید **پیشی پنجره‌ها** را بالای برنامه روشن کن و والپیپر را فعال کن.
+The [same ZIP](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.1-preview.1) passed automated tests on [Apple silicon with macOS 15](https://github.com/sajadp/deskalive/actions/runs/51664347224/job/159702726460) and [Intel with macOS 26](https://github.com/sajadp/deskalive/actions/runs/51664347224/job/159701292354). Each hosted Mac rendered all 11 scenes, switched the preview, paused it, then created and closed a wallpaper window on one virtual display.
 
-</div>
+The app reduces animation on battery and stops its animation timers when macOS reports a window is fully hidden. In the short Northern Lights preview test, both machines recorded **zero frame updates** while paused or hidden. We haven’t measured laptop battery life or tested a physical multi-monitor setup. Finder alignment was tested with sample coordinates. We’d especially like feedback on Finder, Spaces, external displays and macOS 13–14.
 
-## What's new
+<details>
+<summary>Check the download and inspect the source</summary>
 
-**0.8.1** fixes a problem that prevented wallpaper activation with three or more displays in Extend mode. Choose a display above the preview to set its wallpaper.
+Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
 
-### A coral beach around your folders
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+```
 
-![Persian Gulf in DeskAlive 0.8.0 with coral reefs, bathers, a wooden lenj and a dolphin](media/persian-gulf-080.webp)
+A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks file integrity. Apple signing and notarization are separate checks.
 
-In **Persian Gulf**, the biggest island gets a wooden *lenj*, a traditional Gulf boat. Regroup the folders and it finds a new mooring. Look for swimmers off the smaller beaches, then guide the dolphin between the reefs.
+[Source for 0.1.1](https://github.com/sajadp/deskalive/tree/442ed3db05efd34da7f03da3d1ccdbcef51eee61/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/442ed3db05efd34da7f03da3d1ccdbcef51eee61/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/51664347224)
 
-**Glow Lagoon** keeps its leafy islands and red fish. Drag a folder to change the coast. Moving one icon now needs one terrain pass. The reveal plays over the next 240 ms.
+</details>
 
-### The music is in the light
+## Source layout
 
-![Northern Lights reacting to a simulated beat above a lake](media/scene-25-080.webp)
+The [macOS directory](macOS/) contains the Mac app. The root includes Windows source used to generate the shared artwork. For the app, download **DeskAlive-macOS-Preview.zip** from the release. GitHub’s source archives contain both platforms.
 
-**Northern Lights** brightens on the beat and fades between notes. The curtains keep drifting at the speed you choose. Run your pointer across the lake to bend the reflection. The clips above use the 0.8.0 renderer with sample folders, scripted input and simulated sound levels. The launch film at the top shows the original release.
+## Coming from Windows?
 
-### Scene settings
+The Mac preview uses Swift, SwiftUI, AppKit and Core Animation. Some interactions differ. Position the Persian rug in Studio and hover over a corner to fold it. Snow stays inside the wallpaper. Window kitten, audio reactions, video export and a single wallpaper spanning multiple screens are currently available on [Windows](https://github.com/sajadp/deskalive/tree/main) only.
 
-| Light · سفید و بنفش | Dark · تیره |
-|:---:|:---:|
-| ![Light interface](media/light-en-080.webp) | ![Dark interface](media/dark-en-080.webp) |
-
-Choose **Scene settings** above the gallery. Weather and event controls are available on supported scenes.
-
-| Control | What you can do |
-|---|---|
-| [Scene settings](media/light-en0-080.webp) | Fine-tune a scene, try a random combination or save a numeric `.deskalive` preset. |
-| Photo & video | Capture a simulated desktop as a PNG or a silent 10, 15 or 30 second MP4. Choose landscape, square or portrait. Your real files, photos, windows and audio stay out of the export. |
-| [Schedule](media/light-fa2-080.webp) | Set five change times per display. The optional kitten also has its own switch in the main window. |
-| [Gallery](media/light-en3-080.webp) | Try three offline presets. Refresh manually for signed additions. [Share a preset for review](community/README.md). |
-
-[Explore all 13 clips](#video-gallery) · [Guide to each wallpaper](Readme-en.txt)
-
-## Get started
-
-**Already using 0.8.0?** Use **Check updates** or download the 0.8.1 MSI or ZIP. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
-
-| Choose one | How to run it |
-|---|---|
-| **[Windows installer · MSI](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** | Install for your user account and launch from Start. Remove through Installed apps. |
-| **[Portable · ZIP](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)** | Extract the archive to a folder you plan to keep. Run `DeskAlive.exe` as a regular user. |
-
-1. Keep desktop icons visible. Choose **English** or **فارسی** in the title bar.
-2. Select a display and preview a scene. In Extend, each display can have a different look. Span uses one canvas across all screens when it fits the 96 MiB buffer limit.
-3. Select **Activate wallpaper**. Double-click the purple tray icon to return. Right-click to pause, deactivate or quit.
-
-Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Windows Media Foundation. The EXE and MSI are unsigned. Compare your download with the [published SHA-256 values](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt). [English guide](Readme-en.txt) · [All versions](https://github.com/sajadp/deskalive/releases)
-
-## Performance
-
-Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logical processors, 1920 × 1080, 120 paced updates per run. Each number is a single observation. Explorer and the settings window are excluded.
-
-| Scene | Balanced | Eco |
-|---|---:|---:|
-| Northern Lights | 1.149% | 0.585% |
-| Glow Lagoon | 0.206% | 0.087% |
-| Persian Gulf | 0.141% | 0.239% |
-
-[Method, memory use and test limits](TEST-0.8.0.md#scene-benchmark)
-
-## Sound and privacy
-
-- **Sound** defaults to Windows playback and microphone peak levels in Northern Lights. Choose playback only or turn sound response off under the preview. DeskAlive does not record or transmit audio.
-- **Desktop** layout uses icon positions. Presets contain numeric settings. The gallery accepts signed data and refreshes only on request. No AI keys are required.
-- **Weekly statistics** start after manual activation while a wallpaper is visible. The app automatically sends a random weekly code and a first-report flag. The service sees the connection IP. Codes expire after about three weeks. Preview alone sends no usage reports. [Statistics](STATS.md) · [Reporting code](Usage.cs)
+[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.1%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
 
 ## فارسی
 
 <div dir="rtl">
 
-**[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.1/DeskAlive-0.8.1-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.8.1/SHA256SUMS.txt)
+پیش‌نمایش DeskAlive برای مک ۱۱ والپیپر تعاملی دارد. همهٔ محیط‌ها آفلاین و بدون حساب کاربری کار می‌کنند. نسخهٔ هدف macOS ۱۳ به بالاست. همین فایل روی مک‌های مجازی گیت‌هاب با تراشهٔ اپل و macOS ۱۵ و اینتل و macOS ۲۶ تست شده است.
 
-**نسخهٔ ۰٫۸٫۱** مشکل فعال‌سازی والپیپر روی سه نمایشگر یا بیشتر را در حالت Extend برطرف می‌کند. برای انتخاب تم هر نمایشگر، از فهرست بالای پیش‌نمایش استفاده کن.
+در نسخهٔ ۰٫۱٫۱ قبل از اولین فعال‌سازی، برنامه دربارهٔ گزارش هفتگی توضیح می‌دهد. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. وقتی والپیپر فعال و قابل‌مشاهده باشد، نام سیستم‌عامل، اولین گزارش بودن و یک کد تصادفی هفتگی به‌صورت خودکار ارسال می‌شوند. کد هر دوشنبه به وقت جهانی عوض می‌شود و بعد از حدود سه هفته از سرور حذف می‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. شناسهٔ دستگاه، نام فایل و تصویر صفحه ارسال نمی‌شود. فقط مجموع آمار عمومی است. نسخهٔ ۰٫۱٫۰ گزارش فعالیت ندارد.
 
-در نسخهٔ **۰٫۸٫۰** پوشه‌ها را کنار هم بگذار تا لنج چوبی کنار بزرگ‌ترین جزیرهٔ خلیج فارس پهلو بگیرد. بین مرجان‌ها دلفین را دنبال کن. توی تالاب شب‌تاب هم حرکت ماوس موج‌های کوتاهی می‌سازد که آرام محو می‌شوند.
+**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.1-preview.1/SHA256SUMS.txt)
 
-در شفق شمالی، با ضرب موسیقی فقط نور پرده‌های شفق کم و زیاد می‌شود. واکنش به صدای پخش و میکروفون به‌صورت پیش‌فرض روشن است. زیر پیش‌نمایش می‌توانی فقط صدای ویندوز را انتخاب کنی یا واکنش را خاموش کنی. صدا ضبط یا ارسال نمی‌شود.
+برنامه هنوز امضای رسمی توسعه‌دهنده و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. تنظیمات امنیتی را روشن نگه دار.
 
-![رابط فارسی و ساحل خلیج فارس](media/light-fa-080.webp)
+فایل فشرده را باز کن، DeskAlive را به پوشهٔ Applications منتقل کن و برنامه را باز کن. زبان فارسی را از بالای پنجره انتخاب کن. اول در «پیشی و کاموا» دکمهٔ «پرتاب کاموا» را امتحان کن. بعد از فعال‌سازی، از آیکن نوار منوی مک می‌توانی برنامه را متوقف کنی یا والپیپر را برداری.
 
-۱. اگر نسخهٔ ۰٫۸٫۰ را داری، «بررسی نسخه» را بزن یا نسخهٔ ۰٫۸٫۱ را دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
-
-۲. نمایش آیکن‌های دسکتاپ را روشن بگذار، نمایشگر و تم را انتخاب کن و «فعال‌کردن والپیپر» را بزن. برای بازگشت به تنظیمات روی آیکن بنفش کنار ساعت دو بار کلیک کن.
-
-۳. «تنظیمات تم» بالای فهرست است. برای خروجی گرفتن «عکس و ویدیو» را بزن. برای دیدن پیشی، کلید «پیشی پنجره‌ها» را بالای برنامه روشن کن و والپیپر را فعال کن.
-
-ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 لازم است. نصاب و برنامه امضای دیجیتال ندارند. بعد از فعال‌سازی دستی و هنگام نمایش والپیپر، برنامه به‌صورت خودکار یک کد تصادفی هفتگی و وضعیت اولین گزارش را ارسال می‌کند. [جزئیات آمار](STATS.md) · [گزارش تغییرات و آزمون‌ها](REVIEW-FA.md)
+در تم‌های جزیره‌ای، «هماهنگی با Finder» اختیاری است. هر بار فقط جای آیکن‌ها را می‌خواند. بعد از جابه‌جایی آیکن‌ها دوباره دکمه را بزن. چیدمان چند نمایشگر واقعی و مصرف باتری هنوز نیاز به تست دارند.
 
 </div>
 
-## Development
-
-[Build on Windows](BUILD.md) · [Test coverage](TEST-0.8.0.md) · [Performance](PERFORMANCE.md) · [Roadmap](ROADMAP.md) · [Report a problem](https://github.com/sajadp/deskalive/issues/new?template=bug_report.md)
-
-Built with C#, .NET Framework 4.8, Windows Forms, Win32 and GDI+. When reporting a bug, include the Windows build, display scale, number of monitors and whether the issue occurs in preview or on the desktop. Hide private files in screenshots.
-
-Thanks to [@bootramp](https://github.com/bootramp) for identifying the gap in dual-display support and implementing the first solution in [PR #1](https://github.com/sajadp/deskalive/pull/1). We refined it with per-display DPI, separate visibility checks and a memory limit for Span.
-
-Created and directed by [Sajad Parvaneh](https://sajadparvaneh.ir/) · Developed with GPT-6.3 Astra
-
-[© 2026 Sajad Parvaneh · All rights reserved · تمامی حقوق محفوظ است](COPYRIGHT.md)
+Created by [Sajad Parvaneh](https://sajadparvaneh.ir/) · [Copyright](COPYRIGHT.md) · [DeskAlive for Windows](https://github.com/sajadp/deskalive/releases/latest)
