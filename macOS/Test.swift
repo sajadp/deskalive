@@ -21,6 +21,7 @@ private func screenshot(_ world:Canvas,_ dest:URL) -> Data {
     return data
 }
 func runTests() {
+    testWeeklyReport()
     let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")
     try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
     check(World.library.count == 11,"11 worlds")

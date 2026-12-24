@@ -78,6 +78,12 @@ struct StudioView: View {
                     Divider()
                     HStack(spacing:12) {
                         Label(store.power,systemImage:"leaf.fill").foregroundColor(.secondary)
+                        Button(t("Weekly report","گزارش هفتگی")) {
+                            let info = NSAlert()
+                            info.messageText = t("Weekly activity report","گزارش هفتگی فعالیت")
+                            info.informativeText = store.reportInfo
+                            info.runModal()
+                        }.buttonStyle(.link).font(.caption)
                         Spacer()
                         if store.running {
                             Button(store.paused ? t("Resume","ادامه") : t("Pause","توقف")) { store.setPaused(!store.paused) }

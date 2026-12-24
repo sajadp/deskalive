@@ -147,6 +147,12 @@ final class Store: ObservableObject {
     private var lastHour = -1
     private var battery = false
     private var lastPower = -10.0
+    private lazy var weekly = WeeklyReport(defaults)
+    private var reporting = false
+    var reportInfo:String {
+        local("After activation, a visible wallpaper sends a weekly activity report. It includes macOS, a first-report flag and a random receipt renewed each week. No device ID, file names or screenshots. Offline use still works.",
+              "بعد از فعال‌سازی، وقتی والپیپر دیده می‌شه، هر هفته یک گزارش فعالیت ارسال می‌شه. گزارش شامل نام سیستم‌عامل، اولین گزارش بودن و یک کد تصادفی هفتگیه. شناسهٔ دستگاه، نام فایل و تصویر صفحه ارسال نمی‌شه. برنامه آفلاین هم کار می‌کنه.")
+    }
     var onChange: (() -> Void)?
 
     init() {
@@ -164,6 +170,7 @@ final class Store: ObservableObject {
         }
     }
     func start(test: Bool = false) {
+        reporting = !test && !CommandLine.arguments.contains("--smoke-test") && ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] != "true"
         topology()
         if !test && defaults.bool(forKey:"resume") { activate(true) }
         timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in self?.refresh() }
@@ -195,6 +202,19 @@ final class Store: ObservableObject {
         apply()
     }
     func activate(_ value:Bool) {
+        if value && reporting && !defaults.bool(forKey:"weeklyNotice.v1") {
+            let notice = NSAlert()
+            notice.messageText = local("Weekly activity report","گزارش هفتگی فعالیت")
+            notice.informativeText = reportInfo
+            notice.addButton(withTitle:local("Activate wallpaper","فعال‌سازی والپیپر"))
+            notice.addButton(withTitle:local("Keep preview only","فقط پیش‌نمایش"))
+            NSApp.activate(ignoringOtherApps:true)
+            guard notice.runModal() == .alertFirstButtonReturn else {
+                defaults.set(false,forKey:"resume")
+                return
+            }
+            defaults.set(true,forKey:"weeklyNotice.v1")
+        }
         running = value; paused = false; defaults.set(value,forKey:"resume")
         if value { topology() }
         else { for key in Array(desktops.keys) { remove(key) }; refresh() }
@@ -250,6 +270,11 @@ final class Store: ObservableObject {
         if power != message { power = message }
         preview.setBudget(b)
         for w in desktops.values { w.surface.setBudget(b) }
+        if reporting && running && !paused && !sleeping && b.fps > 0 {
+            weekly.tick(visible:desktops.values.contains {
+                $0.isVisible && $0.occlusionState.contains(.visible) && $0.surface.updates > 0
+            })
+        }
     }
     func toggleLogin() {
         do {
