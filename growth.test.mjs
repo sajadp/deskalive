@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {collect,breakdown} from './growth.mjs'
+import {collect,breakdown,markdown,charts} from './growth.mjs'
 const initial=()=>({schema:1,assets:{},points:[{time:'2026-12-20T00:00:00Z',zip:0,msi:0}],weeks:{}})
 const pkg=(id,download_count,type='zip')=>({id,download_count,name:'DeskAlive-0.8.0-win-x64.'+type})
 const update=(h,assets,usage,day=22,stars=3)=>collect(h,[[{assets},{draft:true,assets:[pkg(99,100)]}]],{stargazers_count:stars},usage,new Date('2026-12-'+day+'T05:00:00Z'))
@@ -28,4 +28,34 @@ test('outage, delayed weekly totals, Monday boundary',()=>{
 })
 test('invalid input stops publication',()=>{
  for(const a of [[],[pkg(2,-1)],[pkg(3,'1')]])assert.throws(()=>update(initial(),a))
+})
+const mac=(id,count,v='0.1.0')=>({tag_name:'macos-v'+v+'-preview.1',prerelease:true,assets:[{id,download_count:count,name:'DeskAlive-macOS-Preview.zip'}]})
+const snap=(h,extra,usage)=>collect(h,[{assets:[pkg(10,25)]},...extra],{stargazers_count:12},usage,new Date('2026-12-24T05:00:00Z'))
+test('public Mac ZIPs, archived IDs, drafts and Windows isolation',()=>{
+ const h=initial()
+ snap(h,[mac(20,5),{...mac(21,8),draft:true},{...mac(22,99),tag_name:'v0.8.1'}])
+ assert.equal(h.points.at(-1).mac,5)
+ snap(h,[mac(20,3),mac(23,4,'0.1.1')])
+ snap(h,[mac(23,7,'0.1.1')])
+ assert.equal(h.points.at(-1).mac,12)
+ assert.equal(h.points.at(-1).zip,25)
+ assert.match(markdown(h),/37 دانلود/)
+ assert.match(charts(h),/Awaiting reports/)
+ assert.doesNotMatch(charts(h),/NaN|undefined|Infinity/)
+ assert.throws(()=>snap(h,[mac(2,-1)]))
+})
+test('legacy totals, retries, counter regression and missing data',()=>{
+ const h=initial(),start='2026-12-21'
+ const sample=mac=>({weeks:[{start,active:36,first:12,mac}]})
+ snap(h,[],sample())
+ assert.equal(h.points.at(-1).macActive,null)
+ snap(h,[],sample({active:7,first:4,receipt:'must-not-leak'}))
+ snap(h,[],sample({active:2,first:3}))
+ snap(h,[],sample({active:5,first:3}))
+ snap(h,[],null)
+ assert.deepEqual(h.macWeeks[start],{active:7,first:4})
+ assert.equal(h.weeks[start].active,36)
+ assert.ok(!JSON.stringify(h).includes('must-not-leak'))
+ assert.equal(h.points.at(-1).macActive,null)
+ assert.match(markdown(h),/macOS \| 0 \| 4 \| 7/)
 })
