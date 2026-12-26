@@ -1,0 +1,40 @@
+name: DeskAlive · verify archived cursor preview
+on:
+  push:
+    branches: [macos/cursor-companions]
+    paths: ['.github/workflows/macos-verify.yml']
+
+# Replay the exact Intel artifact after a runner capacity timeout. Change
+# the run ID and the independently checked inner digest together for a retry.
+permissions:
+  actions: read
+jobs:
+  verify:
+    name: Verify the archived Universal ZIP on Apple silicon
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: DeskAlive-macOS-Universal-Preview
+          run-id: 52021023825
+          github-token: ${{ github.token }}
+      - name: Check the published build hash and exercise the native arm64 slice
+        run: |
+          set -euo pipefail
+          uname -m
+          sw_vers
+          test "$(uname -m)" = arm64
+          echo 'ce91462673cfaadac94aebdbe30a659a387dda54476d13b595d87af7908af8f8  DeskAlive-macOS-Preview.zip' | shasum -a 256 -c -
+          shasum -a 256 DeskAlive-macOS-Preview.zip
+          ditto -x -k DeskAlive-macOS-Preview.zip .
+          codesign --verify --strict DeskAlive.app
+          xcrun lipo DeskAlive.app/Contents/MacOS/DeskAlive -verify_arch arm64 x86_64
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Mac-evidence-Apple
+          path: Evidence
+          retention-days: 7
