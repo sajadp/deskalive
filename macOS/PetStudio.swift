@@ -83,6 +83,8 @@ struct PetStudio: View {
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
         }.padding(20).frame(width:678)
+            .background(Color(nsColor:.windowBackgroundColor))
+            .tint(Color(red:0.39,green:0.26,blue:0.86))
             .environment(\.layoutDirection, store.fa ? .rightToLeft : .leftToRight)
     }
 }
@@ -100,6 +102,8 @@ private struct PetPreview: NSViewRepresentable {
 }
 
 final class PetStage: NSView {
+    private(set) var renders = 0
+    private var nextDraw = 0.0
     private let sprite = CALayer()
     private var actor = CompanionActor()
     private var timer: Timer?
@@ -133,6 +137,7 @@ final class PetStage: NSView {
             actor = CompanionActor();interacted = false;autoStart = 0
         }
         settings = value
+        nextDraw = 0
         plan = budget
         bones = show
         if demo != newDemo { demo = newDemo; demoUntil = ProcessInfo.processInfo.systemUptime+3 }
@@ -140,7 +145,13 @@ final class PetStage: NSView {
     }
     private func refresh() {
         let visible = window?.occlusionState.contains(.visible) == true
-        let fps = visible ? min(plan.petRate,plan.eco || plan.battery ? 24 : 60) : 0
+        var stagePlan = plan
+        // Pausing the wallpaper can still show a static sample of the pet.
+        if stagePlan.paused && window != nil && visible {
+            if renders == 0 && !stagePlan.critical { drawPet() }
+        }
+        stagePlan.visible = visible
+        let fps = min(stagePlan.petRate,stagePlan.eco || stagePlan.battery ? 24 : 60)
         guard fps != rate else { return }
         stop()
         guard fps>0 else { return }
@@ -188,11 +199,16 @@ final class PetStage: NSView {
         }
         let u = 1.48*settings.unit
         let pose = actor.advance(p,bounds,dt,unit:u,buttons:buttons,scroll:wheel,typing:typing,reduced:plan.reducedMotion)
+        guard pose.active || now >= nextDraw else { return }
+        var idle = plan
+        idle.idle = true
+        nextDraw = now + (pose.active ? 0 : 1/Double(max(1,idle.petRate)))
         guard let frame = actor.image(settings.species,u*window.backingScaleFactor,effects:settings.effects,bones:bones) else {return}
         let side = ceil(148*u)
         CATransaction.begin();CATransaction.setDisableActions(true)
         sprite.frame = CGRect(x:CGFloat(pose.x)-side/2,y:bounds.height-CGFloat(pose.y)-side/2,width:side,height:side)
         sprite.contents = frame
+        renders += 1
         CATransaction.commit()
     }
 }

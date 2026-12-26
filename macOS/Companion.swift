@@ -71,7 +71,7 @@ struct TypingPulse {
     mutating func update(now: Double, age: Double, mouse: Bool) -> Bool {
         if mouse { lastPointer = now; until = now; lastKey = -10 }
         let stamp = now-age
-        if age >= 0 && age < 0.35 && stamp > lastPointer + 0.05 && stamp > lastKey + 0.018 {
+        if age > 0 && age < 0.35 && stamp > lastPointer + 0.05 && stamp > lastKey + 0.018 {
             if stamp-lastKey < 0.78 { until = stamp + 1.65 }
             lastKey = stamp
         }
@@ -120,6 +120,7 @@ struct PetInput {
 
 final class CompanionPanel: NSPanel {
     let sprite = CALayer()
+    private(set) var relocations = 0
     init() {
         super.init(contentRect:NSRect(x:0,y:0,width:148,height:148),
                    styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
@@ -134,6 +135,7 @@ final class CompanionPanel: NSPanel {
         level = NSWindow.Level(rawValue:Int(CGWindowLevelForKey(.popUpMenuWindow))+1)
         collectionBehavior = [.canJoinAllSpaces,.stationary,.ignoresCycle,.fullScreenNone]
         let surface = NSView(frame:frame)
+        surface.layer = CALayer()
         surface.wantsLayer = true
         surface.layer?.addSublayer(sprite)
         contentView = surface
@@ -144,14 +146,17 @@ final class CompanionPanel: NSPanel {
     func show(_ image: CGImage, at origin: CGPoint, side: CGFloat, scale: CGFloat) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        if frame.width != side {
-            setFrame(NSRect(origin:origin,size:NSSize(width:side,height:side)),display:false)
-            sprite.frame = CGRect(x:0,y:0,width:side,height:side)
-        } else {
-            if frame.origin != origin { setFrameOrigin(origin) }
-            if sprite.bounds.isEmpty { sprite.frame = CGRect(x:0,y:0,width:side,height:side) }
+        // Slide a single layer inside a small transparent margin. The window
+        // server only needs a new origin when the sprite leaves that margin.
+        let target = CGRect(origin:origin,size:CGSize(width:side,height:side))
+        let viewport = target.insetBy(dx:-80,dy:-54)
+        if frame.size != viewport.size || !frame.contains(target) {
+            relocations += 1
+            setFrame(viewport,display:false)
         }
-        sprite.contentsScale = scale
+        let local = target.offsetBy(dx:-frame.minX,dy:-frame.minY)
+        if local != sprite.frame { sprite.frame = local }
+        if sprite.contentsScale != scale { sprite.contentsScale = scale }
         sprite.contents = image
         CATransaction.commit()
         if !isVisible { orderFrontRegardless() }
@@ -172,7 +177,7 @@ final class CompanionDriver {
     private var menu = CGRect.zero, menuUntil = 0.0, probeAt = 0.0
     private var previousArea = CGRect.zero
     private var rate = 0
-    private var nextOrder = 0.0
+    private var needsOrder = true
     private var busy = false
     var active: Bool { timer != nil }
 
@@ -203,7 +208,7 @@ final class CompanionDriver {
             forName:NSWorkspace.didActivateApplicationNotification,object:nil,queue:.main
         ) { [weak self] _ in
             guard let self = self, self.active else { return }
-            self.nextOrder = 0
+            self.needsOrder = true
             self.drawAt = 0
         }
     }
@@ -213,7 +218,7 @@ final class CompanionDriver {
         if input.presses & 2 != 0 {
             menuUntil = ProcessInfo.processInfo.systemUptime+0.9
             probeAt = 0
-            nextOrder = 0
+            needsOrder = true
         }
         if rate < plan.petRate { schedule(plan.petRate) }
     }
@@ -303,6 +308,6 @@ final class CompanionDriver {
         guard let image = actor.image(settings.species,scale,effects:settings.effects) else { return }
         let side = ceil(148*unit)
         panel.show(image,at:PetGeometry.origin(pose,area,side,backing),side:side,scale:backing)
-        if nextOrder == 0 { panel.orderFrontRegardless();nextOrder = now }
+        if needsOrder { panel.orderFrontRegardless();needsOrder = false }
     }
 }

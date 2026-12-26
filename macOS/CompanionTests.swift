@@ -109,13 +109,21 @@ func checkPets(_ folder: URL) {
     print("PASS \(frames) CG pet frames, 49 visible and unclipped poses, both scale limits")
 }
 
-func checkPetPanel(_ store: Store,_ screen: NSScreen) {
+func checkPetPanel(_ screen: NSScreen) {
     let win = CompanionPanel()
     let actor = CompanionActor()!
     let size = CGRect(x:0,y:0,width:800,height:640)
     _ = actor.advance(CGPoint(x:400,y:310),size,0.016,unit:1)
     let key = NSApp.keyWindow
-    win.show(actor.image(0,2,effects:false)!,at:CGPoint(x:screen.frame.midX,y:screen.frame.midY),side:148,scale:2)
+    let image = actor.image(0,2,effects:false)!
+    let origin = CGPoint(x:screen.frame.midX,y:screen.frame.midY)
+    win.show(image,at:origin,side:148,scale:screen.backingScaleFactor)
+    for dx in [-55,41,0,62,70] {
+        let p = CGPoint(x:origin.x+CGFloat(dx),y:origin.y)
+        win.show(image,at:p,side:148,scale:screen.backingScaleFactor)
+        precondition(abs(win.sprite.frame.minX+win.frame.minX-p.x)<1)
+    }
+    precondition(win.relocations==1)
     precondition(win.isVisible && win.ignoresMouseEvents && !win.canBecomeKey && !win.canBecomeMain)
     precondition(win.level.rawValue>NSWindow.Level.popUpMenu.rawValue && key == NSApp.keyWindow)
     win.close()
@@ -131,21 +139,40 @@ func checkPetPanel(_ store: Store,_ screen: NSScreen) {
     driver.apply(PetSettings(),budget:Budget())
     precondition(!driver.active)
     print("PASS nonactivating transparent companion panel, popup level and teardown")
-    for fa in [false,true] {
-        store.fa = fa
-        let view = NSHostingView(rootView:PetStudio(store:store))
-        view.setFrameSize(view.fittingSize)
-        precondition(view.frame.width<=700 && view.frame.height<=700)
-        let panel = NSWindow(contentRect:view.frame,styleMask:[.borderless],backing:.buffered,defer:false)
-        panel.isReleasedWhenClosed = false
-        panel.contentView = view
-        view.layoutSubtreeIfNeeded()
-        let rep = view.bitmapImageRepForCachingDisplay(in:view.bounds)!
-        view.cacheDisplay(in:view.bounds,to:rep)
-        let name = fa ? "Pets-FA" : "Pets-EN"
-        try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/"+name+".png"))
-        panel.close()
+}
+
+// Open the real sheet through the same published binding as the gallery.
+// Wait for AppKit to present it before checking the live preview.
+func checkPetStudio(_ store: Store, _ host: NSWindow, _ finished: @escaping () -> Void) {
+    func stage(_ v: NSView) -> PetStage? {
+        if let result = v as? PetStage { return result }
+        for child in v.subviews {
+            if let result = stage(child) { return result }
+        }
+        return nil
     }
-    store.fa = false
-    print("PASS Persian and English pet settings")
+    func capture(_ fa: Bool, _ retry: Int = 0) {
+        store.fa = fa
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.85) {
+            guard let view = host.attachedSheet?.contentView,
+                  let pet = stage(view), pet.renders>1 else {
+                if retry < 4 { capture(fa,retry+1);return }
+                fatalError("Companion sheet missing or preview is not animating")
+            }
+            precondition(view.bounds.width<=750 && view.bounds.height<=720 && pet.bounds.height>=210)
+            view.layoutSubtreeIfNeeded()
+            view.displayIfNeeded()
+            let rep = view.bitmapImageRepForCachingDisplay(in:view.bounds)!
+            view.cacheDisplay(in:view.bounds,to:rep)
+            let name = fa ? "Pets-FA" : "Pets-EN"
+            try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/"+name+".png"))
+            print("PASS \(name) visible settings, \(pet.renders) preview frames")
+            if !fa { capture(true);return }
+            store.editingPet = false
+            store.fa = false
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.65) { finished() }
+        }
+    }
+    store.editingPet = true
+    capture(false)
 }

@@ -58,7 +58,7 @@ final class Probe {
     private let pet = CompanionActor()!
     private var petPanel: CompanionPanel?
     private var petTimer: Timer?
-    private var petLog = "stage,seconds,frames,one_core_cpu_percent,end_rss_mib\n"
+    private var petLog = "stage,seconds,frames,one_core_cpu_percent,end_rss_mib,window_moves\n"
     private func runPet(_ i: Int = 0) {
         let names = ["off","idle","pointer","eco","offAfter"]
         guard i < names.count else {
@@ -87,13 +87,15 @@ final class Probe {
         } else { petPanel?.close();petPanel = nil }
         DispatchQueue.main.asyncAfter(deadline:.now()+0.7) {
             let baseFrames = frames, started = ProcessInfo.processInfo.systemUptime, base = self.cpu()
+            let moves = self.petPanel?.relocations ?? 0
             DispatchQueue.main.asyncAfter(deadline:.now()+3) {
                 let elapsed = ProcessInfo.processInfo.systemUptime-started
                 let cpu = 100*(self.cpu()-base)/elapsed
                 self.petTimer?.invalidate();self.petTimer = nil
                 let count = frames-baseFrames
                 precondition(rate==0 ? count==0 : count>0)
-                self.petLog += String(format:"%@,%.2f,%d,%.2f,%.2f\n",names[i],elapsed,count,cpu,self.rssMiB())
+                self.petLog += String(format:"%@,%.2f,%d,%.2f,%.2f,%d\n",names[i],elapsed,count,cpu,self.rssMiB(),
+                                      (self.petPanel?.relocations ?? 0)-moves)
                 self.runPet(i+1)
             }
         }

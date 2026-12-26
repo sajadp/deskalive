@@ -59,7 +59,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         precondition(test.ignoresMouseEvents && !test.canBecomeKey)
         precondition(test.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)))
         test.close()
-        checkPetPanel(store,screen)
+        checkPetPanel(screen)
         let rep = v.bitmapImageRepForCachingDisplay(in:v.bounds)!
         v.cacheDisplay(in:v.bounds,to:rep)
         try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
@@ -80,13 +80,13 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
             print("PASS temporary desktop windows on \(windows.count) virtual screens, teardown verified")
             self.store.selection = Profile(scene:25)
             self.store.start(test:true)
-            Probe(self.store,self.panel).run()
+            checkPetStudio(self.store,self.panel) { Probe(self.store,self.panel).run() }
         } else { exit(0) }
     }
     @objc func sleeping(_ n:Notification) { store.sleeping = true; store.refresh() }
     @objc func awake(_ n:Notification) { store.sleeping = false; store.topology() }
     @objc func changed(_ n:Notification) { store.topology() }
-    @objc func visibility(_ n:Notification) { store.refresh() }
+    @objc func visibility(_ n:Notification) { if !(n.object is CompanionPanel) { store.refresh() } }
     @objc func open() { NSApp.activate(ignoringOtherApps:true); panel.makeKeyAndOrderFront(nil) }
     @objc func pause() { store.setPaused(!store.paused) }
     @objc func togglePet() { store.pet.enabled.toggle() }

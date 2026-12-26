@@ -130,8 +130,8 @@ struct DAActor {
             return false;
         auto space = CGColorSpaceCreateDeviceRGB();
         auto bitmap = CGBitmapContextCreate(nullptr, n, n, 8, n * 4, space,
-                                            static_cast<uint32_t>(kCGImageAlphaPremultipliedLast) |
-                                                static_cast<uint32_t>(kCGBitmapByteOrder32Big));
+                                            static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) |
+                                                static_cast<uint32_t>(kCGBitmapByteOrder32Little));
         CGColorSpaceRelease(space);
         if (!bitmap)
             return false;
@@ -160,7 +160,7 @@ struct DAActor {
         return true;
     }
     void outline() {
-        // Work only on silhouette edges. The premultiplied RGBA layout and
+        // Work only on silhouette edges. The native premultiplied BGRA layout and
         // fixed n*4 stride are chosen explicitly when preparing the context.
         CGContextFlush(canvas.ctx);
         auto *pixels = static_cast<uint8_t *>(CGBitmapContextGetData(canvas.ctx));
