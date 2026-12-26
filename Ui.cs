@@ -182,21 +182,21 @@ sealed partial class Lagoon{
   Place(gear,225,10,117,44);gear.Click+=delegate{OpenPage(1-page);};
   foreach(var b in new[]{close,min,gear,language,exit})b.Quiet=true;
   Place(appearance,346,10,44,44);appearance.Quiet=true;appearance.Click+=delegate{ToggleAppearance();};
-  Place(petToggle,418,10,52,44);Place(petText,472,10,136,44);
+  Place(petToggle,460,10,52,44);Place(petText,516,10,136,44);
   petText.Font=Face(14,true);petText.Cursor=Cursors.Hand;
   petText.Click+=delegate{TogglePet();};petToggle.Click+=delegate{TogglePet();};
-  Place(library,758,73,342,45);library.Font=Face(19,true);
+  Place(library,758,175,342,45);library.Font=Face(19,true);
   int[] order={10,8,9,6,7,5,3,4,2,1,0};
   for(int n=0;n<order.Length;n++){
    int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
-   Place(item,754+(1-n%2)*180,127+n/2*95,172,84);
+   Place(item,754+(1-n%2)*180,224+n/2*79,172,71);
    item.Font=Face(15,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
-  Place(workshop,754,76,164,42);workshop.Selected=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(14,true);workshop.Click+=delegate{OpenWorkshop();};
-  Place(exportQuick,754,602,172,84);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
+  Place(workshop,754,176,164,42);workshop.Quiet=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(14,true);workshop.Click+=delegate{OpenWorkshop();};
+  Place(exportQuick,754,619,172,71);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
   exportQuick.Click+=delegate{OpenWorkshop(1);};
   Place(title,410,73,294,43);title.Font=Face(23,true);
-  Place(play,23,73,44,44);play.Quiet=true;play.Click+=delegate{paused=!paused;Labels();};
+  Place(play,23,73,44,44);play.Click+=delegate{paused=!paused;Labels();};
   Place(tag,74,74,171,42);tag.ForeColor=Chip.Accent;tag.TextAlign=ContentAlignment.MiddleLeft;tag.Font=Face(13,true);
   DisplayControls();RugControls();ExtraControls();
   Place(art,26,125,680,382);art.AccessibleName="DeskAlive";
@@ -381,7 +381,7 @@ sealed partial class Lagoon{
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
   petText.TextAlign=startupText.TextAlign=fa?ContentAlignment.MiddleRight:ContentAlignment.MiddleLeft;
-  if(page==0)library.SetBounds(U(fa?933:758),U(73),U(167),U(45));
+  if(page==0)library.SetBounds(U(fa?933:758),U(175),U(167),U(45));
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(appearance,Palette.Dark?T("فعال کردن تم روشن","Switch to light mode"):T("فعال کردن تم تیره","Switch to dark mode"),Palette.Dark?Mark.Sun:Mark.Moon,true);
@@ -432,9 +432,10 @@ sealed partial class Lagoon{
   using(var p=new Pen(Palette.Line,unit)){
    g.DrawLine(p,0,U(64),Width,U(64));g.DrawLine(p,U(730),U(64),U(730),Height);
    g.DrawLine(p,U(27),U(622),U(705),U(622));g.DrawLine(p,U(109),U(21),U(109),U(43));
+   g.DrawLine(p,U(411),U(17),U(411),U(47));g.DrawLine(p,U(908),U(17),U(908),U(47));
    if(page==1)foreach(int y in new[]{315,438,514})g.DrawLine(p,U(758),U(y),U(1100),U(y));
   }
-  using(var f=new Font("Segoe UI",21*unit,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"DeskAlive",f,new Rectangle(U(856),U(7),U(198),U(47)),Chip.Ink,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
+  using(var f=new Font("Segoe UI",22*unit,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,"DeskAlive",f,new Rectangle(U(917),U(7),U(137),U(47)),Chip.Ink,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
   var icon=new Rectangle(U(1062),U(13),U(38),U(38));
   using(var b=new LinearGradientBrush(icon,Palette.BrandTop,Palette.BrandBottom,55f))
   using(var path=Studio.Round(icon,U(12)))g.FillPath(b,path);

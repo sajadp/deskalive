@@ -29,7 +29,7 @@ sealed partial class Lagoon {
   focus.Click+=delegate{options.Focus=!options.Focus;ChangedWorld();Labels();};
   workStart.Click+=delegate{ChooseHour(true);};workEnd.Click+=delegate{ChooseHour(false);};
   Setting(resources,0,279,344,30);resources.Font=Face(13);resources.TextAlign=ContentAlignment.MiddleCenter;
-  Place(autostart,618,10,52,44);autostart.Toggle=true;Place(startupText,674,10,176,44);
+  Place(autostart,667,10,52,44);autostart.Toggle=true;Place(startupText,723,10,176,44);
   startupText.Font=Face(14,true);startupText.Cursor=Cursors.Hand;startupText.Click+=delegate{ToggleLogin();};
   autostart.Click+=delegate{ToggleLogin();};
   Setting(sceneQuick,176,454,168,44);Setting(planQuick,0,454,168,44);

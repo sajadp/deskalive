@@ -19,7 +19,7 @@ sealed class CursorArt : IDisposable {
  readonly PetRig rig=new PetRig();
  Bitmap sprite;
  byte[] alpha;
- public void Dispose(){if(sprite!=null)sprite.Dispose();path.Dispose();pen.Dispose();brush.Dispose();}
+ public void Dispose(){if(sprite!=null)sprite.Dispose();rig.Dispose();path.Dispose();pen.Dispose();brush.Dispose();}
  void Dot(int c,float x,float y,float a,float b,int alpha=255){
   brush.Color=C(c,alpha);g.FillEllipse(brush,x-a,y-b,a*2,b*2);
  }
@@ -43,34 +43,61 @@ sealed class CursorArt : IDisposable {
   }
   using(var surface=Graphics.FromImage(sprite)){
    surface.Clear(Color.Transparent);
-  }
-  rig.Paint(sprite,m,species,u);
-  using(var surface=Graphics.FromImage(sprite)){
+   rig.Paint(surface,m,species,size*.5f,u);
    DrawBody(surface,m,species,size*.5f,size*.5f,u,effects);
   }
-  Outline(size,Math.Max(1,(int)Math.Round(u*1.65f)));
+  Outline(size,Math.Max(1f,u*1.75f));
+  float shadow=(1-.45f*m.RollJump-.28f*m.Flight);
+  float w=(20+4*m.Walk)*u*shadow;
+  using(var wash=new SolidBrush(Color.FromArgb((int)(36*shadow),29,20,50)))
+   target.FillEllipse(wash,x-w,y+25*u,w*2,6*u);
   target.DrawImageUnscaled(sprite,(int)Math.Round(x-size*.5f),(int)Math.Round(y-size*.5f));
   if(bones)rig.Overlay(target,x,y,u);
  }
- // White matte behind opaque shapes only. Shadow and translucent accents
- // stay transparent. Reuse the alpha mask across frames.
- unsafe void Outline(int n,int radius){
+ // Expand just the boundary, with subpixel coverage around thin whiskers
+ // and feather tips. Cache the circular kernel at the current display scale.
+ int[] offsets;
+ byte[] fade;
+ int diameter,kernelSize,kernelStride;
+ float kernelRadius;
+ void Kernel(int n,float r){
+  if(kernelStride==n&&kernelRadius==r)return;
+  kernelStride=n;kernelRadius=r;
+  diameter=(int)Math.Ceiling(r+.5f);
+  offsets=new int[(diameter*2+1)*(diameter*2+1)];
+  fade=new byte[offsets.Length];kernelSize=0;
+  for(int j=-diameter;j<=diameter;j++)for(int i=-diameter;i<=diameter;i++){
+   double loss=Math.Sqrt(i*i+j*j)-r;
+   if(loss>=1)continue;
+   offsets[kernelSize]=j*n+i;
+   fade[kernelSize++]=(byte)(Math.Max(0,loss)*255);
+  }
+ }
+ unsafe void Outline(int n,float r){
+  Kernel(n,r);
+  Array.Clear(alpha,0,alpha.Length);
   var bits=sprite.LockBits(new Rectangle(0,0,n,n),ImageLockMode.ReadWrite,sprite.PixelFormat);
   try{
-   for(int y=0;y<n;y++){
-    byte* row=(byte*)bits.Scan0+bits.Stride*y;
-    for(int x=0;x<n;x++)alpha[y*n+x]=row[4*x+3];
+   int stride=bits.Stride;
+   for(int y=diameter;y<n-diameter;y++){
+    byte* row=(byte*)bits.Scan0+stride*y;
+    for(int x=diameter;x<n-diameter;x++){
+     byte* p=row+x*4+3;
+     int a=*p;
+     if(a==0||(a==255&&p[-4]==255&&p[4]==255&&p[-stride]==255&&p[stride]==255))continue;
+     int k=y*n+x;
+     for(int j=0;j<kernelSize;j++){
+      int f=k+offsets[j],v=a-fade[j];
+      if(v>alpha[f])alpha[f]=(byte)v;
+     }
+    }
    }
-   int d=Math.Max(1,(int)Math.Round(radius*.707f));
-   for(int y=radius;y<n-radius;y++){
-    byte* row=(byte*)bits.Scan0+bits.Stride*y;
-    for(int x=radius;x<n-radius;x++){
-     int k=y*n+x,a=alpha[k];if(a==255)continue;
-     int edge=Math.Max(Math.Max(alpha[k-radius],alpha[k+radius]),Math.Max(alpha[k-radius*n],alpha[k+radius*n]));
-     edge=Math.Max(edge,Math.Max(Math.Max(alpha[k-d*n-d],alpha[k-d*n+d]),Math.Max(alpha[k+d*n-d],alpha[k+d*n+d])));
-     if(edge<=50)continue;
-     int w=(255-a)*(edge-50)/220;
+   for(int y=0;y<n;y++){
+    byte* row=(byte*)bits.Scan0+stride*y;
+    for(int x=0;x<n;x++){
+     int edge=alpha[y*n+x];if(edge==0)continue;
      byte* p=row+x*4;
+     int w=(255-p[3])*edge/255;
      for(int i=0;i<4;i++)p[i]=(byte)(p[i]+w);
     }
    }
@@ -92,7 +119,15 @@ sealed class CursorArt : IDisposable {
     float a=(t*.63f)%1;float cy=-12-24*a;
     int alpha=(int)(225*S(a*3.14f));
     Line(0x8e88ff,2,21,cy,28,cy,alpha);Line(0x8e88ff,2,28,cy,21,cy+7,alpha);Line(0x8e88ff,2,21,cy+7,28,cy+7,alpha);
-   }else if(Math.Abs(m.Paw)>.2f)Star(Math.Sign(m.Paw)*23,27,4*Math.Abs(m.Paw));
+   }else if(m.Contact>0&&m.Keyboard<.05f){
+    float pulse=m.Contact;
+    float k=Math.Min(1,49/(float)Math.Sqrt(m.AimX*m.AimX+m.AimY*m.AimY+1));
+    float px=m.AimX*k,py=m.AimY*k;
+    for(int i=0;i<6;i++){
+     float a=i*1.0472f+.22f,dx=Cos(a),dy=S(a);
+     Line(0xffbd42,1.6f,px+7*dx,py+7*dy,px+(7+4*pulse)*dx,py+(7+4*pulse)*dy,(int)(pulse*230));
+    }
+   }
   }
   g.Restore(state);
  }

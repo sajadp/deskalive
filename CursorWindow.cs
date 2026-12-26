@@ -35,6 +35,52 @@ sealed partial class PetWindow {
  bool pointerPacket,atDesk;
  Point lastPoint;
  Rectangle work;
+ H popup;
+ long probeUntil,probeAgain,raiseUntil;
+ Point invoked;
+ readonly StringBuilder className=new StringBuilder(96);
+ [DllImport("user32.dll")]static extern H GetAncestor(H h,uint flags);
+ [DllImport("user32.dll")]static extern H GetWindow(H h,uint cmd);
+ static Rectangle Box(H h){
+  NativeBox r;
+  return h!=H.Zero&&Host.IsWindowVisible(h)&&GetWindowRect(h,out r)?
+   Rectangle.FromLTRB(r.l,r.t,r.r,r.b):Rectangle.Empty;
+ }
+ bool IsMenu(H h,Point p,Rectangle bounds){
+  if(h==H.Zero||h==Handle)return false;
+  Rectangle box=Box(h);
+  if(box.Width<18||box.Height<12||box.Width>=bounds.Width*.92f||box.Height>bounds.Height+20)return false;
+  box.Inflate(22,22);
+  if(!box.Contains(p)&&!box.Contains(invoked))return false;
+  className.Length=0;GetClassName(h,className,className.Capacity);
+  string name=className.ToString();
+  if(name=="#32768"||name=="Xaml_WindowedPopupClass"||name=="Microsoft.UI.Content.PopupWindowSiteBridge")return true;
+  return (Host.Style(h,-16)&unchecked((int)0x80000000))!=0&&
+   (name.StartsWith("WindowsForms10.",StringComparison.Ordinal)||name.StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal)
+   ||name=="Windows.UI.Core.CoreWindow"||name=="MozillaWindowClass");
+ }
+ // Native menus are themselves topmost. Place the companion beside the row,
+ // and repair z-order only on open, never steal focus or intercept selection.
+ internal Rectangle MenuBounds(long now,Point p,Rectangle bounds,bool right){
+  if(right){invoked=p;probeUntil=now+1050;probeAgain=0;raiseUntil=now+400;}
+  if(popup!=H.Zero&&!Host.IsWindowVisible(popup))popup=H.Zero;
+  if((now<probeUntil||popup!=H.Zero)&&now>=probeAgain){
+   probeAgain=now+(popup==H.Zero?40:105);
+   H candidate=GetAncestor(Host.WindowFromPoint(p),2);
+   if(!IsMenu(candidate,p,bounds)){
+    candidate=H.Zero;
+    for(int i=0;i<12;i++){
+     candidate=Host.FindWindowEx(H.Zero,candidate,"#32768",null);
+     if(candidate==H.Zero||IsMenu(candidate,p,bounds))break;
+    }
+    if(candidate!=H.Zero&&!IsMenu(candidate,p,bounds))candidate=H.Zero;
+   }
+   if(candidate!=H.Zero&&candidate!=popup){popup=candidate;raiseUntil=now+450;}
+   if(now<raiseUntil&&Host.IsWindowVisible(Handle)&&GetWindow(Handle,3)!=H.Zero)
+    SetWindowPos(Handle,(H)(-1),0,0,0,0,0x13);
+  }
+  return Box(popup);
+ }
  TypingRhythm rhythm=new TypingRhythm();
  [StructLayout(LayoutKind.Sequential)]struct InputStamp {public uint Size,Time;}
  [DllImport("user32.dll")]static extern bool GetLastInputInfo(ref InputStamp info);
@@ -82,7 +128,7 @@ sealed partial class PetWindow {
   }
   Present(new Point((int)Math.Round(pose.X-size*.5f),(int)Math.Round(pose.Y-size*.5f)));
  }
- public int Track(long now,DisplayInfo[] monitors,StyleBook settings,bool economical,int held){
+ public int Track(long now,DisplayInfo[] monitors,int species,int size,bool effects,bool economical,int held){
   var ci=new PointerInfo{Size=Marshal.SizeOf(typeof(PointerInfo))};
   DisplayInfo monitor=null;
   if(GetCursorInfo(ref ci))
@@ -101,38 +147,91 @@ sealed partial class PetWindow {
   if(motion==null||lastBounds!=monitor.Bounds){
    motion=new CursorMotion();lastBounds=monitor.Bounds;last=now-16;nextDraw=0;hit=wheel=0;atDesk=false;
   }
-  float scale=monitor.Scale*settings.CursorSize*.01f;
+  float scale=monitor.Scale*size*.01f;
   if(typing&&!atDesk)work=Screen.FromPoint(ci.Position).WorkingArea;
   atDesk=typing;
-  motion.Step(ci.Position,typing||motion.Keyboard>0?work:monitor.Bounds,scale,(now-last)*.001f,held|hit,wheel,typing);
+  Rectangle menu=MenuBounds(now,ci.Position,monitor.Bounds,((held|hit)&2)!=0);
+  motion.Step(ci.Position,typing||motion.Keyboard>0?work:monitor.Bounds,scale,(now-last)*.001f,held|hit,wheel,typing,menu);
   hit=wheel=0;last=now;
-  if(motion.Idle<.5f||now>=nextDraw){
-   DrawBuddy(motion,settings.CursorSpecies,scale,settings.CursorEffects);
+  if(motion.Animating||now>=nextDraw){
+   DrawBuddy(motion,species,scale,effects);
    nextDraw=now+(motion.Sleeping?economical?480:210:motion.Idle>1?economical?120:65:0);
   }
-  return economical?33:motion.Idle>1?24:15;
+  return economical?31:motion.Animating?15:30;
  }
 }
 
 sealed partial class Lagoon {
- readonly Timer buddyTimer=new Timer();
- readonly Chip buddyButton=new Chip();
+ // A separate STA owns the overlay, mouse packets and animation clock.
+ // Heavy desktop scenes and modal settings cannot block its message pump.
+ internal sealed class BuddyLoop {
+  readonly System.Threading.Thread thread;
+  readonly int species,size;
+  readonly bool effects;
+  readonly Func<long,int> testFrame;
+  volatile bool stopping;
+  volatile DisplayInfo[] monitors;
+  volatile bool economical;
+  public bool Alive{get{return thread.IsAlive;}}
+  public bool Failed{get;private set;}
+  public BuddyLoop(DisplayInfo[] screens,StyleBook settings,bool eco,Func<long,int> test=null){
+   species=settings.CursorSpecies;size=settings.CursorSize;effects=settings.CursorEffects;
+   testFrame=test;
+   Update(screens,eco);
+   thread=new System.Threading.Thread(Pump){IsBackground=true,Name="DeskAlive cursor"};
+   thread.SetApartmentState(System.Threading.ApartmentState.STA);thread.Start();
+  }
+  public void Update(DisplayInfo[] screens,bool eco){monitors=screens;economical=eco;}
+  public void Stop(){stopping=true;}
+  void Pump(){
+   try{
+    using(var loop=new ApplicationContext())
+    using(var tick=new Timer())
+    using(var pet=testFrame==null?new PetWindow():null){
+     var watch=System.Diagnostics.Stopwatch.StartNew();
+     if(pet!=null)pet.MouseEvents(true);
+     try{
+      tick.Interval=15;
+      tick.Tick+=delegate{
+       if(stopping){tick.Stop();loop.ExitThread();return;}
+       try{
+        long now=watch.ElapsedMilliseconds;
+        int interval;
+        if(testFrame!=null)interval=testFrame(now);
+        else{
+         int pressed=(GetAsyncKeyState(1)<0?1:0)|(GetAsyncKeyState(2)<0?2:0)|(GetAsyncKeyState(4)<0?4:0);
+         interval=pet.Track(now,monitors,species,size,effects,economical,pressed);
+        }
+        if(interval!=tick.Interval)tick.Interval=interval;
+       }catch(ExternalException){Failed=true;tick.Stop();loop.ExitThread();}
+        catch(ArgumentException){Failed=true;tick.Stop();loop.ExitThread();}
+       };
+      tick.Start();Application.Run(loop);
+     }finally{if(pet!=null)pet.MouseEvents(false);}
+    }
+   }catch(ExternalException){Failed=true;}
+  }
+ }
+ readonly CompanionCard buddyButton=new CompanionCard();
  readonly ToolStripMenuItem buddyMenu=new ToolStripMenuItem(),buddyOff=new ToolStripMenuItem();
- PetWindow buddy;
+ BuddyLoop buddy,retiringBuddy;
  bool pickingBuddy;
  long retryBuddy;
  bool BuddyEnabled{get{return !testMode&&book!=null&&book.CursorBuddy;}}
  bool CanTrack{get{return BuddyEnabled&&!done&&!pickingBuddy&&!sleep&&!locked&&!saver&&!paused&&!loadGuard.Critical;}}
  void InitBuddy(){
-  Place(buddyButton,851,10,90,44);buddyButton.Font=Face(13,true);
+  Place(buddyButton,752,78,356,91);buddyButton.Font=Face(18,true);
   buddyButton.Click+=delegate{ChooseBuddy();};
   buddyMenu.Click+=delegate{ChooseBuddy();};
   buddyOff.Click+=delegate{SetBuddy(false);};
   menu.Items.Add(buddyOff);menu.Items.Add(buddyMenu);
-  buddyTimer.Tick+=delegate{RunBuddy();};
  }
  void BuddyLabels(){
-  NameButton(buddyButton,T("همراه","Pets"),Mark.Pointer);
+  buddyButton.Visible=page==0;
+  buddyButton.Text=buddyButton.AccessibleName=T("همراه ماوس","Cursor pets");
+  buddyButton.BackColor=Palette.Panel;
+  buddyButton.Pet=book==null?0:book.CursorSpecies;
+  buddyButton.Detail=book!=null&&book.CursorBuddy?T("روشن  ·  تغییر همراه","On   /   Change pet"):T("انتخاب از بین ۷ حیوان","Choose from 7 pets");
   hints.SetToolTip(buddyButton,T("همراه ماوس، مستقل از والپیپر","Cursor pets · works without wallpaper"));
   buddyButton.Selected=book!=null&&book.CursorBuddy;buddyButton.Invalidate();
   buddyMenu.Text=T("همراه ماوس…","Cursor pets…");
@@ -146,24 +245,22 @@ sealed partial class Lagoon {
   SaveBook();Labels();SyncBuddy();
  }
  void StopBuddy(){
-  buddyTimer.Stop();
-  if(buddy!=null){buddy.MouseEvents(false);buddy.Dispose();buddy=null;}
+  if(buddy!=null){buddy.Stop();retiringBuddy=buddy;buddy=null;}
  }
  void SyncBuddy(){
-  if(!testMode&&!done)tray.Visible=active||BuddyEnabled;
+  bool show=active||BuddyEnabled;
+  if(!testMode&&!done&&tray.Visible!=show)tray.Visible=show;
   if(!CanTrack){StopBuddy();return;}
-  if(!buddyTimer.Enabled&&clock.ElapsedMilliseconds>=retryBuddy){
-   buddyTimer.Interval=16;buddyTimer.Start();
+  if(buddy!=null&&!buddy.Alive){
+   if(buddy.Failed)retryBuddy=clock.ElapsedMilliseconds+5000;
+   buddy=null;
   }
- }
- void RunBuddy(){
-  if(!CanTrack){StopBuddy();return;}
-  try{
-   if(buddy==null){buddy=new PetWindow();buddy.MouseEvents(true);}
-   int pressed=(GetAsyncKeyState(1)<0?1:0)|(GetAsyncKeyState(2)<0?2:0)|(GetAsyncKeyState(4)<0?4:0);
-   int interval=buddy.Track(clock.ElapsedMilliseconds,displays,book,Throttle,pressed);
-   if(buddyTimer.Interval!=interval)buddyTimer.Interval=interval;
-  }catch(ExternalException){StopBuddy();retryBuddy=clock.ElapsedMilliseconds+5000;}
+  if(buddy!=null){buddy.Update(displays,Throttle);return;}
+  // Registration is process-wide. The previous loop must relinquish the
+  // mouse device before a new companion registers it.
+  if(retiringBuddy!=null&&retiringBuddy.Alive||clock.ElapsedMilliseconds<retryBuddy)return;
+  retiringBuddy=null;
+  buddy=new BuddyLoop(displays,book,Throttle);
  }
  void ChooseBuddy(){
   if(pickingBuddy||book==null)return;

@@ -1,35 +1,53 @@
 using System;
 using System.Drawing;
-using System.Drawing.Imaging;
+using System.Drawing.Drawing2D;
 
-// Orthographic miniature stage. Y points down, positive Z faces the camera.
-// Sweep rounded bones into a small local depth field, light the visible surface,
-// and resolve subpixels before sending the sprite to the layered window.
-sealed class PetRig {
- struct V {
+// A cut-paper puppet. Z only controls overlapping shapes and foreshortening.
+// All visible contours are drawn in the plane, including a turning face.
+sealed class PetRig : IDisposable {
+ internal struct V {
   public float x,y,z;
   public V(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
   public static V operator +(V a,V b){return new V(a.x+b.x,a.y+b.y,a.z+b.z);}
   public static V operator -(V a,V b){return new V(a.x-b.x,a.y-b.y,a.z-b.z);}
   public static V operator *(V a,float k){return new V(a.x*k,a.y*k,a.z*k);}
  }
+ // Integrate local offsets so a head turn does not tear an ear away
+ // from its root. Only advance once for any given displayed pose.
+ internal sealed class Joints {
+  struct Joint {public V p,v;public float stamp;}
+  readonly Joint[] state=new Joint[32];
+  public V Move(int id,V goal,float now,float speed,float damping){
+   Joint joint=state[id];
+   float elapsed=now-joint.stamp;
+   if(joint.stamp==0||elapsed>.14f||elapsed<0){
+    joint.p=goal;joint.v=new V();
+   }else if(elapsed>0){
+    int count=(int)Math.Ceiling(elapsed*250);
+    float h=elapsed/count;
+    for(int i=0;i<count;i++){
+     joint.v+=((goal-joint.p)*speed-joint.v*(2*damping))*(speed*h);
+     joint.p+=joint.v*h;
+    }
+   }
+   joint.stamp=now;state[id]=joint;return joint.p;
+  }
+ }
+ Joints joints;
+ float time;
  static float S(float a){return (float)Math.Sin(a);}
  static float C(float a){return (float)Math.Cos(a);}
  static float Sat(float a){return Math.Max(0,Math.Min(1,a));}
  static V Mix(V a,V b,float k){return a+(b-a)*k;}
  static float Blend(float a,float b,float k){return a+(b-a)*k;}
- float[] depth;
- int[] color;
- int n,aa,lo,hi,left,right;
- float zoom,center,sin,cos,hs,hc,tilt,cs,ss;
- V head;
+ float cs,ss,liftOff;
  struct Bone{public V a,b;public int paint;}
  readonly Bone[] skeleton=new Bone[160];
  int boneCount;
  void Link(V a,V b,int paint){skeleton[boneCount++]=new Bone{a=a,b=b,paint=paint};}
  PointF Project(V a,float x,float y,float u){
-  float v=.942f*a.y+.335f*a.z;
-  return new PointF(x+(cs*a.x-ss*v)*u,y+(cs*v+ss*a.x)*u);
+  float v=a.y;
+  return new PointF(x+(cs*a.x-ss*v)*u,y+(cs*v+ss*a.x-liftOff)*u);
  }
  public void Overlay(Graphics g,float x,float y,float u){
   var state=g.Save();g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -45,294 +63,633 @@ sealed class PetRig {
   }
   g.Restore(state);
  }
- const int milk=0xfff3d9,ink=0x271932,snow=0xfffcf4,pink=0xff829a;
- V Body(float x,float y,float z){return new V(x*cos+z*sin,y,z*cos-x*sin);}
- V Face(float x,float y,float z){
-  float yy=y*C(tilt)-z*S(tilt),zz=y*S(tilt)+z*C(tilt);
-  return head+new V(x*hc+zz*hs,yy,zz*hc-x*hs);
+
+ const int white=0xffffff,cream=0xfff2d6,ink=0x352234,rose=0xff9285;
+ readonly GraphicsPath path=new GraphicsPath(FillMode.Winding);
+ readonly Pen pen=new Pen(Color.Black){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+ readonly SolidBrush brush=new SolidBrush(Color.White);
+ Graphics g;
+ CursorMotion m;
+ int kind,fur,trim,line;
+ float walk,phase,run,rest,board,sn,co,look,front,ht,span;
+ V hip,chest,head,point;
+ static V P(float x,float y){return new V(x,y,0);}
+ V Body(float x,float y,float z){
+  float depth=z*co-x*sn;
+  return new V(x*co+z*sn,y+.26f*depth,depth);
  }
- void Ball(V a,float r,int paint){Orb(a,r,r,r,paint);}
- void Orb(V a,float rx,float ry,float rz,int paint){
-  float v=.942f*a.y+.335f*a.z;
-  float x=center+zoom*(cs*a.x-ss*v),y=center+zoom*(cs*v+ss*a.x),z=.942f*a.z-.335f*a.y;
-  rx*=zoom;ry*=zoom;
-  int x0=Math.Max(2,(int)(x-rx)),x1=Math.Min(n-3,(int)(x+rx));
-  int y0=Math.Max(2,(int)(y-ry)),y1=Math.Min(n-3,(int)(y+ry));
-  left=Math.Min(x0,left);right=Math.Max(x1,right);lo=Math.Min(y0,lo);hi=Math.Max(y1,hi);
-  float fx=1/(rx*rx),fy=1/(ry*ry);
-  for(int j=y0;j<=y1;j++){
-   float dy=j-y,h=1-dy*dy*fy;
-   int k=j*n+x0;
-   for(int i=x0;i<=x1;i++,k++){
-    float dx=i-x,m=h-dx*dx*fx;
-    if(m<=0)continue;
-    float d=z+rz*(float)Math.Sqrt(m);
-    if(depth[k]>=d)continue;
-    depth[k]=d;color[k]=paint;
-   }
+ public void Dispose(){brush.Dispose();pen.Dispose();path.Dispose();}
+ static Color ColorOf(int paint){return Color.FromArgb(unchecked((int)0xff000000)|paint);}
+ void Dot(int paint,float x,float y,float w,float h){
+  if(w<=.01f||h<=.01f)return;
+  brush.Color=ColorOf(paint);g.FillEllipse(brush,x-w,y-h,w*2,h*2);
+ }
+ void Begin(V p){path.Reset();point=p;}
+ void Begin(float x,float y){Begin(P(x,y));}
+ void L(V b){path.AddLine(point.x,point.y,b.x,b.y);point=b;}
+ void L(float x,float y){L(P(x,y));}
+ void B(V a,V b,V c){path.AddBezier(point.x,point.y,a.x,a.y,b.x,b.y,c.x,c.y);point=c;}
+ void B(float x1,float y1,float x2,float y2,float x,float y){B(P(x1,y1),P(x2,y2),P(x,y));}
+ void Q(V a,V b){B(Mix(point,a,2f/3),Mix(b,a,2f/3),b);}
+ void Q(float ax,float ay,float x,float y){Q(P(ax,ay),P(x,y));}
+ void Stroke(int c,float w=.82f){
+  pen.Color=ColorOf(c);pen.Width=w;g.DrawPath(pen,path);
+ }
+ void Fill(int c){
+  path.CloseFigure();brush.Color=ColorOf(c);g.FillPath(brush,path);
+ }
+ static V Unit(V p){return p*(1/(float)Math.Sqrt(.00001f+p.x*p.x+p.y*p.y));}
+ static V Perp(V a){return P(-a.y,a.x);}
+ static V Bezier(V a,V b,V c,V d,float k){
+  V v=Mix(b,c,k);
+  return Mix(Mix(Mix(a,b,k),v,k),Mix(v,Mix(c,d,k),k),k);
+ }
+ // The two edges of the same swept curve form one tapered shape. No dots
+ // or individual link contours are visible along a leg, tail or arm.
+ readonly V[] spine=new V[33],edge=new V[33];
+ void Ribbon(int count,float baseWidth,float endWidth,int color,float taper=1){
+  for(int j=0;j<=count;j++){
+   V tangent=spine[Math.Min(count,j+1)]-spine[Math.Max(0,j-1)];
+   float q=(float)j/count;
+   edge[j]=Perp(Unit(tangent))*Blend(baseWidth,endWidth,Blend(q*q,q,taper));
   }
+  Begin(spine[0]+edge[0]);
+  for(int j=1;j<=count;j++)L(spine[j]+edge[j]);
+  V axis=Perp(edge[count])*-1;
+  B(spine[count]+edge[count]+axis*1.25f,spine[count]-edge[count]+axis*1.25f,spine[count]-edge[count]);
+  for(int j=count-1;j>=0;j--)L(spine[j]-edge[j]);
+  Fill(color);
  }
- // Each joint shares an endpoint with the next. Quadratic bend interpolates
- // the centerline, with denser sampling near the wrist and tail.
- void Bend(V a,V mid,V b,float ra,float rb,int paint,int steps){
-  for(int j=0;j<=steps;j++){
-   float k=(float)j/steps;
-   Ball(Mix(Mix(a,mid,k),Mix(mid,b,k),k),Blend(ra,rb,k),paint);
-  }
- }
- void Limb(V a,V b,float bend,float w,int paint,int foot){
-  // Two links to the wrist, then the paw. Solve the joint in the
-  // animal's sagittal plane. Long reaches extend instead of detaching.
-  V wrist=b+Body(0,-2,-2.6f);
-  V delta=wrist-a;
-  float dz=delta.x*sin+delta.z*cos,dy=delta.y;
-  float distance=(float)Math.Sqrt(dz*dz+dy*dy+.01f);
-  float len=Math.Abs(bend)+4.25f;
-  float fold=(float)Math.Sqrt(Math.Max(.1f,len*len-.25f*distance*distance));
-  float k=Math.Sign(bend)*Math.Min(6.5f,fold)/distance;
-  V joint=Mix(a,wrist,.5f)+Body(0,-dz*k,dy*k);
-  int tone=delta.x+2*a.x>0?0x00bdf9:0xee4188;
-  Link(a,joint,tone);Link(joint,wrist,tone);Link(wrist,b,tone);
-  Bend(a,Mix(a,joint,.5f),joint,w,w*.76f,paint,7);
-  Bend(joint,Mix(joint,wrist,.5f),wrist,w*.76f,w*.74f,paint,7);
-  Bend(wrist,Mix(wrist,b,.5f),b,w*.74f,w*.8f,paint,3);
-  Orb(b,w*1.06f,w*.86f,w*1.1f,foot);
- }
- void Ear(int i,int kind,float motion,float floppy,int fur){
-  bool dog=kind==1,rabbit=kind==3,sheep=kind==6;
-  float height=dog?16:rabbit?19:sheep?6:11;
-  V a=Face(i*(rabbit?7:14),-10,1);
-  V b=Face(i*(dog?23+motion*3:rabbit?12+motion*5:sheep?26:16+motion),
-   -10+(dog?height-7*motion:sheep?height+motion:-height)+floppy*(rabbit?9:2),
-   (dog?3:0)-floppy*9);
-  int baseColor=dog?0x703838:sheep?0x524258:fur;
-  V mid=Mix(a,b,.5f)+Face(i*2,-3,1)-head;
-  V joint=Mix(mid,Mix(a,b,.5f),.5f);
-  Link(head,a,0x22c896);Link(a,joint,0x22c896);Link(joint,b,0x22c896);
-  Bend(a,mid,b,dog?6:rabbit?5:7,dog?7:rabbit?4:sheep?3:1.7f,baseColor,14);
-  if(!dog){
-   V d=Face(0,0,rabbit?4.5f:sheep?4.2f:4.4f)-head;
-   Bend(Mix(a,b,.1f)+d,Mix(a,b,.5f)+d,Mix(a,b,.8f)+d,rabbit?2.8f:4,1.1f,pink,6);
-  }
- }
- void Eyes(CursorMotion m,int kind,float width,float puff){
-  bool cat=kind==0,pet=kind<=1;
-  float shut=Math.Max(m.Blink,Sat(m.Joy*5)),dy=kind==2?2:0;
-  for(int i=-1;i<=1;i+=2){
-   float xx=width*i,zz=puff;
-   V eye=Face(xx,dy,zz);
-   Orb(Face(xx*1.42f,dy+4,zz-2.6f),3,1.6f,1.9f,0xff8f87);
-   if(m.Dizzy>.08f){
-    for(int j=-1;j<=1;j+=2)Bend(Face(xx-2.5f,dy-j*2.7f,zz+1),eye+Face(0,0,1)-head,Face(xx+2.5f,dy+j*2.7f,zz+1),1,1,ink,6);
-   }else if(shut>.84f){
-    Bend(Face(xx-3,dy,zz+1.3f),Face(xx,dy+(m.Joy>0?-3:2),zz+2),Face(xx+3,dy,zz+1.3f),.93f,.93f,ink,8);
+ float blink;
+ void Eye(float x,float y,float width,float height,float gaze){
+  if(width<.28f)return;
+  if(blink>.83f||m.Dizzy>.075f){
+   if(m.Dizzy>.075f){
+    Begin(x-width*.65f,y-2);L(x+width*.65f,y+2);Stroke(ink,1.35f);
+    Begin(x+width*.65f,y-2);L(x-width*.65f,y+2);Stroke(ink,1.35f);
    }else{
-    float open=1-shut;
-    Orb(eye,4.9f,5.7f*open,3.4f,cat?0xffcd56:snow);
-    float gaze=Sat(m.Keyboard*1.5f);
-    float py=dy+(.55f*m.LookY+gaze)*open;
-    float px=xx-1.25f*hs+.25f*m.Facing+gaze*S(m.TypingBeat*.5f)*.65f;
-    Orb(Face(px,py,zz+2.05f),cat?3.1f:3.75f,4.65f*open,2.35f,ink);
-    Ball(Face(px-1.1f,py-1.72f*open,zz+4.14f),1.22f*open,0xffffff);
-    Ball(Face(px+1.4f,py+1.6f*open,zz+4.12f),.59f*open,0xc0efff);
+    Begin(x-width*.9f,y);Q(x,y+(m.Joy>0?-3:3),x+width*.9f,y-.4f);Stroke(ink,1.28f);
    }
-   if(pet||kind==3||kind==6){
-    Orb(Face(i*3,6,zz+2),4.4f,3.7f,2.8f,milk);
-    Bend(Face(0,6.4f,zz+4.8f),Face(i*1.7f,9.5f,zz+5),Face(i*3.6f,7.6f,zz+4.8f),.57f,.49f,ink,6);
-   }
+   return;
   }
+  height*=1-blink;
+  Dot(white,x,y,width,height);
+  float iris=width*.76f,px=x+width*.18f*gaze,py=y+height*.09f*m.LookY;
+  Dot(ink,px,py,iris,height*.85f);
+  Dot(white,px-iris*.28f,py-height*.38f,iris*.26f,height*.19f);
  }
- void FaceDetails(CursorMotion m,int kind,int fur,float napping){
-  bool cat=kind==0,dog=kind==1,octo=kind==2,bird=kind==4||kind==5,sheep=kind==6;
-  float width=octo?20:bird?17:19;
-  Orb(head,width,16,17,sheep?0x594054:fur);
-  if(!bird&&!octo)for(int i=-1;i<=1;i+=2){
-   Ear(i,kind,S(m.Phase+i*.52f)*m.Run+.35f*S(3*m.Time+i),napping+.6f*m.Run,fur);
-  }
-  if(cat){
-   for(int i=-1;i<=1;i++){
-    float y=-13+Math.Abs(i);
-    Bend(Face(i*5,y,8),Face(i*4.6f,y+3,12),Face(i*4,-7,14),2,.92f,0xc45a28,6);
-   }
-   for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)
-    Bend(Face(i*10,5+j,14),Face(15*i,5+j*2,14),Face(21*i,5+j*3,13),.61f,.39f,milk,14);
-  }
-  if(dog)Orb(Face(-8,0,12),8,9,4,0x713634);
-  if(sheep)for(int i=-2;i<=2;i++)Ball(Face(i*5.7f,-12+Math.Abs(i)*1.2f,9),5.7f,milk);
-  if(kind==4)for(int i=-1;i<=1;i++)Orb(Face(i*5,-16,0),4,7-Math.Abs(i)*2,5,0xeb3d56);
-  if(kind==5)Bend(Face(-2,-14,0),Face(-3,-21,1),Face(4,-20,0),3,1,snow,7);
-  Eyes(m,kind,octo?8.8f:8,14.45f);
-  if(octo){
-   Bend(Face(-3,8,15),Face(0,13,15),Face(3,8,15),.88f,.88f,ink,9);
-   Ball(Face(-8,-8,13),2.9f,0xffcadb);Ball(Face(-12,-5,12),1.3f,0xffdcec);return;
-  }
-  if(bird){
-   if(kind==4)Ball(Face(0,13,13),4.5f,0xd63548);
-   Orb(Face(0,9+2*Math.Abs(m.Paw),16),kind==5?8:4,2.8f,6,0xd46319);
-   Orb(Face(0,6.8f,17),kind==5?9:5,3.4f,6.3f,0xffb324);return;
-  }
-  if(dog)Orb(Face(0,10,17),3,3+2*m.Run+S(m.Time*7),2,0xf7607c);
-  Orb(Face(0,4.8f+(kind==3?.68f*S(m.Time*15):0),19.1f),dog?3.8f:2.45f,dog?2.9f:1.76f,2,dog?ink:0xd95465);
+ V Reach(int side){
+  V aim=P(m.AimX,m.AimY);
+  return Unit(aim)*Math.Min(49,(float)Math.Sqrt(aim.x*aim.x+aim.y*aim.y))+P(side*1.2f,0);
  }
- void Pose(CursorMotion m,int kind){
-  bool cat=kind==0,dog=kind==1,octo=kind==2,rabbit=kind==3,bird=kind==4||kind==5,sheep=kind==6;
-  int fur=cat?0xff993e:dog?0xe69646:octo?0xff6f9f:rabbit?0xf0eaff:kind==4?0xffefd6:sheep?milk:snow;
-  float board=m.Keyboard,nap=m.Nap,phase=m.Phase,walk=m.Run*(1-board),t=m.Time;
-  float tuck=m.Curl,rest=Math.Max(m.Sit,board),sway=S(phase)*walk;
-  float bounce=(1-C(2*phase))*.5f*walk;
-  float ht=1.05f*S(t*3)*(1-nap)+.7f*S(t*2)*nap+3*m.Landing;
-  ht-=octo?2*S(t*3.4f):bounce*(rabbit?12:kind==5?1.5f:3.4f);
-  float yaw=m.Yaw,turn=kind==2?.25f:bird?.67f:1;
-  // Use a periodic projection for partial turns without a seam at +/- pi.
-  if(turn<1)yaw=turn*S(yaw)*1.65f;
-  sin=S(yaw);cos=C(yaw);
-  float faceAngle=turn==1?m.HeadYaw-.69f*S(m.HeadYaw):turn*S(m.HeadYaw)*1.65f;
-  hs=S(faceAngle);hc=C(faceAngle);
-  tilt=.28f-.12f*m.LookY-.34f*board+.11f*m.Windup-.12f*Math.Abs(m.Paw);
-  float roll=m.Spin*.017453293f+(kind==5?.22f:.04f)*sway+.055f*S(17*t)*m.Dizzy;
-  cs=C(roll);ss=S(roll);
-  float reach=(bird?5:rabbit?9:12)*(1-.7f*rest)*(1-tuck);
-  V pelvis=Body(0,6+ht+6*rest+2*nap,-reach);
-  V chest=Body(0,3+ht-4*rest+10*nap,reach*.73f);
-  float nod=(bird&&kind==4?5*Math.Abs(m.Paw):0)+board*(1.5f*S(m.TypingBeat*2)+1);
-  head=Body(0,(octo?-6:-10)+ht-6*rest+22*nap+nod+3*m.Stretch-3*m.Windup+6*tuck,reach+4+nap*5);
-  Link(pelvis,chest,0xffad16);Link(chest,head,0xffad16);
-  if(cat||dog){
-   // A travelling bend is integrated from the sacrum to the free tip.
-   V a=pelvis+Body(0,0,-7);
-   Link(pelvis,a,0xad61fb);
-   float length=(dog?29:42)*(1-.53f*tuck);
-   for(int i=1;i<=24;i++){
-    float k=i/24f,side=Blend(1.2f*(1-walk)+.35f*S(3*t-3*k)+.32f*(m.Tail-m.Facing),.86f,rest);
-    if(dog)side+=.83f*S((m.Joy>0?22:13)*t-2*k)*(1-nap);
-    float lift=Blend(.2f+(1.08f+.42f*walk)*(float)Math.Sqrt(k)+.16f*S(t*3-3*k),.2f*S(t*3-3*k),rest);
-    float fan=side+rest*k*2.55f;
-    V root=a;
-    a+=Body(S(fan)*C(lift),-S(lift),-C(fan)*C(lift))*(length/24);
-    Link(root,a,0xad61fb);
-    Ball(a,Blend(4.7f,2.85f,k),i>21?milk:cat&&(i/4)%2==0?0xc85a26:fur);
-   }
-  }
-  if(octo){
-   for(int i=0;i<8;i++){
-    float arc=i*.785398f+.3f,side=C(arc),wave=S(4*t+i*1.84f+.4f*phase),curl=m.Held;
-    V anchor=Body(9*side,6+ht,S(arc)*8);
-    V tip=Body((29-10*nap-12*curl)*side-9*m.Tail,13+ht+4*wave+6*m.Strike(Math.Sign(side)),S(arc)*24);
-    V bend=Body(16*side+5*wave,31+ht-7*curl,16*S(arc));
-    if(i==1||i==3)tip=Mix(tip,Hand(m,i==1?1:-1),board);
-    Bend(anchor,bend,tip,6.6f,2.8f,0xf0548d,18);
-    V last=anchor;
-    for(int j=1;j<=6;j++){
-     float q=j/6f;V next=Mix(Mix(anchor,bend,q),Mix(bend,tip,q),q);
-     Link(last,next,0x16c9df);last=next;
-    }
-    for(int j=5;j<=8;j++){
-     float q=j*.11f;
-     Ball(Mix(Mix(anchor,bend,q),Mix(bend,tip,q),q)+new V(0,1,6-3.1f*q),1.35f,0xffcac8);
-    }
-   }
-   Orb(Body(0,3+ht,0),17,15,16,fur);
+ V Key(int side){
+  return P(side*(10+4*S(m.TypingBeat*.54f+side)),12+11*m.Stroke(side));
+ }
+ // During stance translate backwards linearly in body space. The short
+ // swing phase recovers along a raised arc, with different timing in a bound.
+ static void StepArc(float phase,float run,float amount,out float travel,out float lift){
+  float k=phase/6.2831853f;
+  k-=(float)Math.Floor(k);
+  float stance=Blend(.58f,.33f,run),length=Blend(44,100,run)*stance;
+  if(k<stance){
+   travel=(.5f-k/stance)*length*amount;lift=0;
   }else{
-   if(sheep||rabbit)Ball(pelvis+Body(0,-2,-13),6,snow);
-   if(bird)Orb(Body(0,6+ht,-2),kind==5?22:17,17,19,fur);
-   else{
-    Bend(pelvis,Mix(pelvis,chest,.5f)+Body(0,-1,0),chest,13,12,fur,8);
-    if(sheep)for(int i=0;i<11;i++)Ball(Body(10*C(i*.571f),4+ht+2*S(phase+i)*walk,reach*1.35f*S(i*.571f)),7,milk);
-    if(cat)for(int i=-1;i<=1;i++){
-     float zz=i*5-4;
-     for(int k=-1;k<=1;k+=2)
-      Bend(Body(0,-7+ht+rest*4,zz),Body(k*11,-6+ht+rest*4,zz),Body(k*12,3+ht+rest*4,zz+2),1.8f,1.1f,0xd66628,9);
+   float swing=(k-stance)/(1-stance),height=S(swing*3.14159265f);
+   travel=(swing*swing*(3-2*swing)-.5f)*length*amount;
+   lift=(8.5f+6*run)*height*height*amount;
+  }
+ }
+
+ // Torso, ears and cheeks use different profiles. Rotate in depth by
+ // changing the spread of facial landmarks, never by flipping the drawing.
+ void Tail(){
+  V root=hip+Body(0,0,-6);
+  Link(hip,root,0xab65ee);
+  if(kind==3||kind==6){
+   V puff=root+Body(0,-2,-10);
+   Link(root,puff,0xab65ee);
+   float x=puff.x,y=puff.y;
+   Begin(x-6,y+3);B(x-10,y-2,x-6,y-7,x-2,y-6);
+   Q(x+2,y-10,x+6,y-5);B(x+12,y+5,x-1,y+10,x-6,y+3);Fill(white);
+   return;
+  }
+  bool dog=kind==1;
+  V a=spine[0]=root;
+  float wag=(m.Joy>0?22:14)*time,lower=rest*.8f+m.Nap*.18f;
+  for(int j=1;j<=24;j++){
+   float k=j/24f,side=Blend(.65f+.35f*S(3*time-3*k),.16f*S(phase-3*k),walk);
+   if(dog)side+=.99f*S(wag-2.8f*k)*(1-m.Nap);
+   float lift=Blend(.17f+(dog?1.52f:1.72f)*k+.21f*S(time*3-3*k)-.88f*run,.24f*S(time*3-3*k)-.11f,lower);
+   float angle=side+lower*k*2.7f+m.Steer*k*.85f+.46f*(m.Tail-m.Facing);
+   angle+=co*co*(.8f-.42f*walk)*(1-lower);
+   float rear=Sat(-co)*Sat(-co);
+   // Keep the tip outside the spine silhouette when running straight away.
+   angle=Blend(angle,.95f+.23f*S(time*4-2*k)+(dog?.63f*S(wag-2*k):0),rear);
+   lift=Blend(lift,.25f+1.22f*k,rear);
+   a+=Body(S(angle)*C(lift),-S(lift),-C(angle)*C(lift))*((dog?29:45)*(1-.5f*m.Curl)/24);
+   spine[j]=a;if(j%3==0)Link(spine[j-3],a,0xab65ee);
+  }
+  Ribbon(24,dog?6:3.85f,dog?1.35f:2.4f,fur,0);
+  for(int j=dog?16:6;j<=20;j+=5){
+   Begin(spine[j]+edge[j]);L(spine[j+2]+edge[j+2]);
+   L(spine[j+2]-edge[j+2]);L(spine[j]-edge[j]);Fill(dog?cream:trim);
+  }
+  if(dog){
+   Begin(spine[17]+edge[17]);for(int j=18;j<=24;j++)L(spine[j]+edge[j]);
+   for(int j=24;j>=17;j--)L(spine[j]-edge[j]);Fill(cream);
+  }
+ }
+ void Leg(int side,bool fore,bool far){
+  bool rabbit=kind==3,sheep=kind==6;
+  float offset=side<0?3.141593f:0;
+  float gait=phase+(fore?offset*Blend(1,.24f,run):offset*Blend(1,.19f,run)+Blend(2.79f,3.55f,run));
+  if(rabbit)gait=phase+(fore?1.85f:0);
+  float travel,lift;
+  StepArc(gait,run,walk,out travel,out lift);
+  float ground=25-3*rest-8*m.Curl-6*m.Flight+Math.Min(ht,0)*.62f;
+  float slap=fore?m.Strike(side):0;
+  V start=fore?chest:hip;
+  V anchor=start+Body(side*7,0,fore?2:0);
+  V pad=Body(side*(8+(fore?0:4*rest)),ground-lift,(fore?span+4:-span+5*rest)+travel);
+  if(fore)pad.y-=3*co*co*(1-walk);
+  if(fore){
+   pad+=Body(0,-8*m.Held-8*m.Windup,6*m.Held+10*m.Stretch);
+   pad=Mix(pad,Reach(side),slap);
+   V loose=anchor+joints.Move(side<0?21:22,pad-anchor,time,49,.8f);
+   pad=Mix(pad,loose,Math.Max(m.Windup,Math.Max(m.Held,slap*(1-slap))));
+   pad=Mix(pad,Key(side),board);
+  }
+  V wrist=pad+Body(0,-2,-3);
+  V mid=Mix(anchor,wrist,.48f)+Body(0,0,(fore?-6:7)*(1-slap)*(1-board));
+  mid+=P(side*4*board,0);
+  Link(start,anchor,0xe94387);Link(anchor,mid,0x13b7ed);Link(mid,wrist,0xe94387);Link(wrist,pad,0x13b7ed);
+  int coat=sheep?0x624452:far?trim:fur,foot=sheep?0x3f293f:rabbit?white:cream;
+  V d=Unit(pad-anchor),normal=Perp(d);
+  float w=sheep?3:fore?4.7f:rabbit?7:6.4f;
+  V base1=anchor+normal*w,base2=anchor-normal*w;
+  V end1=pad+normal*3.65f,end2=pad-normal*3.65f;
+  Begin(base1);Q(mid+normal*(w+.7f),end1);
+  B(end1+d*4.7f,end2+d*4.7f,end2);Q(mid-normal*w,base2);
+  B(base2-d*w*1.41f,base1-d*w*1.41f,base1);Fill(coat);
+  if(!far){
+   float inner=side>0?1:-1;
+   V bend=mid+normal*(inner*w);
+   Begin(Mix(anchor+normal*(inner*w),bend,.64f));
+   Q(bend,pad+normal*(inner*3.65f));Stroke(line,.94f);
+  }
+  // Mitten-shaped paw fused to the wrist. One crease, no joint caps.
+  V toe=pad+P(sn*(rabbit?4:2.7f),1);
+  if(slap>0||board>0)toe=Mix(toe,pad+d*1.25f,Math.Max(slap,board));
+  Begin(end1-d*.64f);
+  Q(pad-d*3.35f,end2-d);
+  B(toe-normal*6+d*3.75f,toe+normal*5+d*5,end1-d*.64f);
+  Fill(foot);
+ }
+ void Trunk(){
+  float x=hip.x,y=hip.y,u=chest.x,v=chest.y;
+  float side=Math.Abs(sn),left=Math.Min(x,u),right=Math.Max(x,u);
+  V a=x>u?chest:hip,b=x>u?hip:chest;
+  float h=(12.7f+m.Landing*1.2f+m.Curl*2);
+  Begin(a.x-13,a.y);
+  B(a.x-13,a.y-h*1.21f,a.x-7,a.y-h-2,a.x+2,a.y-h);
+  B(Blend(left,right,.65f),a.y-h+2,b.x+9,b.y-h-6,b.x+12,b.y-5);
+  B(b.x+18,b.y+11,b.x+8,b.y+h,b.x,b.y+h);
+  B(Blend(left,right,.4f),a.y+h-2,a.x-15,a.y+h+6,a.x-13,a.y);Fill(fur);
+  if(kind==6){
+   float width=(right-left)*.5f+16,ox=(left+right)*.5f,oy=(y+v)*.5f;
+   Begin(ox+width,oy);
+   for(int j=0;j<12;j++){
+    float q=(j+.5f)*.5235988f;
+    Q(ox+(width+6)*C(q),oy+20*S(q),ox+width*C(q+.2617994f),oy+14*S(q+.2617994f));
+   }
+   Fill(fur);
+   Begin(ox-9,oy+6);Q(ox-4,oy+11,ox,oy+6);Q(ox+5,oy+10,ox+8,oy+5);Stroke(line);
+  }else if(kind==0){
+   for(int j=-1;j<=1;j++){
+    float xx=(x+u)*.5f+j*(3+3*side),yy=(y+v)*.5f-9.4f;
+    Begin(xx-1.6f,yy);Q(xx,yy-2,xx+1.6f,yy);Q(xx+1,yy+6,xx+3*sn,yy+8);Q(xx-2,yy+6,xx-1.6f,yy);Fill(trim);
+   }
+  }
+  if(co>-.05f&&kind!=6){
+   float w=10*Sat((co-.1f)*1.3f),xx=u+sn*5;
+   Begin(xx-w,v+2);Q(xx,v-4,xx+w,v+2);Q(xx+1,v+22,xx-w,v+2);Fill(kind==3?white:cream);
+  }
+  if(kind==1){
+   Begin(u-11,v);Q(u,v+6,u+11,v-1);Stroke(0x288e8b,3.1f);
+   if(co>0)Dot(0xf9bd43,u+sn*9,v+5,2.1f,2.65f);
+  }
+ }
+ void Ear(int i){
+  bool dog=kind==1,rabbit=kind==3,sheep=kind==6;
+  float flick=S(phase-.73f+i*.41f)*walk+.28f*S(3*time+i)+m.Landing;
+  if(i==1)flick+=m.Curious*1.4f;
+  float side=i*(.64f+.36f*Math.Abs(front));
+  V root=P(side*(rabbit?7:13)-look*4,-9+2.6f*look*i);
+  V goal=P(side*(dog?10:rabbit?7:sheep?14:4)-look*(rabbit?18:4),dog?17:sheep?4:rabbit?-25:-13);
+  goal+=P(i*flick*(rabbit?5:2)-m.Steer*(rabbit?8:2),flick*(dog?-5:2)+m.Nap*8+(rabbit?8*m.Run*Math.Abs(look):0));
+  V tip=root+joints.Move(i<0?1:2,goal,time,rabbit?26:dog?23:37,.62f);
+  V middle=Mix(root,tip,.5f)+P(i*2,-2);
+  Link(head,head+root,0x21c694);Link(head+root,head+middle,0x21c694);Link(head+middle,head+tip,0x21c694);
+  if(dog){
+   Begin(root+P(-i*5,1));
+   Q(root+P(i*3,-8),middle+P(i*4,-5));
+   B(tip+P(i*11,5),tip+P(-i*5,10),tip+P(-i*6,1));
+   Q(middle+P(-i*4,2),root+P(-i*5,1));Fill(0x773932);
+   Begin(middle+P(i*4,-4));Q(tip+P(i*5,2),tip+P(i,3));Stroke(0x9b5142);
+  }else if(!sheep&&!rabbit){
+   Begin(root+P(-i*8,-2));Q(tip+P(-i*2,-3),tip);
+   Q(tip+P(i*3,1),root+P(i*6,8));Fill(fur);
+   if(front>0){
+    Begin(root+P(-i*3,-3));L(tip+P(0,3.6f));Q(tip+P(i*1.5f,6),root+P(i*3,1));Fill(rose);
+   }
+  }else{
+   V n=Perp(Unit(tip-root))*(sheep?5.3f:6.3f);
+   Begin(root+n*.69f);B(middle+n,tip+n*1.22f,tip);
+   B(tip-n*1.28f,middle-n*1.15f,root-n*.65f);Fill(sheep?0x493244:fur);
+   if(front>0){
+    Begin(root+n*.35f);Q(middle+n*.5f,Mix(root,tip,.85f));Q(middle-n*.8f,root-n*.35f);Fill(0xffabb0);
+   }
+  }
+ }
+
+ void MammalHead(){
+  bool cat=kind==0,dog=kind==1,bunny=kind==3,sheep=kind==6;
+  var state=g.Save();
+  g.TranslateTransform(head.x,head.y);
+  g.RotateTransform(12*m.Curious+4*m.Steer+3*m.Joy*S(time*7)-4*look*m.Push);
+  float q=.048f*m.Landing+.052f*m.Windup-.032f*m.Flight;
+  g.ScaleTransform(1+q,1-q);
+  for(int i=-1;i<=1;i+=2)if(!dog||i*look>.42f||front<-.25f)Ear(i);
+  if(cat){
+   Begin(-19,-1);Q(-19,-17,0,-15);Q(19,-17,19,-1);
+   L(21,3);L(18,3);L(20,7);B(12,13,7,14,0,14);
+   Q(-11,14,-20,7);L(-18,3);L(-21,3);Fill(fur);
+   for(int i=-1;i<=1;i+=2){
+    Begin(i*18.6f,-.5f);L(i*12,1);L(i*18,2);Fill(trim);
+    Begin(i*19,4);L(i*14,5.3f);L(i*18,6.4f);Fill(trim);
+   }
+   for(int i=-1;i<=1;i++){
+    float u=look*3+i*5;
+    Begin(u-1.6f,-14+Math.Abs(i));Q(u,-15.4f,u+1.6f,-14+Math.Abs(i));
+    Q(u+1.6f,-8,u+look*2,-6.8f-Math.Abs(i));Q(u-1.4f,-8,u-1.6f,-14+Math.Abs(i));Fill(trim);
+   }
+  }else if(dog){
+   Begin(-18,2);B(-17,-10,-14,-16,-2,-16);
+   B(12,-17,17,-11,18,0);Q(22,14,3,15);
+   Q(-20,17,-18,2);Fill(fur);
+  }else if(bunny){
+   Begin(-15,-4);Q(-13,-16,0,-15);Q(12,-16,15,-5);
+   B(18,1,25,11,8,14);Q(-22,18,-18,4);Q(-17,-1,-15,-4);Fill(fur);
+  }else{
+   Begin(-15,-4);Q(-14,-16,0,-14);Q(16,-16,15,0);
+   Q(13,16,-1,15);Q(-14,14,-15,-4);Fill(0x513348);
+  }
+  float vis=Sat(2*(front+.35f));
+  float muzzle=look*(sheep?10:cat?14:bunny?12:15);
+  float dy=1.3f*m.LookY+board;
+  if(vis>0){
+   if(dog){
+    Begin(look*6-1,-14);Q(muzzle-2,-10,muzzle-5,6);
+    L(muzzle+6,7);Q(muzzle+1,-6,look*6+2,-14);Fill(cream);
+    if(front>0){
+     float ex=look*10-7.5f;
+     Begin(ex-5,-4);B(ex+1,-14,ex+8,-7,ex+6,1);
+     Q(ex+5,9,ex-5,6);Q(ex-8,3,ex-5,-4);Fill(0x9d5033);
     }
    }
    for(int i=-1;i<=1;i+=2){
-    float cycle=phase+(i<0?3.141593f:0);
-    float rear=rabbit?phase:cycle+2.75f;
-    float stride=9*walk*(1-tuck);
-    float ground=22+Math.Min(0,ht)*.32f-7*tuck+(cat||dog||sheep?4*(1-rest):0);
-    V hip=pelvis+Body(i*7,0,bird?5:0);
-    float lift=Sat(S(rear));
-    V hock=Body(i*(8+rest*4),ground-lift*stride-(rabbit?bounce*6:0),-reach+stride*C(rear)+6*rest+(bird?3:0));
-    int foot=bird?0xff8d1e:sheep?0x422e3b:milk;
-    Link(pelvis,hip,0xed5a7a);
-    Limb(hip,hock,6, bird?3.3f:5.35f,bird?foot:sheep?0x554356:fur,foot);
-    if(bird)Orb(hock+Body(0,1,2),5.8f,2.1f,6,foot);
-    V shoulder=chest+Body(i*8,0,1);
-    float hit=m.Strike(i);
-    V paw=Body(i*(8+3*hit),ground-Sat(S(cycle))*stride-5*m.Held-6*m.Windup+hit*2,
-      reach+3+stride*C(cycle)+13*hit+7*m.Held+6*m.Stretch);
-    if(bird){
-     float angle=walk*(kind==5?.6f+.25f*S(phase):1.18f+.7f*S(t*18))+1.25f*hit;
-     shoulder=Body(i*12,ht,2);
-     paw=Body(i*(18+13*S(angle)),ht+14*C(angle),6+hit*6);
-    }
-    paw=Mix(paw,Hand(m,i),board);
-    Link(chest,shoulder,0x09b4ef);
-    Limb(shoulder,paw,-7-9*board,bird?6.9f:4.9f,sheep?0x584151:fur,sheep?ink:bird?fur:milk);
+    float size=Sat(2.4f*(front-.73f*look*i+.29f));
+    float x=look*(cat?11:9.6f)+i*(sheep?6.6f:8.1f)*(.75f+.25f*front);
+    float y=(bunny?.95f:-.4f)+dy;
+    if(size<.02f)continue;
+    Dot(sheep?0xf8a591:rose,x+i*3,y+4.4f,size*2.35f,1.22f);
+    if(dog||sheep){Begin(x-1.8f,y-6.2f);Q(x,y-7.6f,x+1.25f,y-6.5f);Stroke(cream,1.32f);}
+    Eye(x,y,size*(bunny?3.5f:cat?4.7f:4.08f),cat?5:4.6f,m.Facing);
+   }
+   float x0=muzzle,y0=(sheep?7:dog?6:5)+dy;
+   float w=(dog?9:cat?7:5.7f)*vis;
+   Begin(x0-w,y0+.65f);Q(x0-w*.62f,y0-3,x0,y0-1.25f);
+   Q(x0+w*1.1f,y0-3,x0+w,y0+2.2f);
+   Q(x0+w*.92f,y0+7,x0,y0+7);Q(x0-w*1.32f,y0+7,x0-w,y0+.65f);Fill(sheep?0xfbc9aa:bunny?white:cream);
+   if(dog){
+    float pant=3+2*m.Run+1.2f*S(10*time);
+    Begin(x0-2.7f,y0+3);B(x0-3,y0+pant+6,x0+3,y0+pant+6,x0+2.7f,y0+3);Fill(0xf45473);
+   }
+   Begin(x0-3*vis,y0+2);Q(x0-1,y0+4.1f,x0,y0+1.8f);Q(x0+1,y0+4,x0+3*vis,y0+2);Stroke(ink,.89f);
+   float nose=(dog?3.9f:2.2f)*vis;
+   Begin(x0-nose,y0-.75f);Q(x0,y0-2.6f,x0+nose,y0-.75f);
+   Q(x0,y0+(dog?6.4f:3.85f),x0-nose,y0-.75f);Fill(dog?ink:0xb94852);
+   if(cat)for(int i=-1;i<=1;i+=2)if(i*look<.72f){
+    float start=x0+6*i;
+    Begin(start,y0+1);Q(start+i*6,y0,start+i*16,y0-1.5f);Stroke(line,.72f);
+    Begin(start,y0+3);Q(start+i*8,y0+4,start+i*15,y0+5.6f);Stroke(line,.72f);
    }
   }
-  FaceDetails(m,kind,fur,nap);
+  if(sheep){
+   Begin(-15,-7);Q(-19,-14,-11,-15);Q(-6,-22,-1,-17);
+   Q(6,-22,11,-15);Q(18,-15,15,-7);Q(11,-3,6,-8);
+   Q(1,-2,-4,-7);Q(-11,-1,-15,-7);Fill(fur);
+  }
+  if(dog)for(int i=-1;i<=1;i+=2)if(i*look<=.42f&&front>=-.25f)Ear(i);
+  g.Restore(state);
  }
- V Hand(CursorMotion m,int i){
-  float q=m.Stroke(i);
-  return new V(i*(10+4*S(m.TypingBeat*.54f+i)),3+10*q,31+4*C(m.TypingBeat+i));
- }
- void Keyboard(CursorMotion m){
-  float k=m.Keyboard;
-  if(k<.005f)return;
-  int x0=Math.Max(2,(int)(center-35*zoom)),x1=Math.Min(n-3,(int)(center+35*zoom));
-  int y0=(int)(center+17*zoom),y1=Math.Min(n-3,(int)(center+39*zoom));
-  left=Math.Min(left,x0);right=Math.Max(right,x1);lo=Math.Min(lo,y0);hi=Math.Max(hi,y1);
-  for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++){
-   float y=((j-center)/zoom-18)/k;
-   if(y<0||y>=20)continue;
-   float x=(i-center)/zoom/(.9f+y*.006f)+33;
-   if(x<0||x>66)continue;
-   int c=y>17?0x8f8476:0xd7cebb;
-   if(x>2&&x<64&&y>2&&y<16){
-    int col=(int)((x-2)/4.15f),row=(int)((y-2)/3.5f);
-    bool space=row==3&&col>=4&&col<10;
-    float sy=(y-2)%3.5f,sx=(x-2)%4.15f;
-    bool pressed=row==1&&Math.Abs(x-33-Hand(m,x>33?1:-1).x)<2.2f&&m.Stroke(x>33?1:-1)>.8f;
-    c=sy>2.86f||(!space&&sx>3.44f)?0x776e65:pressed?0xff994a:
-     col==0&&row==0?0xe27049:col>=13||col==0||row==3&&!space?0xb3ada4:0xfff7df;
-   }
-   int f=j*n+i;if(depth[f]>16)continue;
-   color[f]=c|0x1000000;depth[f]=16;
+ void Mammal(){
+  if(co>=0)Tail();
+  int near=sn>0?-1:1;
+  for(int j=0;j<2;j++){
+   int i=j==0?-near:near;
+   Leg(i,false,j==0);
+   if(board<.001f&&m.Strike(i)==0&&(j==0&&!FacingViewer()||co<-.24f))Leg(i,true,true);
+  }
+  if(co<-.24f)MammalHead();
+  Trunk();
+  if(co<0)Tail();
+  if(FacingViewer()&&board<.001f&&m.Strike(-near)==0)Leg(-near,true,false);
+  if(co>=-.24f&&board<.001f&&m.Strike(near)==0)Leg(near,true,false);
+  if(co>=-.24f)MammalHead();
+  Keyboard();
+  for(int j=0;j<2;j++){
+   int i=j==0?-near:near;
+   if(board>=.001f||m.Strike(i)>0)Leg(i,true,false);
   }
  }
- static int Channel(float k,int c){return Math.Min(255,(int)(k*(c&255)));}
- unsafe void Resolve(Bitmap dst){
-  var bits=dst.LockBits(new Rectangle(0,0,dst.Width,dst.Height),ImageLockMode.WriteOnly,dst.PixelFormat);
-  try{
-   for(int y=lo/aa;y<=hi/aa;y++){
-    int* row=(int*)((byte*)bits.Scan0+y*bits.Stride);
-    for(int x=left/aa;x<=right/aa;x++){
-     int red=0,green=0,blue=0,count=0;
-     for(int j=0;j<aa;j++)for(int i=0;i<aa;i++){
-      int k=(y*aa+j)*n+x*aa+i;
-      float z=depth[k];if(z< -90)continue;
-      int c=color[k];float lit=1;
-      if(c<0x1000000){
-       float dx=(depth[k+1]-depth[k-1])*zoom*.5f,dy=(depth[k+n]-depth[k-n])*zoom*.5f;
-       float inv=1/(float)Math.Sqrt(1+dx*dx+dy*dy);
-       float sun=(.37f*dx+.63f*dy+.68f)*inv;
-       lit=.87f+.22f*sun+.05f*(1-inv);
-       if(depth[k-n]>z+2||depth[k-1]>z+2)lit*=.94f;
-      }
-      red+=Channel(lit,c>>16);green+=Channel(lit,c>>8);blue+=Channel(lit,c);count++;
-     }
-     int d=aa*aa;
-     row[x]=(255*count/d<<24)|(red/d<<16)|(green/d<<8)|blue/d;
-    }
-   }
-  }finally{dst.UnlockBits(bits);}
+ bool FacingViewer(){return co>.82f;}
+
+ // Wings share one uninterrupted contour. The three primaries fan out at
+ // different lengths. The shoulder stays on the breast during a peck.
+ void Wing(int side,bool duck,bool far){
+  float hit=m.Strike(side),flap=duck?.19f+.28f*S(phase+.54f*side):1.21f+.72f*S(time*19);
+  float raise=walk*flap+hit*1.1f+.34f*m.Curious+.77f*m.Joy+.15f*S(time*2.7f+side);
+  V a=Body(side*(duck?15.6f:12.8f),ht+(duck?5:3),3);
+  V b=Body(side*((duck?24:21)+11*S(raise)),ht+(duck?17:15)-14*(1-C(raise)),duck?-14:-13);
+  b+=P(-sn*(duck?5:3),0);
+  b=Mix(b,Reach(side),hit);
+  b=Mix(b,Key(side),board);
+  V t=a+joints.Move(side<0?17:18,b-a,time,duck?29:39,.69f);
+  t=Mix(t,b,Math.Max(board,hit));
+  V axis=t-a,across=Perp(Unit(axis))*side;
+  if(axis.x*axis.x+axis.y*axis.y<4)across=P(-side,0);
+  V u=Mix(a,t,.51f)-across*4;
+  Link(chest,a,0xffad29);Link(a,u,0xeb4c80);Link(u,t,0x33b5ec);
+  int feather=duck?(far?0xc1d4e5:white):(far?0x933d36:0xc55330);
+  int shaft=duck?0x789bbb:0x90352b;
+  float breadth=duck?7.4f:7.8f;
+  V n=across*breadth;
+  V p0=a-axis*.15f+n*.6f,p1=t-n*.58f+axis*.19f,p2=t+n*.14f,p3=t+n*.78f-axis*.18f;
+  V notch1=Mix(a,t,.68f)-n*.03f,notch2=Mix(a,t,.61f)+n*.56f;
+  Begin(p0);
+  B(a-axis*.75f-n*.61f,a+axis*.06f-n*1.43f,p1);
+  Q(t+axis*.06f-n*.06f,notch1);
+  Q(t+n*.1f,p2);Q(t+n*.52f-axis*.1f,notch2);
+  L(p3);B(t-axis*.48f+n*1.17f,a+n*1.13f,p0);Fill(feather);
+  if(duck){
+   Begin(a-axis*.04f-n*.72f);Q(a+axis*.06f-n*1.43f,p1);Stroke(0xacc5d7,.81f);
+  }
+  Begin(p0);B(a+n*1.13f,t-axis*.48f+n*1.17f,p3);L(notch2);Q(t+n*.52f-axis*.1f,p2);
+  L(notch1);Q(t+axis*.06f-n*.06f,p1);Stroke(shaft,.94f);
+  if(!duck){
+   Begin(a-axis*.2f-n*.41f);Q(a+axis*.18f-n*.7f,a+axis*.53f-n*.35f);
+   Q(a+axis*.3f-n*.32f,a+axis*.18f);Q(a+axis*.32f,a+axis*.4f+n*.3f);
+   Q(a+axis*.16f+n*.61f,a-axis*.16f+n*.38f);
+   Q(a-axis*.47f,a-axis*.2f-n*.41f);Fill(0xef893c);
+  }
  }
- public void Paint(Bitmap target,CursorMotion pose,int species,float scale){
-  aa=scale<=1.8f?2:1;n=target.Width*aa;
-  if(depth==null||depth.Length!=n*n){depth=new float[n*n];color=new int[n*n];}
-  for(int i=0;i<depth.Length;i++)depth[i]=-100;
-  center=n*.5f-.5f;zoom=scale*aa;
-  left=lo=n;right=hi=boneCount=0;
-  Pose(pose,species);Keyboard(pose);Resolve(target);
+ void BirdHead(bool duck){
+  var s=g.Save();
+  g.TranslateTransform(head.x,head.y);
+  g.RotateTransform((duck?14:-9)*m.Curious+4*m.Steer+3*S(phase)*walk);
+  float turn=look,peck=Math.Abs(m.Paw)+m.Keyboard*.38f,dy=1.6f*m.LookY;
+  if(duck){
+   // A low forehead, swept quiff, generous white cheeks and a wide bill.
+   Begin(-18,3);
+   Q(-19,-11,-6,-14);Q(-9,-17,-13,-18);Q(-7,-21,-1,-17);
+   Q(-1,-20,-4,-22);Q(4,-22,5,-15);
+   B(18,-13,19,-3,18,4);B(23,16,6,16,-3,15);
+   Q(-23,16,-18,3);Fill(white);
+   Begin(-18,3);Q(-19,-11,-6,-14);Q(-9,-17,-13,-18);Q(-7,-21,-1,-17);
+   Q(-1,-20,-4,-22);Q(4,-22,5,-15);B(18,-13,19,-3,18,4);Stroke(0x97b2cd,.94f);
+   Begin(-12,-10);Q(-8,-14,-4,-13);Stroke(0xd0e1ec,1);
+   for(int i=-1;i<=1;i+=2){
+    float x=turn*10+i*9.3f*(1-.22f*Math.Abs(turn)),f=Sat(1.7f-i*turn*1.44f);
+    Eye(x,1+dy,3.8f*f,4.15f,m.Facing);
+    Dot(0xffb5a1,x+1.3f*i,5.55f+dy,3*f,1.43f);
+   }
+   float x0=turn*15,y=dy+4.4f;
+   Begin(x0-8,y+1);Q(x0-7,y+6.6f+peck*2,x0+3,y+6);
+   Q(x0+8,y+6,x0+9,y+1);Fill(0xe46523);
+   Begin(x0-9,y);Q(x0-5,y+.2f,x0-4,y-2.1f);Q(x0,y-4,x0+4,y-2);
+   Q(x0+6,y+.1f,x0+9,y);Q(x0+12,y+4,x0,y+3.7f);Q(x0-12,y+4,x0-9,y);Fill(0xffb523);
+   Begin(x0-7,y+3);Q(x0,y+4.5f,x0+7,y+3);Stroke(0xbb5525);
+   for(int i=-1;i<=1;i+=2)Dot(0xcf7421,x0+3*i,y-.42f,.74f,.52f);
+  }else{
+   // Hen: a high swept comb, an ivory hackle with pointed edges, a
+   // tiny triangular beak and a red wattle. No duck-bill geometry.
+   Begin(-14,0);Q(-14,-14,0,-15);Q(13,-15,14,-1);
+   Q(14,8,19,12);L(13,11);L(12,16);L(8,14);L(5,19);
+   L(1,16);L(-3,19);L(-7,15);L(-12,16);L(-13,11);L(-19,12);Q(-14,8,-14,0);Fill(0xffedc4);
+   float swing=joints.Move(2,P(-m.DriftX*6-1.6f*m.Steer,S(phase)*walk),time,26,.55f).x;
+   Begin(-10,-11);Q(-16+swing,-21,-9+swing,-21);
+   Q(-5+swing,-21,-5+swing,-17);B(-6+swing,-28,6+swing,-28,4+swing,-18);
+   B(10+swing,-27,15,-18,9,-12);Q(3,-9,-10,-11);Fill(0xec384b);
+   for(int i=-1;i<=1;i+=2){
+    float x=turn*8+i*6.3f*(1-.17f*Math.Abs(turn)),f=Sat(1.64f-i*turn*1.53f);
+    Eye(x,-1+dy,3.9f*f,4.75f,m.Facing);
+    Begin(x-2.4f*i,-4.7f+dy);Q(x+2*i,-7+dy,x+4.15f*i,-5.7f+dy);Stroke(ink,.98f);
+    Dot(0xf99857,x+i*2,4.5f+dy,1.94f*f,1.22f);
+   }
+   float x0=turn*12,y=dy+4;
+   Begin(x0,y);B(x0+10,y+6,x0-5,y+15,x0-3.5f,y+8);Q(x0-4,y+5,x0,y);Fill(0xda2f46);
+   Begin(x0-4.9f,y);Q(x0,y-5,x0+4.8f,y);L(x0+turn*6.5f,y+6+peck);Fill(0xff9827);
+   Begin(x0-3.5f,y+1.4f);Q(x0,y+1,x0+4,y+.7f);Stroke(0xb64327);
+  }
+  g.Restore(s);
+ }
+ void Bird(){
+  bool duck=kind==5;
+  float y=ht+(duck?9:7);
+  int near=sn>0?-1:1;
+  bool rear=Math.Abs(sn)>.31f&&board<.01f&&m.Strike(-near)==0;
+  for(int i=-1;i<=1;i+=2){
+   float travel,lift;StepArc(phase+(i<0?3.141593f:0),run,walk,out travel,out lift);
+   V root=Body(7*i,ht+13,0),toe=Body(i*(duck?9:6),26-lift*.56f-5*m.Flight-6*m.Curl,travel*.7f+2);
+   Link(hip,root,0xf1556a);Link(root,toe,0x24b7df);
+   Begin(root);L(toe);Stroke(0xe38227,duck?3.4f:2);
+   float x=toe.x,z=toe.y;
+   if(duck){
+    Begin(x-2*i,z-1);Q(x+4*i,z-2,x+8*i,z+2);
+    L(x+6*i,z+2);Q(x+5*i,z+5,x-3*i,z+3);Q(x-5*i,z,x-2*i,z-1);Fill(0xff9928);
+   }else{
+    Begin(x-3*i,z+1);L(x,z);L(x+6*i,z+1.3f);Stroke(0xf08d22,1.8f);
+    Begin(x,z);L(x+1.6f*i,z+2.7f);Stroke(0xf08d22,1.68f);
+   }
+  }
+  float side=-sn;
+  if(!duck){
+   var s=g.Save();g.TranslateTransform(14*side,y-1);
+   g.RotateTransform(side*(72+6*S(time*3)));
+   Begin(-8,0);Q(-11,-22,-3,-21);Q(0,-21,-1,-11);
+   Q(7,-24,11,-18);Q(12,-14,6,-9);Q(14,-12,16,-6);Q(15,1,-2,7);Fill(0x28515b);
+   Begin(-1,-9);Q(4,-13,7,-15);Stroke(0x4f8283,1.4f);g.Restore(s);
+  }else{
+   Begin(10*side,y-4);Q(25*side,y+1,33*side,y-11);
+   Q(34*side,y+4,18*side,y+10);Fill(0xd8e8f4);
+  }
+  if(rear)Wing(-near,duck,true);
+  Begin(0,y-14);
+  if(duck){
+   B(14,y-15,26,y-11,24,y+1);B(22,y+15,13,y+16,0,y+16);
+   B(-17,y+17,-26,y+10,-25,y-1);Q(-23,y-13,0,y-14);Fill(white);Stroke(0x9ebcd3,1.05f);
+   Begin(-21,y+9);Q(-3,y+21,19,y+10);Q(10,y+19,-11,y+15);Fill(0xdce9f4);
+  }else{
+   B(21,y-17,25,y+15,5,y+15);B(-24,y+18,-22,y-16,0,y-14);Fill(fur);
+   for(int j=-1;j<=1;j++){
+    float xx=j*5+sn*5;
+    Begin(xx-1.6f,y+8);Q(xx,y+11,xx+1.6f,y+8);Stroke(0xffc073,1.15f);
+   }
+  }
+  BirdHead(duck);
+  Keyboard();
+  if(!rear)Wing(-near,duck,false);
+  Wing(near,duck,false);
+ }
+
+ // Four pairs, from the longest outer feelers to the two near the chin.
+ // A travelling bend runs outwards. A second spring lets the end curl
+ // after the base has already changed course.
+ void Arm(int side,int slot){
+  int id=slot+(side>0?4:0);
+  bool work=slot==0;
+  float wave=time*(3.25f+1.6f*walk)+slot*1.48f+side*.79f;
+  float swing=S(wave),curl=C(wave+.68f);
+  float catchUp=m.Strike(side);
+  float stretch=work?Math.Max(catchUp,Math.Max(m.Held*.87f,walk*Sat(.13f+side*m.Facing)*.86f)):0;
+  stretch*=1-board;
+  float dx=(43-slot*11.15f+3.2f*swing)*(1-.29f*m.Nap-.25f*m.Curl);
+  V a=head+P(side*(15-4*slot),13+slot*.78f);
+  V tip=P(side*dx,ht+(slot==0?1:slot==1?13:slot==2?23:29)+4.8f*curl);
+  tip.x-=m.DriftX*(13+2*slot);
+  tip.y-=m.DriftY*(15+slot);
+  if(work)tip=Mix(tip,Reach(side),stretch);
+  tip=Mix(tip,work?Key(side):P(side*(19+slot*5),8-slot*2+3.4f*swing),board);
+  V soft=a+joints.Move(4+id,tip-a,time,work?32:21+slot,.62f);
+  tip=Mix(soft,tip,Math.Max(board,stretch));
+  if(tip.x*tip.x+tip.y*tip.y>3721)tip=Unit(tip)*61;
+  V b=a+P(side*(4+4*C(wave-.75f)),14+4*S(wave-1.6f));
+  V c=tip+P(side*(slot==3?-10:slot==2?-11:-8+4*swing),slot==3?2:11+4*C(wave));
+  if(work){
+   b=Mix(b,Mix(a,tip,.34f)+P(side*6,10),stretch);
+   c=Mix(c,Mix(a,tip,.85f)+P(-side*6,-8*S(wave)),stretch);
+  }
+  b=Mix(b,work?P(side*16,6):P(side*21,14),board);
+  c=Mix(c,work?P(side*10,8):P(side*33,14),board);
+  c=tip+joints.Move(12+id,c-tip,time,23+slot,.74f);
+  Link(head,a,0x68bfca);
+  for(int j=0;j<=24;j++){
+   float q=j/24f;
+   spine[j]=Bezier(a,b,c,tip,q)+P(2.4f*S(wave+q*6),3.2f*C(wave-5*q))*(S(q*3.141593f)*(1-board)*(1-stretch));
+   if(j>0&&j%3==0)Link(spine[j-3],spine[j],work?0x0dccee:0xbc5ae9);
+  }
+  int tone=slot==1?0xcf326f:slot==2?0xf34a81:fur;
+  Ribbon(24,6.45f,2.1f,tone,.85f);
+  float sign=side*(work&&board>.52f?-1:1);
+  Begin(spine[11]+edge[11]*sign);
+  for(int j=12;j<=23;j++)L(spine[j]+edge[j]*sign);
+  for(int j=23;j>=11;j--)L(spine[j]+edge[j]*(sign*(1-.5f*S((j-11)*.252f))));
+  Fill(0xffafbf);
+  if(slot!=1){
+   Begin(spine[7]-edge[7]*sign);for(int j=8;j<=22;j++)L(spine[j]-edge[j]*sign);Stroke(0xd73571,.96f);
+   for(int j=14;j<=22;j+=4){
+    V spot=spine[j]+edge[j]*(sign*.49f);
+    Dot(0xffdfd3,spot.x,spot.y,(25-j)*.076f+.61f,1.09f);
+   }
+  }
+ }
+ void Octopus(){
+  for(int j=1;j<=3;j++)for(int side=-1;side<=1;side+=2)Arm(side,j);
+  Keyboard();
+  Arm(-1,0);Arm(1,0);
+  // A soft scalloped mantle merges into the roots of all eight arms.
+  var state=g.Save();
+  g.TranslateTransform(head.x,head.y);
+  g.RotateTransform(10*m.Curious-6*m.DriftX);
+  float squash=.047f*S(time*4)+.11f*m.Landing+.087f*m.Windup;
+  g.ScaleTransform(1+squash,1-squash);
+  Begin(-20,3);
+  B(-25,-13,-13,-23,1,-22);
+  B(17,-23,25,-8,20,6);
+  Q(18,12,25,15);Q(19,19,13,15);
+  Q(6,19,1,16);Q(-6,19,-12,15);
+  Q(-16,19,-24,15);Q(-18,10,-20,3);Fill(fur);
+  Begin(-14,-10);Q(-12,-16,-6,-16);Stroke(0xffc7cf,2.1f);
+  Dot(0xffced7,-2,-17,.95f,1.04f);
+  float ox=look*10,oy=1.5f*m.LookY+board;
+  for(int i=-1;i<=1;i+=2){
+   float x=ox+i*9.3f;
+   Eye(x,oy,5.25f,6.12f,m.Facing);
+   Dot(0xe63c74,x+i*4.4f,oy+6,3,1.55f);
+   Begin(x-2,oy-8.4f);Q(x,oy-10,x+1.6f,oy-9);Stroke(0xc73771,.87f);
+  }
+  float smile=1.8f+1.5f*walk+2*m.Joy+1.5f*Math.Abs(m.Paw);
+  Begin(ox-3.1f,oy+5);Q(ox,oy+6,ox+3.1f,oy+5);Q(ox,oy+7+2*smile,ox-3.1f,oy+5);Fill(ink);
+  if(smile>2.6f)Dot(0xff9d9a,ox,oy+6+smile*.65f,1.4f,.8f);
+  g.Restore(state);
+ }
+ void Keyboard(){
+  if(board<.01f)return;
+  var state=g.Save();
+  g.TranslateTransform(0,18);g.ScaleTransform(1,board);
+  Begin(-30,0);L(30,0);L(35,17);L(34,20);L(-34,20);L(-35,17);Fill(0x877b74);
+  Begin(-30,0);L(30,0);L(35,17);L(-35,17);Fill(0xdbd1bc);
+  for(int row=0;row<4;row++)for(int j=0;j<15;j++){
+   bool space=row==3&&j==4;
+   if(row==3&&j>4&&j<10)continue;
+   float gap=3.79f+row*.12f,y=1.45f+row*3.7f;
+   float x=(j-7.5f)*gap,w=gap*(space?6:1)-.69f;
+   int side=x>0?1:-1;
+   bool pressed=row==1&&Math.Abs(x+1.5f-Key(side).x)<1.9f&&m.Stroke(side)>.8f;
+   int fill=pressed?0xffab37:j==0&&row==0?0xcf6043:j>12||j==0||row==3&&!space?0xa9a89f:0xfff9e8;
+   brush.Color=ColorOf(0x867c73);g.FillRectangle(brush,x,y,w+.28f,3.54f);
+   brush.Color=ColorOf(fill);g.FillRectangle(brush,x,y,w,pressed?1.8f:2.73f);
+  }
+  g.Restore(state);
+ }
+ public void Paint(Graphics target,CursorMotion motion,int species,float origin,float scale){
+  g=target;m=motion;kind=species;time=m.Time;
+  joints=m.Joints[kind]??(m.Joints[kind]=new Joints());
+  bool bird=kind==4||kind==5,octo=kind==2,rabbit=kind==3;
+  boneCount=0;board=m.Keyboard;phase=m.Phase;rest=Math.Max(m.Sit,board);
+  walk=m.Walk*(1-board)*(1-m.Curl);run=m.Gallop*walk;
+  fur=kind==0?0xff9634:kind==1?0xe9a046:octo?0xff6598:rabbit?0xd6d4f1:kind==4?0xdc6c31:kind==5?white:0xffedcb;
+  trim=kind==0?0xd55c22:kind==1?0xbd6b33:rabbit?0xb5b7d8:0xe9ca9e;
+  line=kind==0?0xac4c25:kind==1?0x944727:rabbit?0x9395b5:0xb69276;
+  blink=Math.Max(m.Blink,Sat(m.Joy*5));
+  float yaw=m.Yaw+m.Twirl,neck=m.HeadYaw+m.Twirl;
+  float orient=octo?.35f:bird?.93f:1;
+  if(octo||bird){yaw=orient*S(yaw);neck=orient*S(neck);}
+  else neck-=.37f*S(neck);
+  sn=S(yaw);co=C(yaw);look=S(neck);front=C(neck);
+  float sway=S(phase)*walk,bounce=.5f*(1-C(2*phase-.65f))*walk,bound=.5f*(1-C(phase-1.6f))*walk;
+  ht=.8f*S(3*time)+4*m.Landing+2*m.Windup-2*Math.Abs(m.Paw)-2*m.Flight;
+  ht-=octo?2*S(3.4f*time):rabbit?bound*13:bird?bounce*2:Blend(2*bounce,bound*7,run);
+  ht-=m.Pounce*5;
+  float roll=m.Spin*.017453293f+(kind==5?.16f:.038f)*sway+.11f*S(17*time)*m.Dizzy+
+     .048f*m.Paw+(octo?.17f:.025f)*m.DriftX-.078f*m.Steer;
+  cs=C(roll);ss=S(roll);liftOff=m.RollJump*9;
+  span=(bird||octo?3:rabbit?10:13+run*3*C(phase)+1.4f*m.Push)*(1-.68f*rest)*(1-.8f*m.Curl);
+  hip=Body(-sway*1.4f,6+ht+5*rest+2*run*S(phase-.8f),-span);
+  chest=Body(sway*1.4f,2+ht-3*rest+8*m.Nap-2*run*S(phase-.8f),span*.78f);
+  float nod=(kind==4?6*Math.Abs(m.Paw):0)+board*(1.3f*S(m.TypingBeat*2)+1);
+  float baseY=octo?-7:bird?kind==5?-9:-12:-12-5*rest;
+  head=Body(0,baseY+ht+(bird||octo?6:19)*m.Nap+nod+3*m.Stretch+5*m.Curl+walk*S(phase-.65f),
+    span+4-4*m.Windup+3*Math.Abs(m.Paw));
+  head+=P(octo?m.DriftX*5:0,m.Push*1.7f+(octo?m.DriftY*3:0));
+  head=chest+joints.Move(0,head-chest,time,41,.79f);
+  Link(hip,chest,0xffad16);Link(chest,head,0xffad16);
+  var state=g.Save();
+  g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+  g.TranslateTransform(origin,origin);g.ScaleTransform(scale,scale);
+  g.TranslateTransform(0,-liftOff);g.RotateTransform(roll*57.29578f);
+  if(octo)Octopus();else if(bird)Bird();else Mammal();
+  g.Restore(state);
  }
 }

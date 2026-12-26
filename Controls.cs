@@ -21,9 +21,9 @@ static class Palette {
    Alert=Color.FromArgb(255,155,136);Knob=Text;SwitchTrack=Line;SwitchHover=Hover;
    BrandTop=Color.FromArgb(114,246,208);BrandBottom=Color.FromArgb(58,185,207);
   }else{
-   Canvas=Color.White;Panel=Color.FromArgb(249,248,254);
-   Field=Color.White;Hover=Color.FromArgb(239,235,254);Line=Color.FromArgb(213,207,232);
-   Muted=Color.FromArgb(89,84,117);Text=Color.FromArgb(34,32,55);Accent=Color.FromArgb(102,68,219);
+   Canvas=Color.White;Panel=Color.FromArgb(246,246,253);
+   Field=Color.FromArgb(251,251,255);Hover=Color.FromArgb(239,235,254);Line=Color.FromArgb(224,222,240);
+   Muted=Color.FromArgb(91,89,120);Text=Color.FromArgb(29,28,53);Accent=Color.FromArgb(102,68,219);
    Active=Color.FromArgb(235,229,255);OnAccent=Color.White;
    ButtonHover=Color.FromArgb(83,50,198);ButtonDown=Color.FromArgb(77,47,181);
    Alert=Color.FromArgb(164,52,32);Knob=Color.White;

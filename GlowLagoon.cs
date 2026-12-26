@@ -276,7 +276,7 @@ sealed partial class Lagoon:Form {
     if(now>=nextClock){RefreshWorld(DateTime.Now);Labels();}
     SampleResources(now);
    }
-   if(!buddyTimer.Enabled)SyncBuddy();
+   SyncBuddy();
   }
   if(locked||sleep){Rest();timer.Interval=500;return;}
   ProbeDisplays(now);
@@ -348,7 +348,7 @@ sealed partial class Lagoon:Form {
    if(usage!=null)usage.Dispose();
    DisposeSnowUi();
    if(saveRugAt>0)StoreRug();
-   done=true;StopBuddy();buddyTimer.Dispose();
+   done=true;StopBuddy();
    End();petClock.Dispose();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
   }
   base.Dispose(disposing);
