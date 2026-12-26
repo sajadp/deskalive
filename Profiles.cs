@@ -28,6 +28,8 @@ sealed class StyleBook {
  public DayPlan[] Plans={new DayPlan(),new DayPlan(),new DayPlan()};
  public string[] Devices={"","",""};
  public bool Pin,Companion,DarkMode;
+ public bool CursorBuddy,CursorEffects=true;
+ public int CursorSpecies,CursorSize=100;
  public bool Valid(){
   if(Looks==null||Plans==null||Devices==null||Looks.Length<3||Devices.Length!=Looks.Length||Plans.Length!=Looks.Length)return false;
   for(int i=0;i<Looks.Length;i++){
@@ -42,7 +44,10 @@ sealed class StyleBook {
   if(file!=null&&File.Exists(file))try{
    if(new FileInfo(file).Length>2097152)throw new InvalidDataException();
    var b=new JavaScriptSerializer{MaxJsonLength=2097152,RecursionLimit=10}.Deserialize<StyleBook>(File.ReadAllText(file));
-   if(b!=null&&b.Valid())return b;
+   if(b!=null&&b.Valid()){
+    if(b.CursorSpecies<0||b.CursorSpecies>6)b.CursorSpecies=0;
+    b.CursorSize=Math.Max(65,Math.Min(145,b.CursorSize));return b;
+   }
   }catch(Exception){}
   return new StyleBook();
  }

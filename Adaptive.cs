@@ -146,6 +146,6 @@ sealed partial class Lagoon {
   SampleResources(now);
  }
  void Rest(){
-  CloseMeters();HidePowder();priorTime=0;timer.Interval=pet==null?300:Throttle?90:45;
+  CloseMeters();HidePowder();if(!BuddyEnabled||paused||saver||locked||sleep)priorTime=0;timer.Interval=pet==null?300:Throttle?90:45;
  }
 }

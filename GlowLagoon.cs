@@ -64,7 +64,7 @@ sealed partial class Lagoon:Form {
    delegate{return System.Threading.Tasks.Task.FromResult(false);}));
   InitDisplays(dir,initial);
   InitWorld(dir,sandbox!=null);
-  InitProfiles(dir);InitPet();
+  InitProfiles(dir);InitPet();InitBuddy();
   nextProbe=clock.ElapsedMilliseconds+5000;
   language.Click+=delegate{fa=!fa;Labels();QueueSave();};
   eco.Click+=delegate{Mode(true);};balanced.Click+=delegate{Mode(false);};
@@ -98,7 +98,7 @@ sealed partial class Lagoon:Form {
   SystemEvents.SessionSwitch+=Session;SystemEvents.PowerModeChanged+=PowerChange;SystemEvents.DisplaySettingsChanged+=Display;
   timer.Tick+=delegate{try{Tick();}catch{Recover();}};timer.Interval=40;
   CheckPower();Labels();
-  Shown+=delegate{if(restore){restore=false;Start();}else Preview();timer.Start();
+  Shown+=delegate{if(restore){restore=false;Start();}else if(loginArg&&book.CursorBuddy&&!testMode)Hide();else Preview();timer.Start();SyncBuddy();
   };
  }
  void LoadGlass(){
@@ -150,6 +150,7 @@ sealed partial class Lagoon:Form {
   mode.Text=low?T("انتخاب حالت متعادل","Select Balanced"):T("انتخاب حالت کم‌مصرف","Select Eco");
   pause.Text=paused?T("ادامه","Resume"):T("توقف موقت","Pause");
   modeTitle.Text=EffectiveMode();
+  BuddyLabels();
   tray.Text="DeskAlive • "+modeTitle.Text;
   InspectorText();
  }
@@ -228,7 +229,7 @@ sealed partial class Lagoon:Form {
  }
  void End(){
   StopPet();
-  CloseMeters();HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=false;
+  CloseMeters();HidePowder();nextEdges=movingUntil=0;activeEdge=H.Zero;active=false;visible=false;recover=false;paused=false;tray.Visible=BuddyEnabled&&!done;
   foreach(var surface in surfaces)surface.Dispose();
   surfaces.Clear();
   if(shell!=null){shell.Dispose();shell=null;}
@@ -270,6 +271,13 @@ sealed partial class Lagoon:Form {
   if(now>=powerCheck){CheckPower();powerCheck=now+2000;}
   if(saveWorldAt>0&&now>=saveWorldAt)SaveWorld();
   if(!petClock.Enabled)AnimatePet(now);
+  if(BuddyEnabled){
+   if(!paused&&!saver&&!locked&&!sleep){
+    if(now>=nextClock){RefreshWorld(DateTime.Now);Labels();}
+    SampleResources(now);
+   }
+   if(!buddyTimer.Enabled)SyncBuddy();
+  }
   if(locked||sleep){Rest();timer.Interval=500;return;}
   ProbeDisplays(now);
   if(!recover&&!paused&&!saver&&!editing)RunSchedule(now,DateTime.Now);
@@ -326,7 +334,7 @@ sealed partial class Lagoon:Form {
  }
  void Quit(){done=true;Close();}
  protected override void OnFormClosing(FormClosingEventArgs e){
-  if(!done&&active&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();DropDemo();return;}
+  if(!done&&(active||BuddyEnabled)&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();DropDemo();return;}
   if(saveRugAt>0)StoreRug();
   if(saveAt>0)SaveNow();
   if(saveWorldAt>0)SaveWorld();
@@ -340,6 +348,7 @@ sealed partial class Lagoon:Form {
    if(usage!=null)usage.Dispose();
    DisposeSnowUi();
    if(saveRugAt>0)StoreRug();
+   done=true;StopBuddy();buddyTimer.Dispose();
    End();petClock.Dispose();DropDemo();tray.Dispose();menu.Dispose();timer.Dispose();if(catalog!=null)catalog.Dispose();
   }
   base.Dispose(disposing);

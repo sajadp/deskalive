@@ -91,7 +91,7 @@ sealed class PetDirector {
  }
 }
 
-sealed class PetWindow:Form {
+sealed partial class PetWindow:Form {
  [StructLayout(LayoutKind.Sequential,Pack=1)]struct Blend{public byte op,flags,alpha,format;}
  [DllImport("user32.dll")]static extern bool UpdateLayeredWindow(H hwnd,H dest,ref Point at,ref Size size,H src,ref Point origin,int key,ref Blend blend,int flags);
  [DllImport("gdi32.dll")]static extern H CreateCompatibleDC(H dc);
@@ -107,6 +107,7 @@ sealed class PetWindow:Form {
  protected override bool ShowWithoutActivation{get{return true;}}
  protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x080800a0;return c;}}
  protected override void WndProc(ref Message m){
+  if(m.Msg==0xff&&subscribed)MousePacket(m.LParam);
   if(m.Msg==0x84){m.Result=(H)(-1);return;}
   base.WndProc(ref m);
  }
@@ -178,8 +179,8 @@ sealed class PetWindow:Form {
    else if(!Host.IsWindowVisible(window))SetWindowPos(window,(H)(-1),0,0,0,0,0x53);
   }finally{SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);}
  }
- void Free(){if(frame!=null){kitten.Dispose();frame.Dispose();frame=null;}}
- protected override void Dispose(bool disposing){if(disposing)Free();base.Dispose(disposing);}
+ void Free(){if(frame!=null){if(kitten!=null)kitten.Dispose();frame.Dispose();frame=null;}}
+ protected override void Dispose(bool disposing){if(disposing){Free();if(painter!=null)painter.Dispose();}base.Dispose(disposing);}
 }
 sealed partial class Lagoon {
  PetWindow pet;
