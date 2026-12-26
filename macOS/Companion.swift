@@ -23,7 +23,7 @@ extension Budget {
     // One pet across all displays. Only animate while something changes.
     var petRate: Int {
         if paused || critical || !visible { return 0 }
-        if idle { return eco || battery || lowPower || warm || reducedMotion ? 3 : 8 }
+        if idle { return eco || battery || lowPower || warm || reducedMotion ? 3 : 4 }
         if warm || reducedMotion { return 20 }
         if eco || battery || lowPower { return 30 }
         return 60
@@ -118,9 +118,30 @@ struct PetInput {
     }
 }
 
+// Keep position tracking at the input cadence. A walking cycle can hold each
+// drawing for two ticks, while a paw strike, grab or tumble needs every pose.
+struct PetPaintClock {
+    private var deadline = 0.0
+    private var previousRate = 0
+    mutating func due(_ now: Double, rate: Int, force: Bool = false) -> Bool {
+        guard rate > 0 else { return false }
+        if !force && previousRate == rate && now + 0.002 < deadline { return false }
+        let step = 1/Double(rate)
+        if force || rate != previousRate || now-deadline > step*0.5 {
+            deadline = now+step
+        } else {
+            deadline += step
+        }
+        previousRate = rate
+        return true
+    }
+}
+
 final class CompanionPanel: NSPanel {
     let sprite = CALayer()
     private(set) var relocations = 0
+    private(set) var drawings = 0
+    private var clock = PetPaintClock()
     init() {
         super.init(contentRect:NSRect(x:0,y:0,width:148,height:148),
                    styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
@@ -143,7 +164,27 @@ final class CompanionPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
-    func show(_ image: CGImage, at origin: CGPoint, side: CGFloat, scale: CGFloat) {
+    func present(_ actor: CompanionActor, _ pose: DAPose, _ area: CGRect, _ backing: CGFloat,
+                 _ settings: PetSettings, _ plan: Budget, at now: Double, moving: Bool, force: Bool) {
+        guard plan.petRate > 0 else { return }
+        let unit = settings.unit, side = ceil(148*unit)
+        let contact = abs(pose.hit) > 0.001 || pose.curl > 0.001 || pose.grip > 0.001
+        var idle = plan
+        idle.idle = true
+        let activeRate = contact ? plan.petRate : (plan.petRate == 60 ? 30 : min(15,plan.petRate))
+        let rate = moving ? activeRate : (pose.sleeping ? 2 : idle.petRate)
+        let paint = clock.due(now,rate:rate,force:force || !isVisible || sprite.contentsScale != backing)
+        if !paint && !moving { return }
+        var image: CGImage?
+        if paint {
+            let density = min(backing,plan.petRate == 60 ? 2 : 1.5)
+            image = actor.image(settings.species,density*unit,effects:settings.effects)
+            guard image != nil else { return }
+            drawings += 1
+        }
+        show(image,at:PetGeometry.origin(pose,area,side,backing),side:side,scale:backing)
+    }
+    func show(_ image: CGImage?, at origin: CGPoint, side: CGFloat, scale: CGFloat) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         // Slide a single layer inside a small transparent margin. The window
@@ -157,7 +198,7 @@ final class CompanionPanel: NSPanel {
         let local = target.offsetBy(dx:-frame.minX,dy:-frame.minY)
         if local != sprite.frame { sprite.frame = local }
         if sprite.contentsScale != scale { sprite.contentsScale = scale }
-        sprite.contents = image
+        if let image = image { sprite.contents = image }
         CATransaction.commit()
         if !isVisible { orderFrontRegardless() }
     }
@@ -173,7 +214,8 @@ final class CompanionDriver {
     private var input = PetInput()
     private var rhythm = TypingPulse()
     private var previous: CGPoint?
-    private var last: Double = 0, drawAt: Double = 0
+    private var last: Double = 0
+    private var redraw = true
     private var menu = CGRect.zero, menuUntil = 0.0, probeAt = 0.0
     private var previousArea = CGRect.zero
     private var rate = 0
@@ -188,7 +230,7 @@ final class CompanionDriver {
         plan = budget
         guard settings.enabled && budget.petRate > 0 else { stop(); return }
         if reset { actor = nil; rhythm = TypingPulse() }
-        if changed { drawAt = 0 }
+        if changed || reset { redraw = true }
         if timer == nil {
             if panel == nil { panel = CompanionPanel() }
             listen()
@@ -209,12 +251,12 @@ final class CompanionDriver {
         ) { [weak self] _ in
             guard let self = self, self.active else { return }
             self.needsOrder = true
-            self.drawAt = 0
+            self.redraw = true
         }
     }
     private func receive(_ e: NSEvent) {
         input.accept(e)
-        drawAt = 0
+        if input.presses != 0 { redraw = true }
         if input.presses & 2 != 0 {
             menuUntil = ProcessInfo.processInfo.systemUptime+0.9
             probeAt = 0
@@ -237,7 +279,7 @@ final class CompanionDriver {
         if let m = global { NSEvent.removeMonitor(m);global = nil }
         if let m = local { NSEvent.removeMonitor(m);local = nil }
         if let a = activation { NSWorkspace.shared.notificationCenter.removeObserver(a);activation = nil }
-        actor = nil;previous = nil;last = 0;drawAt = 0
+        actor = nil;previous = nil;last = 0;redraw = true
         menuUntil = 0;menu = .zero;input = PetInput();rhythm = TypingPulse()
         previousArea = .zero
         let old = panel;panel = nil
@@ -276,7 +318,7 @@ final class CompanionDriver {
         guard area.width >= 100,area.height >= 100 else { panel.orderOut(nil);return }
         if area != previousArea {
             actor = nil;previousArea = area;menu = .zero;menuUntil = 0
-            drawAt = 0;last = 0;previous = nil;rhythm = TypingPulse()
+            redraw = true;last = 0;previous = nil;rhythm = TypingPulse()
         }
         let now = ProcessInfo.processInfo.systemUptime
         let point = PetGeometry.local(pos,area)
@@ -298,16 +340,8 @@ final class CompanionDriver {
         let moving = moved || pose.active || !menu.isEmpty
         // Sample cheaply for motion when idle. Rendering has its own slower clock.
         schedule(moving ? plan.petRate : min(20,plan.petRate))
-        guard moving || now >= drawAt else { return }
-        if moving { drawAt = now } else {
-            var idle = plan;idle.idle = true
-            drawAt = now+1/Double(pose.sleeping ? min(3,idle.petRate) : idle.petRate)
-        }
-        let backing = display.backingScaleFactor
-        let scale = min(2,backing) * unit
-        guard let image = actor.image(settings.species,scale,effects:settings.effects) else { return }
-        let side = ceil(148*unit)
-        panel.show(image,at:PetGeometry.origin(pose,area,side,backing),side:side,scale:backing)
+        panel.present(actor,pose,area,display.backingScaleFactor,settings,plan,at:now,moving:moving,force:redraw)
+        redraw = false
         if needsOrder { panel.orderFrontRegardless();needsOrder = false }
     }
 }

@@ -1,6 +1,14 @@
 # DeskAlive for macOS · engineering preview
 
-This branch is for testing. No installer, analytics, microphone, automatic Finder access, screen recording or private Apple APIs. macOS 13+ with an Intel processor or Apple silicon is the target, not a guarantee of compatibility on every device.
+This branch targets macOS 13+ with Intel or Apple silicon. Automated tests use temporary settings with reporting disabled. The wallpaper's existing [weekly report](README.md#privacy-and-weekly-activity) does not include cursor or typing activity.
+
+## Cursor companion preview
+
+Use the Universal artifact from the successful [branch workflow](https://github.com/sajadp/deskalive/actions/workflows/macos.yml?query=branch%3Amacos%2Fcursor-companions). The public 0.1.1 release predates these pets. Open **Cursor pet** in Studio or the menu bar, try a click, drag, scroll or typing preview, then switch on **Show across apps** and choose **Save and activate**. The companion defaults to off and works with the wallpaper turned off. Typing reactions use elapsed time since key activity. The app does not read key codes or text.
+
+The native rig test checks seven species at 30, 60 and 120 simulated steps per second. These rates are test inputs. Self-test renders Core Graphics poses and writes a contact sheet. Smoke-test opens the English and Persian settings panels, checks the click-through overlay and samples a synthetic cursor on a hosted Mac. The CSV separates timer ticks, image drawings and window moves. Each stage has 0.7 seconds of warm-up and a three-second sample. Idle, motion and Eco use the same presentation code as the overlay. Sampling excludes global input monitoring, display discovery, other apps and WindowServer. Off stages have no pet panel.
+
+On a physical Mac, check click-through and focus while rapidly switching apps, trackpad scrolling in both directions, Control-click menus, drags across the Dock and external displays, typing and resuming mouse control. Test Reduce Motion, low power, sleep, wake and long idle periods. Confirm that disabling the pet leaves the wallpaper unchanged.
 
 ## Reproduce
 

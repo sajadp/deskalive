@@ -4,6 +4,13 @@ import Darwin
 
 // Test inputs never leave the actor. No mouse or keyboard events are posted.
 func checkPets(_ folder: URL) {
+    var paint = PetPaintClock()
+    let walking = (0..<120).filter { paint.due(Double($0)/60,rate:30) }.count
+    precondition(walking == 60)
+    precondition(paint.due(2,rate:4) && !paint.due(2.05,rate:4))
+    precondition(paint.due(2.06,rate:4,force:true) && paint.due(2.07,rate:60))
+    precondition(!paint.due(2.08,rate:0,force:true))
+    print("PASS independent motion and drawing rates, immediate contact, idle and pause")
     var budget = Budget()
     precondition(budget.petRate == 60)
     budget.battery = true;precondition(budget.petRate == 30)

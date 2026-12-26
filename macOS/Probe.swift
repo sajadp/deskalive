@@ -58,7 +58,7 @@ final class Probe {
     private let pet = CompanionActor()!
     private var petPanel: CompanionPanel?
     private var petTimer: Timer?
-    private var petLog = "stage,seconds,frames,one_core_cpu_percent,end_rss_mib,window_moves\n"
+    private var petLog = "stage,seconds,ticks,one_core_cpu_percent,end_rss_mib,window_moves,drawings\n"
     private func runPet(_ i: Int = 0) {
         let names = ["off","idle","pointer","eco","offAfter"]
         guard i < names.count else {
@@ -68,7 +68,9 @@ final class Probe {
         }
         let area = NSScreen.screens.first!.visibleFrame
         let bounds = CGRect(origin:.zero,size:area.size)
-        let rate = [0,8,60,30,0][i]
+        let plan = Budget(eco:i == 3)
+        let settings = PetSettings(enabled:true)
+        let rate = i == 0 || i == 4 ? 0 : (i == 1 ? min(20,plan.petRate) : plan.petRate)
         var frames = 0
         var time = ProcessInfo.processInfo.systemUptime
         if rate > 0 {
@@ -78,8 +80,8 @@ final class Probe {
                 let p = CGPoint(x:bounds.midX+(i>1 ? 190*cos(now*3) : 0),y:bounds.midY)
                 let pose = self.pet.advance(p,bounds,now-time,unit:1)
                 time = now
-                let img = self.pet.image(0,2,effects:true)!
-                self.petPanel!.show(img,at:PetGeometry.origin(pose,area,148,2),side:148,scale:2)
+                self.petPanel!.present(self.pet,pose,area,2,settings,plan,at:now,
+                                       moving:i > 1 || pose.active,force:false)
                 frames += 1
             }
             petTimer = t
@@ -88,14 +90,17 @@ final class Probe {
         DispatchQueue.main.asyncAfter(deadline:.now()+0.7) {
             let baseFrames = frames, started = ProcessInfo.processInfo.systemUptime, base = self.cpu()
             let moves = self.petPanel?.relocations ?? 0
+            let initial = self.petPanel?.drawings ?? 0
             DispatchQueue.main.asyncAfter(deadline:.now()+3) {
                 let elapsed = ProcessInfo.processInfo.systemUptime-started
                 let cpu = 100*(self.cpu()-base)/elapsed
                 self.petTimer?.invalidate();self.petTimer = nil
                 let count = frames-baseFrames
                 precondition(rate==0 ? count==0 : count>0)
-                self.petLog += String(format:"%@,%.2f,%d,%.2f,%.2f,%d\n",names[i],elapsed,count,cpu,self.rssMiB(),
-                                      (self.petPanel?.relocations ?? 0)-moves)
+                let drawn = (self.petPanel?.drawings ?? 0)-initial
+                precondition(rate==0 ? drawn==0 : drawn>0 && drawn<=count)
+                self.petLog += String(format:"%@,%.2f,%d,%.2f,%.2f,%d,%d\n",names[i],elapsed,count,cpu,self.rssMiB(),
+                                      (self.petPanel?.relocations ?? 0)-moves,drawn)
                 self.runPet(i+1)
             }
         }

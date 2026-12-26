@@ -10,6 +10,8 @@ plutil -lint "$bundle/Info.plist"
 test -s mac-art/world25.jpg
 cp mac-art/*.jpg mac-art/*.png models/{10,13,20}.bin "$bundle/Resources/Art/"
 cp COPYRIGHT.md "$bundle/Resources/"
+xcrun clang++ -std=c++17 -O2 -Wall -Wextra -UNDEBUG macOS/CheckRig.cpp -o "$dest/CheckRig"
+"$dest/CheckRig"
 for arch in arm64 x86_64; do
     xcrun clang++ -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
         -target "$arch-apple-macosx13.0" -c macOS/CursorBridge.cpp -o "$dest/pet-$arch.o"

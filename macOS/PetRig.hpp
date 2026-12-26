@@ -1268,6 +1268,12 @@ template <class Canvas> struct PetRig {
             neck -= .37f * S(neck);
         sn = S(yaw);
         co = C(yaw);
+        // A locked profile is exactly side-on. Tiny differences around
+        // cos(pi/2) must not move the tail across the torso between frames.
+        if (!headOn && tuck > .995f && !bird && !octo) {
+            sn = axis > 0 ? 1.f : -1.f;
+            co = 0;
+        }
         look = S(neck);
         front = C(neck);
         float sway = S(phase) * walk, bounce = .5f * (1 - C(2 * phase - .65f)) * walk,
