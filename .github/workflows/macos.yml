@@ -1,8 +1,8 @@
 name: DeskAlive macOS cursor companions
 on:
   push:
-    branches: [macos/cursor-companions]
-    paths: ['macOS/**', '.github/workflows/macos.yml']
+    branches: [macos/0.1.2, macos/preview]
+    paths: ['macOS/**', 'models/**', 'Gaze.cs', '.github/workflows/macos.yml']
 permissions:
   contents: read
 concurrency:
@@ -57,7 +57,7 @@ jobs:
   apple:
     name: Verify the same ZIP on Apple silicon
     needs: build
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v7

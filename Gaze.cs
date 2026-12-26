@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Drawing.Imaging;
 using System.Drawing;
@@ -12,9 +12,9 @@ class Gaze{
  static float Center(Size size){return size.Height-270*Scale(size);}
  public static Rectangle Active(Size size,int id){
   float k=Scale(size);
-  int half=(int)Math.Ceiling(k*(id==13?153:167));
-  int top=(int)(Center(size)-(id==13?190:248)*k);
-  int end=(int)Math.Ceiling(Center(size)+(id==13?45:145)*k);
+  int half=(int)Math.Ceiling(k*(id==13?310:167));
+  int top=(int)(Center(size)-(id==13?260:248)*k);
+  int end=(int)Math.Ceiling(Center(size)+(id==13?270:145)*k);
   return Rectangle.Intersect(new Rectangle(size.Width/2-half,top,2*half,end-top),new Rectangle(Point.Empty,size));
  }
  // Linear RGB-channel interpolation over a bounded 32-bit bitmap section.
@@ -85,6 +85,9 @@ class Gaze{
    using(var image=new Bitmap(stream))Stretch(image,canvas,full?new Rectangle(Point.Empty,canvas.Size):Active(canvas.Size,id));
   }
  }
+ PuffRig plush;
+ float nextHug;
+ public void Release(){if(plush!=null){plush.Dispose();plush=null;}}
  float hx,hy,vx,vy,ex,ey,rest,clock,nextBlink=2.35f,grin;
  Point last;
  int pose=-1;
@@ -107,26 +110,48 @@ class Gaze{
  }
  // Same orthographic camera and YXZ rotations as the Three.js pose generator.
  static PointF Project(int id,float x,float y,float z,float u,float v){
-  bool puff=id==13;
-  double a=(puff?.075:id==10?-.067:.073)-.081*u,b=v*(puff?.073:.235),c=u*(puff?.19:.48);
+  double a=(id==10?-.051:.054)-.07*u,b=v*(.211),c=u*(.435);
   double xx=x*Math.Cos(a)-y*Math.Sin(a), yy=x*Math.Sin(a)+y*Math.Cos(a);
   return new PointF((float)(96*(xx*Math.Cos(c)+(z*Math.Cos(b)+yy*Math.Sin(b))*Math.Sin(c))),
-   (float)(-96*(yy*Math.Cos(b)-z*Math.Sin(b)+(puff?.84:id==10?.32:.07))));
+   (float)(-96*(yy*Math.Cos(b)-z*Math.Sin(b)+(id==10?.37:.315))));
+ }
+ void PuffFace(Graphics g,float u,float v,float lid){
+  g.TranslateTransform(u*16,-79+v*12);
+  for(int side=-1;side<=1;side+=2){
+   var state=g.Save();
+   g.TranslateTransform(25.4f*side,side*.8f);
+   for(int ring=4;ring>0;ring--)Dot(g,0xff85a0,side*27,18,8+ring*3,3+ring*1.9f,16+(int)(grin*15));
+   Stroke(g,0xcf9259,4.7f,new PointF(side*6,-27),new PointF(side*11,-32-grin*2),new PointF(side*18,-31-grin*2),new PointF(side*23,-26));
+   float r=22.3f, h=(22.4f-grin*1.6f)*(1-lid);
+   if(h<2)Stroke(g,0x443650,3.8f,new PointF(-14,1),new PointF(-7,-8),new PointF(7,-8),new PointF(14,1));
+   else using(var shape=new GraphicsPath()){
+    shape.AddEllipse(-r,-h,2*r,2*h);
+    Dot(g,0x553657,0,2,r+1,h+1,36);
+    using(var brush=new PathGradientBrush(shape)){
+     brush.CenterColor=Color.White;brush.SurroundColors=new[]{C(0xe4dfee)};
+     brush.CenterPoint=new PointF(-2,-h*.23f);brush.FocusScales=new PointF(.54f,.51f);g.FillPath(brush,shape);
+    }
+    var clip=g.Save();g.SetClip(shape,CombineMode.Intersect);
+    float dx=ex*6.2f-side*2.7f,dy=ey*5.7f-.6f;
+    Dot(g,0x241933,dx,dy,15.2f,15.75f);
+    Dot(g,0x120f20,dx,dy-1,14.4f,14.3f);
+    Dot(g,0xfff8fa,dx-4,dy-6,2.7f,2.9f,244);
+    g.Restore(clip);
+   }
+   g.Restore(state);
+  }
+  // The shy little half smile tilts upward just to one side.
+  float y=31-grin*2;
+  Stroke(g,0xb6734d,5.5f,new PointF(9,y),new PointF(14,y+5+3*grin),new PointF(25,y+3),new PointF(30,y-4-grin*3));
  }
  void Portrait(Graphics g,int id,float u,float v,float lid){
-  bool puff=id==13;
-  float tilt=(puff?.075f:id==10?-.067f:.073f)-.081f*u;
+  if(id==13){PuffFace(g,u,v,lid);return;}
+  float tilt=(id==10?-.051f:.054f)-.07f*u;
   for(int side=-1;side<=1;side+=2){
-   PointF location=Project(id,side*(puff?.32f:.365f),puff?.002f:.042f,puff?1.02f:.898f,u,v);
+   PointF location=Project(id,side*(.446f),-.094f,.967f,u,v);
    var st=g.Save();g.TranslateTransform(location.X,location.Y);g.RotateTransform(-tilt*57.2958f);
-   float r=puff?29:24,rx=r*(1-.09f*Math.Abs(u)),ry=r*(1.12f-.1f*grin);
+   float r=23.4f,rx=r*(1-.08f*Math.Abs(u)-.06f*side*u),ry=r*(1.118f-.156f*grin);
    float open=1-lid;
-   if(puff){
-    float blush=.3f+grin*.7f;
-    for(int ring=4;ring>0;ring--)Dot(g,0xff7794,side*22,31,6+ring*4,4+ring*1.7f,(int)(blush*35));
-    for(int n=0;n<3;n++)Dot(g,0xfff2e5,side*(16+n*6),30+(n%2)*3,1.45f,1.45f,180);
-   }
-   if(puff)Stroke(g,0xe29d43,7,new PointF(side*9,-37),new PointF(side*22,-46-grin*4),new PointF(side*30,-42),new PointF(side*34,-35));
    if(open>.075f){
     float cut=ry*open,cy=ry*.31f*lid;
     using(var clip=new GraphicsPath()){
@@ -137,33 +162,36 @@ class Gaze{
       b.FocusScales=new PointF(.54f,.5f);g.FillPath(b,clip);
      }
      var save=g.Save();g.SetClip(clip,CombineMode.Intersect);
-     float ix=(ex*(puff?.41f:.32f)+u*.14f)*r-side*(puff?2.1f:1.1f),iy=(ey*(puff?.38f:.30f)+v*.105f)*r;
-     Dot(g,id==10?0x60362d:0x362238,ix,iy,r*.689f,r*.745f);
-     if(puff)Dot(g,0x655295,ix,iy+r*.12f,r*.64f,r*.59f);
-     Dot(g,0x151220,ix,iy,r*(.573f+(puff?.04f*grin:0)),r*.648f);
-     if(puff)Dot(g,0xbdefff,ix-r*.4f,iy+r*.14f,2.5f,2.5f);
-     Dot(g,0xffffff,ix-r*.22f,iy-r*.31f,r*.135f,r*.135f);
-     Dot(g,0xffefcf,ix+r*.21f,iy+r*.21f,r*.056f,r*.056f,220);
+     float ix=(ex*(.235f)+u*.084f)*r-side*(1.1f),iy=(ey*(.213f)+v*.076f)*r;
+     Dot(g,id==10?0x532c24:0x352038,ix,iy,r*.804f,r*.848f);
+     Dot(g,id==10?0xc4773c:id==20?0xad6582:0x917ee1,ix,iy+r*.146f,r*.72f,r*.681f);
+     Dot(g,0x151220,ix,iy,r*(.635f+.038f*grin),r*(.684f+.04f*grin));
+     Dot(g,0xffffff,ix-r*.251f,iy-r*.355f,r*.166f,r*.166f);
+     Dot(g,0xffefcf,ix+r*.282f,iy+r*.256f,r*.079f,r*.079f,220);
      g.Restore(save);
     }
-   }else Stroke(g,puff?0x433153:0x5c302a,3.8f,new PointF(-r*.8f,6),new PointF(-r*.35f,15),new PointF(r*.35f,15),new PointF(r*.8f,6));
-   if(!puff)Dot(g,0xff6875,side*17,35,17,7,(int)(grin*83));g.Restore(st);
+   }else Stroke(g,0x5c302a,3.8f,new PointF(-r*.8f,6),new PointF(-r*.35f,15),new PointF(r*.35f,15),new PointF(r*.8f,6));
+   if(id==20&&open>.18f){
+    float y=ry*(.31f*lid-.61f*open);
+    Stroke(g,0x54283a,2.4f,new PointF(side*rx*.735f,y),new PointF(side*rx*.95f,y+2),new PointF(side*rx*1.08f,y+1),new PointF(side*rx*1.18f,y-3));
+   }
+   g.Restore(st);
   }
-  var anchor=Project(id,0,puff?-.475f:-.52f,puff?1.05f:.9f,u,v);
-  g.TranslateTransform(anchor.X,anchor.Y);g.RotateTransform(-tilt*57.2958f-(puff?0:5));
-  g.ScaleTransform((1-.09f*Math.Abs(u))*(puff?.78f:1),1);
-  float span=23+grin*10,corner=-grin*6;
+  var anchor=Project(id,0,-.616f,.901f,u,v);
+  g.TranslateTransform(anchor.X,anchor.Y);g.RotateTransform(-tilt*57.2958f-2);
+  g.ScaleTransform((1-.09f*Math.Abs(u))*(.94f),1);
+  float span=21+grin*8,corner=-grin*4;
   if(grin>.03f){
    using(var path=new GraphicsPath()){
     path.AddBezier(-span,corner,-13,11,13,11,span,corner);
-    path.AddBezier(span,corner,15,12+grin*19,-15,12+grin*19,-span,corner);
-    using(var brush=new SolidBrush(C(puff?0x8c4a49:0x722d32)))g.FillPath(brush,path);
-    g.SetClip(path,CombineMode.Intersect);Dot(g,0xff8d94,1,24,16,10);g.ResetClip();
+    path.AddBezier(span,corner,16,11+grin*15,-16,11+grin*15,-span,corner);
+    using(var brush=new SolidBrush(C(0x722d32)))g.FillPath(brush,path);
+    g.SetClip(path,CombineMode.Intersect);Dot(g,0xff8d94,1,20,16,10);g.ResetClip();
    }
   }
-  Stroke(g,puff?0x653853:0x7f3432,puff?4.3f:3.8f,new PointF(-span,corner),new PointF(-11,11),new PointF(10,11),new PointF(span,corner-2));
+  Stroke(g,0x7f3432,3.8f,new PointF(-span,corner),new PointF(-11,11),new PointF(10,11),new PointF(span,corner-2));
  }
- public Rectangle Update(Bitmap frame,Bitmap land,int id,Point target,float dt,bool force){
+ public Rectangle Update(Bitmap frame,Bitmap land,int id,Point target,float dt,bool force,bool eco=false){
   float tx=Clamp(2.2f*target.X/frame.Width-1.1f),ty=Clamp(2.2f*target.Y/frame.Height-1.1f);
   if(id==13){
    // Aim from eye height. Saturate smoothly at the edges of an ultrawide.
@@ -171,7 +199,7 @@ class Gaze{
    tx=(float)Math.Tanh((target.X-frame.Width*.5f)/(unit*215));
    ty=(float)Math.Tanh((target.Y-Center(frame.Size)+81*unit)/(unit*178));
   }
-  if(force){pose=-1;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
+  if(force){pose=-1;nextHug=0;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
   clock+=dt;rest=target==last?rest+dt:0;last=target;
   float blink=clock-nextBlink,lid=0;
   if(blink>=0){
@@ -186,18 +214,83 @@ class Gaze{
   grin+=((rest>.55f?1:0)-grin)*(1-(float)Math.Exp(-dt*(rest>.55f?6:11)));
   int col=(int)Math.Round(Clamp(hx)*15),row=(int)Math.Round(Clamp(hy)*9),index=id==13?0:295+col+31*row;
   bool head=index!=pose;
-  if(!force&&!head&&Math.Abs(lid-previousLid)<.002f&&Math.Abs(grin-previousSmile)<.006f&&Math.Abs(ex-oldX)+Math.Abs(ey-oldY)<.001f&&Math.Abs(hx-oldU)+Math.Abs(hy-oldV)<.001f)return Rectangle.Empty;
+  bool hug=id==13&&clock>=nextHug;
+  if(!force&&!head&&!hug&&Math.Abs(lid-previousLid)<.002f&&Math.Abs(grin-previousSmile)<.006f&&Math.Abs(ex-oldX)+Math.Abs(ey-oldY)<.001f&&Math.Abs(hx-oldU)+Math.Abs(hy-oldV)<.001f)return Rectangle.Empty;
   if(head&&id!=13)Draw(land,id,index,false);
   previousLid=lid;previousSmile=grin;pose=index;
   float z=Scale(frame.Size),cy=Center(frame.Size);
-  Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):head?Active(frame.Size,id):
+  Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):head||id==13?Active(frame.Size,id):
    Rectangle.Intersect(new Rectangle(Point.Empty,frame.Size),new Rectangle(frame.Width/2-(int)(144*z),(int)cy-(int)(177*z),(int)(288*z),(int)(298*z)));
   using(var g=Graphics.FromImage(frame)){
    g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);g.SmoothingMode=SmoothingMode.AntiAlias;
    g.TranslateTransform(frame.Width*.5f,cy);g.ScaleTransform(z,z);
+   if(id==13){
+    if(plush==null)plush=new PuffRig();
+    nextHug=clock+(eco?.20f:rest>2?.084f:.039f);
+    plush.Draw(g,PuffRig.At(clock,hx,hy,grin));
+   }
    Portrait(g,id,hx,hy,lid);
   }
   return dirty;
+ }
+}
+// Original articulated plush. The local-space pivots are in 960 x 540 design
+// units. A paw gets its contact target from the inflated heart, and an arm
+// spans the distance from that contact to its shoulder. Fur is baked offline.
+sealed class PuffRig : IDisposable {
+ readonly Bitmap[] parts=new Bitmap[5];
+ public struct Pose {
+  public float X,Y,HeadX,HeadY,Tilt,HeartX,HeartY,Scale,Roll;
+  public PointF Wrist(int side){
+   float r=Roll*.017453293f,x=side*(side>0?147:134)*Scale,y=(side>0?109:88)*Scale;
+   return new PointF(HeartX+x*(float)Math.Cos(r)-y*(float)Math.Sin(r),HeartY+x*(float)Math.Sin(r)+y*(float)Math.Cos(r));
+  }
+ }
+ public static Pose At(float time,float u,float v,float smile){
+  float breath=(float)Math.Sin(time*1.93f),t=time%1.38f;
+  double a=(t-.32)*10.8,b=(t-.56)*12.2;
+  float beat=(float)(Math.Exp(-a*a)+.46*Math.Exp(-b*b));
+  var p=new Pose();
+  p.X=3*u;p.Y=2.5f*breath;
+  p.HeadX=5*u;p.HeadY=p.Y+v*4+smile*2;
+  p.Tilt=2.6f*u-1.5f*smile;
+  p.HeartX=-14+6*u;p.HeartY=97+p.Y*1.2f-4*smile-2.7f*beat;
+  p.Scale=1.018f+.042f*beat+.006f*breath;
+  p.Roll=-12+u*2.7f+.83f*breath;
+  return p;
+ }
+ public PuffRig(){
+  using(var r=new BinaryReader(typeof(PuffRig).Assembly.GetManifestResourceStream("m13"))){
+   int length=r.ReadInt32();r.BaseStream.Position+=length;
+   for(int i=1;i<parts.Length;i++){
+    using(var bytes=new MemoryStream(r.ReadBytes(r.ReadInt32())))
+    using(var src=Image.FromStream(bytes)){
+     var b=parts[i]=new Bitmap(src.Width,src.Height,PixelFormat.Format32bppPArgb);
+     using(var g=Graphics.FromImage(b))g.DrawImageUnscaled(src,0,0);
+    }
+   }
+  }
+ }
+ public void Dispose(){foreach(var b in parts)if(b!=null)b.Dispose();}
+ void Layer(Graphics g,int index,float x,float y,float angle,float sx,float sy){
+  var state=g.Save();
+  var b=parts[index];g.TranslateTransform(x,y);g.RotateTransform(angle);g.ScaleTransform(sx,sy);
+  g.DrawImage(b,-b.Width*.25f,-b.Height*.25f,b.Width*.5f,b.Height*.5f);
+  g.Restore(state);
+ }
+ public void Draw(Graphics g,Pose p){
+  g.InterpolationMode=InterpolationMode.Bilinear;
+  // A low pivot lets the whole upper body lean, without a neck seam.
+  Layer(g,1,p.X,87+p.Y,p.Tilt,1,1);
+  Layer(g,3,p.HeartX,p.HeartY,p.Roll,p.Scale,p.Scale);
+  for(int side=-1;side<=1;side+=2){
+   var wrist=p.Wrist(side);
+   float shoulder=p.X+side*221;
+   float reach=Math.Abs(shoulder-wrist.X);
+   float scale=Math.Max(.79f,Math.Min(.935f,reach/106f+.1f));
+   Layer(g,side<0?4:2,wrist.X,wrist.Y,p.Roll*.34f+(side<0?-3:7),side*scale,.94f);
+  }
+  g.TranslateTransform(p.HeadX,p.HeadY-78);g.RotateTransform(p.Tilt);g.TranslateTransform(0,78);
  }
 }
 static class Backdrop {

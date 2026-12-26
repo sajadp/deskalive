@@ -63,7 +63,27 @@ func runTests() {
         if motion.ball < 0 || motion.ball > 1 || motion.high < 0 {fatalError("ball")}
     }
     check(motion.nap>0.9 && motion.smile>0.9,"sleep, smile and ball bounds")
+    let hug = PuffPose(0.32,0,0,0), quiet = PuffPose(0.86,0,0,0)
+    check(hug.scale>quiet.scale+0.03 && hug.scale<1.07,"subtle plush heartbeat")
+    for sign in [-1.0,1.0] {
+        let a = hug.wrist(sign), b = quiet.wrist(sign)
+        check(abs(a.x-b.x)>2 && abs(a.x-b.x)<10,"cushion drives wrist")
+    }
+    for hz in [3,8,30] {
+        var winter = Snowfall(), cleared = false
+        let step = 1.0/Double(hz)
+        for i in 0..<(hz*92) {
+            winter.advance(step,0.8,i>hz*20 ? -1 : 1,960)
+            if winter.moving && winter.truck<0.44 && winter.banks[32]<3 {cleared = true}
+        }
+        check(winter.passes>=2 && cleared && winter.wind < -0.98,"idle snowfall, wind and repeated automatic plowing")
+    }
     let canvas = Canvas()
+    let cold = Profile(scene:22)
+    for _ in 0..<156 {canvas.draw(CGSize(width:960,height:540),cold,nil,0.1,eco:false)}
+    check(canvas.nodes["plow"]?.isHidden == false && canvas.nodes["plow"]?.contents != nil,"visible plow in mid-pass")
+    _ = screenshot(canvas,folder.appendingPathComponent("snowplow.png"))
+    canvas.clear()
     for id in World.library.map({$0.id})+[20] {
         autoreleasepool {
             let p = Profile(scene:id)

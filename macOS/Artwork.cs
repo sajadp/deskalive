@@ -116,11 +116,13 @@ class Artwork {
     while(r.BaseStream.Position<r.BaseStream.Length){
      int length=r.ReadInt32();
      using(var bytes=new MemoryStream(r.ReadBytes(length)))using(var image=Image.FromStream(bytes)){
-      if(image.Width!=(n==0?960:352)||image.Height!=(n==0?540:416))throw new InvalidDataException("pose");
+       if(id==13&&n>0){
+        if(image.Width>1250||image.Height>1150||image.Width<200)throw new InvalidDataException("plush");
+       }else if(image.Width!=(n==0?960:352)||image.Height!=(n==0?540:416))throw new InvalidDataException("pose");
      }
      n++;
     }
-    if(n!=(id==13?1:590))throw new InvalidDataException("pose count");
+    if(n!=(id==13?5:590))throw new InvalidDataException("pose count");
    }
   }
   for(int style=0;style<3;style++){
@@ -136,6 +138,9 @@ class Artwork {
    Sprite("dolphin"+i,148,84,g=>Gulf.Dolphin(g,t,.9f,0));
   }
   Sprite("lenj",220,170,g=>Gulf.Lenj(g,0));
+   for(int frame=0;frame<2;frame++){
+    Sprite("plow"+frame,80,48,g=>{g.TranslateTransform(0,24);Snow.Truck(g,frame*.1f);});
+   }
   using(var atlas=new Bitmap("models/kitten.png")){
    var crops=new[]{new Rectangle(10,9,798,672),new Rectangle(824,13,693,595),
     new Rectangle(923,612,224,403),new Rectangle(1180,612,223,403),new Rectangle(19,683,794,329)};
@@ -149,6 +154,6 @@ class Artwork {
     if(sample.Count<5)throw new InvalidDataException(file);
    }
   }
-  Console.WriteLine("PASS 11 worlds, alternate character, 1181 poses, "+Directory.GetFiles(dir).Length+" textures");
+  Console.WriteLine("PASS 11 worlds, alternate character, 1181 poses, four articulated plush layers, "+Directory.GetFiles(dir).Length+" textures");
  }
 }

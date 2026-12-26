@@ -58,7 +58,7 @@ sealed class Scene:IDisposable {
    Frame=Water.Clone(new Rectangle(Point.Empty,sz),Water.PixelFormat);
   }catch{Dispose();throw;}
  }
- public void Dispose(){ClearReveal();Guests.Dispose();if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.garden.Dispose();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
+ public void Dispose(){ClearReveal();Guests.Dispose();if(aurora!=null)aurora.Dispose();if(kitten!=null)kitten.Dispose();studio.Release();if(Water!=null)Water.Dispose();if(Land!=null)Land.Dispose();if(Frame!=null)Frame.Dispose();}
  static void Smooth(Graphics g){g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;}
  static Color C(int rgb,int alpha=255){return Color.FromArgb(alpha,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
  static void Dot(Graphics g,int c,float x,float y,float a,float b,int alpha=255){
@@ -212,7 +212,7 @@ sealed class Scene:IDisposable {
   ClearReveal();Guests.Dispose();
   if(aurora!=null){aurora.Dispose();aurora=null;}
   if(kitten!=null){kitten.Dispose();kitten=null;}Winter=null;
-  studio.garden.Dispose();Air.Reset();theme.Id=id;theme.Ocean(Water);relight=sky!=null;DrawLand(1);first=true;
+  studio.Release();Air.Reset();theme.Id=id;theme.Ocean(Water);relight=sky!=null;DrawLand(1);first=true;
  }
  static void Fin(Graphics g,int color,params PointF[] pts){using(var b=new SolidBrush(C(color,212)))g.FillClosedCurve(b,pts);}
  public static void Fish(Graphics g,float t,bool eco){Fish(g,t,eco,1,0,false);}

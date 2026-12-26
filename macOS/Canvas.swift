@@ -40,7 +40,7 @@ final class Poses {
             guard length > 0, length <= bytes.count - index else { return nil }
             table.append(index..<(index+length)); index += length
         }
-        guard index == bytes.count, table.count == (id == 13 ? 1 : 590) else { return nil }
+        guard index == bytes.count, table.count == (id == 13 ? 5 : 590) else { return nil }
         data = bytes; offsets = table
     }
     func frame(_ i: Int) -> CGImage? {
@@ -55,7 +55,8 @@ final class Canvas {
     let layer = CALayer()
     var nodes = [String:CALayer]()
     var motion = Motion()
-    private var pose: Poses?
+    var snow = Snowfall()
+    private(set) var pose: Poses?
     private var lastPose = -1
     private var scene = -1
     private var lastPhoto: URL?
@@ -76,7 +77,7 @@ final class Canvas {
     func clear() {
         layer.sublayers = nil; nodes.removeAll()
         pose = nil; backdrop = nil; photo = nil; blurred = nil; lastPhoto = nil
-        motion = Motion(); scene = -1; lastPose = -1
+        motion = Motion(); snow = Snowfall(); scene = -1; lastPose = -1
         swimmer = .zero; heading = 0; lastSwim = 0
         lastMouse = nil; ripple = 0
     }
@@ -173,7 +174,8 @@ final class Canvas {
         switch scene {
         case 0,9,16: water(p)
         case 11: glass()
-        case 21,22: weather(p,eco)
+        case 21: weather(p,eco)
+        case 22: winter(p,eco,dt)
         case 23: kitten()
         case 24: rug(p)
         case 25: aurora(p)
@@ -314,41 +316,16 @@ final class Canvas {
         wave()
     }
     func weather(_ p: Profile, _ eco: Bool) {
-        let snow = scene == 22, t = motion.time, s = unit
-        let maxCount = snow ? 72 : 13
-        let count = Int((eco ? 0.4 : 1)*Double(maxCount)*max(0.1,p.strength))
-        for i in 0..<maxCount {
+        let t = motion.time, s = unit
+        let count = Int((eco ? 5 : 13)*max(0.1,p.strength))
+        for i in 0..<13 {
             let key = "mote\(i)"
-            if i >= count {nodes[key]?.isHidden = true; continue}
-            let j = Double(i), z = (j*0.651).truncatingRemainder(dividingBy:1)
-            let random = (j*0.38197).truncatingRemainder(dividingBy:1)
-            if snow {
-                let y = (z+t*(0.036+0.07*random)).truncatingRemainder(dividingBy:1)
-                let offset = 0.02*sin(t*1.2+j) + p.wind*y*0.6
-                let x = (2+random+offset).truncatingRemainder(dividingBy:1)
-                let r = (1.6+random*3.6)*s
-                let flake = disc(key,x*width,y*height,r,r,0xeffaff,0.38+0.55*random)
-                flake.isHidden = false
-                if hypot(x-motion.x,y-motion.y) < 0.08 { flake.position.x += sin(j+1)*22*s }
-            } else {
-                let x = i<4 ? motion.x : random
-                let y = i<4 ? motion.y : 0.3+z*0.5
-                light(key,x*width+52*s*sin(t+j),y*height+41*s*cos(t*1.3+3*j),5*s,0xffdf77,0.67+0.31*sin(j+t*2.5))
-                nodes[key]?.isHidden = false
-            }
-        }
-        if snow {
-            let a = t.truncatingRemainder(dividingBy:38)
-            let pos = (a-27)/10*(width+150*s)-80*s
-            let end = max(0,min(width,pos))
-            let depth = 9*s*min(1,a/23)
-            disc("bank",end+(width-end)/2,height,width-end,2*depth,0xe3f5ff,0.91)
-            let plow = put("truck",pos,height-20*s,70*s,36*s)
-            disc("hood",35*s,18*s,51*s,19*s,0xffbc23,parent:plow)
-            put("cab",29*s,8*s,22*s,17*s,parent:plow).backgroundColor = color(0xffce4d)
-            put("window",32*s,7*s,12*s,11*s,parent:plow).backgroundColor = color(0x242e51)
-            put("blade",64*s,28*s,6*s,21*s,nil,-0.33,parent:plow).backgroundColor = color(0xff8b25)
-            for i in 0...1 {disc("wheel\(i)",(21+27*Double(i))*s,29*s,15*s,15*s,0x17234a,parent:plow)}
+            if i>=count {nodes[key]?.isHidden = true;continue}
+            let j = Double(i)
+            let x = i<4 ? motion.x : (j*0.38197).truncatingRemainder(dividingBy:1)
+            let y = i<4 ? motion.y : 0.3+(j*0.651).truncatingRemainder(dividingBy:1)*0.5
+            light(key,x*width+52*s*sin(t+j),y*height+41*s*cos(t*1.3+3*j),5*s,0xffdf77,0.67+0.31*sin(j+t*2.5))
+            nodes[key]?.isHidden = false
         }
     }
 }

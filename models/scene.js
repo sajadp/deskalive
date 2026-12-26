@@ -1,163 +1,233 @@
-﻿import * as T from './three.js'
-const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-ren.setSize(960,540);document.body.append(ren.domElement)
-const cam=new T.OrthographicCamera(-5,5,2.8125,-2.8125,.1,80);cam.position.z=16
-let seed=741;function rnd(){return (seed=seed*16807%2147483647)/2147483647}
-const world=new T.Scene(),heads=[],eyes=[],geo=new T.SphereGeometry(1,36,26)
-const texture=document.createElement('canvas');texture.width=texture.height=512
-const ctx=texture.getContext('2d')
-let dat=ctx.createImageData(512,512)
-for(let i=0;i<dat.data.length;i+=4){let n=110+rnd()*140;dat.data.set([n,n,n,255],i)}
-ctx.putImageData(dat,0,0)
-const wool=new T.CanvasTexture(texture);wool.wrapS=wool.wrapT=T.RepeatWrapping
-function group(p,x,y,z){let a=new T.Group();a.position.set(x,y,z);p.add(a);return a}
-function ball(p,c,x,y,z,a,b=a,d=a,fur=0,rotation=0){
- const mat=new T.MeshStandardMaterial({color:c,roughness:fur?.99:.65})
- if(fur){mat.bumpMap=wool;mat.bumpScale=.013}
- const o=new T.Mesh(geo,mat);p.add(o);o.position.set(x,y,z);o.scale.set(a,b,d);o.rotation.z=rotation
- if(fur){
- const count=Math.floor(8500*a*b+200),pts=[],colors=[],col=new T.Color(c)
- for(let i=0;i<count;i++){
- let t=2*Math.PI*rnd(),v=rnd()*2-1,k=Math.sqrt(1-v*v),u=Math.cos(t)*k,w=Math.sin(t)*k
- let l=(.16+.84*rnd())*fur
- pts.push(u,v,w,u*(1+l/a)+.014*(rnd()-.5),v*(1+l/b)+.019*(rnd()-.5),w*(1+l/d))
- const light=.46+(.9*v-.47*u+.6*w)*.43+rnd()*.65
- const r=col.r*light+.038,g=col.g*light+.018,bl=col.b*light+.01
- colors.push(r,g,bl,r,g,bl)
- }
- let geometry=new T.BufferGeometry()
- geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- o.add(new T.LineSegments(geometry,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.36,depthWrite:false})))
- }
- return o
+import * as T from './three.js'
+// Studio portraits. Only the head rotates, and the two desktop clients project
+// eyelids, pupils and the smile separately so blinks don't wait for a new pose.
+const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+renderer.setSize(960,540)
+document.body.append(renderer.domElement)
+const camera = new T.OrthographicCamera(-5,5,2.8125,-2.8125,.1,80)
+camera.position.z = 16
+const world = new T.Scene()
+let seed, current, head
+function rng(){ return (seed=seed*16807%2147483647)/2147483647 }
+function group(parent,x=0,y=0,z=0){
+  const root = new T.Group()
+  root.position.set(x,y,z);parent.add(root)
+  return root
 }
-function line(p,c,rad,...coords){
- const pts=coords.map(v=>new T.Vector3(...v))
- const a=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),22,rad,9,false),new T.MeshStandardMaterial({color:c}))
- p.add(a);for(const v of [pts[0],pts.at(-1)])ball(p,c,v.x,v.y,v.z,rad)
+const round = new T.SphereGeometry(1,38,26)
+const detail = new T.SphereGeometry(1,16,12)
+const ivory=0xffefcf, honey=0xffbc39
+function field(w,h,paint) {
+  const tile=document.createElement('canvas')
+  tile.width=w;tile.height=h;paint(tile.getContext('2d'))
+  const map=new T.CanvasTexture(tile)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  return map
 }
-function eye(p,x,y,z,r,iris){
- ball(p,0xfffefa,x,y,z,r,r*1.14,r*.91)
- const node=group(p,x,y,z);eyes.push(node)
- ball(node,iris,0,0,r*.812,r*.7,r*.76,r*.24)
- ball(node,0x15101c,0,.005,r*.95,r*.56,r*.62,r*.15)
- ball(node,0xffffff,-r*.17,r*.31,r*1.08,r*.143).material.emissive.set(0xffffff)
- ball(node,0xffffff,r*.18,-r*.14,r*1.11,r*.051)
+seed=111
+// A repeatable stockinette stitch with a dark loop and a lit ridge.
+const knit=field(192,192,c=>{
+  c.fillStyle='#414141';c.fillRect(0,0,192,192);c.lineCap='round'
+  for(let y=-24;y<216;y+=24)for(let x=-16;x<215;x+=16)for(let side of [-1,1]){
+    for(let [w,t] of [[8,'#767676'],[5,'#bdbdbd'],[1.6,'#ebebeb']]){
+      c.strokeStyle=t;c.lineWidth=w
+      c.beginPath();c.moveTo(x,y+3);c.quadraticCurveTo(x+side*7,y+6,x+side*5,y+20);c.stroke()
+    }
+  }
+})
+const felt=field(256,256,c=>{
+ const p=c.createImageData(256,256)
+ for(let i=0;i<p.data.length;i+=4){const v=80+rng()*168;p.data.set([v,v,v,255],i)}
+ c.putImageData(p,0,0)
+})
+function mesh(p,geo,color,finish=''){
+  const opt={color,roughness:.86}
+  if(finish==='felt'||finish==='knit'){
+    opt.bumpMap=finish==='felt'?felt:knit
+    opt.bumpScale=finish==='felt'?.013:.076
+  }
+  if(finish==='shiny')opt.roughness=.36
+  const obj=new T.Mesh(geo,new T.MeshStandardMaterial(opt));p.add(obj)
+  return obj
+}
+function bead(p,color,x,y,z,a,b=a,d=a,tilt=0,finish=''){
+  let o=mesh(p,a<.14?detail:round,color,finish)
+  o.position.set(x,y,z);o.scale.set(a,b,d);o.rotation.z=tilt
+  return o
+}
+function curve(p,color,width,coords,finish=''){
+  const pts=coords.map(v=>new T.Vector3(...v))
+  const o=mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,width,10,false),color,finish)
+  for(const end of [pts[0],pts.at(-1)])bead(p,color,end.x,end.y,end.z,width)
+  return o
+}
+function surface(p,color,rows,depth=1,finish='',tone=null){
+  const profile=new T.CatmullRomCurve3(rows.map(([x,y])=>new T.Vector3(x,y,0)))
+  const geo=new T.LatheGeometry(profile.getPoints(56).map(v=>new T.Vector2(v.x,v.y)),72)
+  const o=mesh(p,geo,color,finish)
+  o.scale.z=depth
+  let colors=[],pos=geo.attributes.position
+  for(let i=0;i<pos.count;i++){
+    let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i)
+    if(tone)colors.push(...tone(x,y,z))
+    if(finish==='knit')geo.attributes.uv.setXY(i,geo.attributes.uv.getX(i)*8,y*1.35)
+  }
+  if(tone){
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    o.material.vertexColors=true
+  }
+  return o
+}
+function daisy(p,x,y,z,size,color=ivory){
+  const a=group(p,x,y,z);a.scale.setScalar(size)
+  for(let j=0;j<6;j++){
+    const t=j*Math.PI/3
+    bead(a,color,.57*Math.cos(t),.57*Math.sin(t),0,.46,.31,.235,t)
+  }
+  bead(a,honey,0,0,.19,.4,.4,.24,0,'shiny')
+}
+function coat(girl){
+  const body=group(world,0,girl?.185:.15)
+  const cloth=girl?0xdf4b62:0x187272, hem=girl?0xa82d58:0x0c4851
+  const trim=girl?0xff8790:0x42ae99
+  // Collar, shoulders and sleeves sit in the same fixed coordinate space.
+  bead(body,girl?0xffba8e:0xe79160,0,-.927,0,.365,.54,.39)
+  for(const side of [-1,1]){
+    const sleeve=group(body,side*.91,-2.27,-.13)
+    sleeve.rotation.z=side*.33
+    bead(sleeve,cloth,0,-.15,0,.495,1.08,.61,0,'knit')
+    for(let i=0;i<2;i++)bead(sleeve,i?trim:ivory,0,-.22-i*.14,0,.516,.064,.644,0,'felt')
+  }
+  surface(body,cloth,[[0,-3.65],[1,-3.54],[1.075,-2.4],[1.036,-1.92],[.88,-1.44],[.5,-1.21],[0,-1.145]],.72,'knit',
+    (x,y)=>{const a=1-.56*Math.exp(-((y+1.25)**2)/.082)-.15*Math.abs(x);return [a,a,a]})
+  if(girl){
+    // Scalloped double collar, pearl buttons and an embroidered daisy.
+    for(const i of [-1,1]){
+      bead(body,0xe39c7c,.33*i,-1.429,.46,.44,.255,.22,i*.54)
+      bead(body,ivory,.329*i,-1.387,.49,.43,.251,.22,i*.54,'felt')
+
+    }
+    curve(body,hem,.058,[[0,-1.58,.65],[0,-1.97,.75],[0,-2.46,.764],[0,-3,.775]])
+    for(let i=0;i<3;i++)bead(body,honey,0,-1.91-i*.38,.825,.073,.073,.049,0,'shiny')
+    daisy(body,.54,-2.15,.69,.204)
+    curve(body,0x569679,.024,[[.54,-2.3,.7],[.52,-2.455,.708],[.45,-2.58,.73]])
+    bead(body,0x86c787,.6,-2.42,.71,.12,.061,.041,.5)
+    daisy(body,0,-1.56,.77,.15,0xffcb43)
+  }else{
+    // Rib knit roll neck over raglan seams and a little fox applique.
+    surface(body,0x208678,[[0,-1.55],[.55,-1.54],[.645,-1.42],[.626,-1.15],[.55,-1.026],[0,-1.02]],.98,'knit',
+      (_,y)=>{let a=.98-.48*Math.max(0,1-Math.abs(y+1.03)*3);return[a,a,a]})
+    for(let i=-9;i<=9;i++){
+      const a=i*.155
+      curve(body,0x309381,.017,[[.61*Math.sin(a),-1.465,.61*Math.cos(a)],[.643*Math.sin(a),-1.359,.638*Math.cos(a)],[.628*Math.sin(a),-1.16,.616*Math.cos(a)]])
+    }
+    for(let side of [-1,1]){
+      curve(body,0x228575,.021,[[side*.545,-1.361,.421],[side*.755,-1.66,.47],[side*.834,-2.26,.5],[side*.841,-2.85,.5]])
+    }
+    const patch=group(body,0,-2.164,.79)
+    for(let i of [-1,1]){
+      bead(patch,0xf57c29,i*.225,.164,0,.106,.18,.061,-i*.38)
+      bead(patch,0x833434,i*.224,.176,.055,.048,.095,.037,-i*.38)
+    }
+    bead(patch,0xef7229,0,0,.05,.334,.222,.063,0,'felt')
+    for(let i of [-1,1]){
+      bead(patch,ivory,i*.142,-.088,.118,.18,.098,.039,i*.38)
+      bead(patch,0x331933,i*.128,.023,.139,.028,.04,.031)
+    }
+    bead(patch,0x321f2a,0,-.091,.164,.046,.035,.02)
+  }
 }
 function person(girl){
- const x=0,y=girl?.07:.32
- const root=group(world,x,y,0),skin=girl?0xffbe92:0xe79562,hair=girl?0x381e33:0x632820
- let jacket=girl?0xf27d21:0x176d62
- ball(root,jacket,0,-2.87,0,1.31,1.33,.79,.028)
- ball(root,skin,0,-1.47,0,.37,.8,.42)
- ball(root,jacket,0,-1.61,.14,.82,.33,.74,.032)
- ball(root,girl?0xfead39:0x1e907d,0,-1.79,.16,.78,.26,.7,.024)
- for(let i of [-1,1]){
-  line(root,0xffe6c6,.026,[i*.28,-1.88,.8],[i*.305,-2.22,.805],[i*.27,-2.44,.85])
-  ball(root,0xfad184,i*.27,-2.43,.85,.047,.09,.04)
- }
- const face=group(root,0,0,0);heads.push(face)
- if(girl)ball(face,hair,0,.01,-.38,1.27,1.5,.9,.026)
- const head=ball(face,skin,0,0,0,1.09,1.36,.98)
- const mesh=head.geometry=geo.clone(),colors=[]
- for(let i=0;i<mesh.attributes.position.count;i++){
-  const p=new T.Vector3().fromBufferAttribute(mesh.attributes.position,i)
-  const d=Math.hypot((Math.abs(p.x)-.57)*1.3,(p.y+.22)*2.1)
-  const blush=Math.max(0,1-d*2.7)*Math.max(0,p.z)
-  colors.push(1,1-blush*.64,1-blush*.32)
- }
- mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));head.material.vertexColors=true
- 
- for(const i of [-1,1]){
-  ball(face,skin,i*1.05,-.2,0,.285,.325,.216)
-  ball(face,0xdf795f,i*1.116,-.206,.166,.134,.18,.066)
-  if(girl)ball(face,0xffcd51,i*1.13,-.49,.14,.097)
-
-  line(face,hair,.041,[i*.208,.513,.94],[i*.31,.559,.913],[i*.492,.521,.843],[i*.60,.46,.775])
-  for(let n=0;n<3;n++)ball(face,0xc36854,i*(.52+n*.071),-.33+.05*(n%2),.85-n*.045,.024,.021,.022)
- }
- ball(face,girl?0xff916d:0xee7650,0,-.219,1.003,.172,.143,.181,.008)
-
- for(let i of [-1,1])ball(face,hair,i*.965,.577,0,.215,.65,.468,.025,-i*.17)
- ball(face,hair,0,1.01,-.042,1.141,.665,1.008,.036)
- if(girl){
-  for(let i of [-1,1]){
-   ball(face,0xff9f35,i*.94,1.15,-.15,.42,.33,.5,.02)
-   ball(face,hair,i*1.106,1.415,-.225,.508,.531,.57,.047)
-   ball(face,hair,i*.55,1.04,.67,.689,.36,.404,.027,-i*.36)
+  coat(girl)
+  const p=head=group(world,0,girl?.315:.37,0)
+  const skin=girl?0xffc198:0xf1a371, hair=girl?0x362039:0x55201b
+  const lock=girl?0x50283e:0x79301d, warm=girl?0x68334a:0xa94e27
+  if(girl)bead(p,hair,0,.06,-.48,1.255,1.39,.94,0,'felt')
+  // Plump cheeks, a short chin and a broad forehead. The blush follows
+  // the mesh under head turns, using a local (not screen-space) mask.
+  surface(p,skin,[[0,-1.167],[.49,-1.105],[.868,-.936],[1.121,-.62],[1.184,-.292],[1.148,.09],[1.135,.51],[1.03,.878],[.83,1.075],[.58,1.232],[0,1.33]],.865,'',
+    (x,y,z)=>{
+      const def=Math.abs(x)
+      const rose=Math.exp(-((def-.689)**2/.073+(y+.379)**2/.032))*Math.max(0,z)
+      const occ=.22*Math.exp(-((def-.432)**2/.119+(y+.105)**2/.071))
+      const nose=.36*Math.exp(-(x*x/.025+(y+.409)**2/.01))
+      const shade=1-occ-nose-.28*Math.max(0,Math.min(1,(y-.35)*4))-.14*Math.max(0,-y-.6)
+      return [shade,shade*(1-.62*rose),shade*(1-.37*rose)]
+    })
+  for(let s of [-1,1]){
+    bead(p,skin,1.133*s,-.229,-.02,.244,.268,.24,s*.27)
+    bead(p,0xe57960,1.232*s,-.22,.16,.098,.139,.064,s*-.17)
+    if(girl)bead(p,honey,s*1.196,-.442,.159,.074,.079,.062,0,'shiny')
+    for(let i=0;i<4;i++){
+      let x=.586+.074*i
+      bead(p,girl?0xcb705b:0xaf5141,s*x,-.39+(i%2)*.059-i*.006,.865*Math.sqrt(1.184**2-x*x)-.002,.016+i*.0015,.017,.024)
+    }
+    curve(p,hair,girl?.036:.046,[[s*.255,.301,.988],[s*.404,.368,.941],[s*.558,.356,.877],[s*.685,.306,.786]])
+    bead(p,hair,s*1.036,.49,.038,.169,.622,.52,-s*.2,'felt')
   }
-  for(let i=0;i<5;i++)ball(face,0xffcb37,.79+.128*Math.cos(i*1.2566),.998+.128*Math.sin(i*1.2566),1,.098,.098,.06)
-  ball(face,0xfff2d4,.79,.998,1.06,.08)
- }else{
-  for(const [a,b,k,z] of [[-.83,1,.36,.41],[-.5,1.29,.49,.58],[.59,1.24,.57,.38],[.14,1.53,.39,.39],[.21,1.12,.51,.71],[-.31,.963,.36,.76]])ball(face,hair,a,b,z,k,k*.771,k*.82,.045,.36)
- }
+  bead(p,girl?0xf78c76:0xef7957,0,-.331,1.034,.137,.103,.123,0,'felt')
+  bead(p,girl?0xffb899:0xffae76,-.044,-.303,1.145,.037,.016,.014,.28)
+  bead(p,hair,0,.867,-.02,1.23,.76,1.031,0,'felt')
+  if(girl){
+    for(let s of [-1,1]){
+      const bun=group(p,s*.997,1.271,-.172)
+      bun.rotation.z=-s*.39
+      bead(bun,0xc7315a,0,-.19,0,.465,.17,.466)
+      bead(bun,hair,0,.122,0,.498,.48,.505,0,'felt')
+      for(let j=0;j<4;j++)bead(bun,j===1?lock:hair,.084-.055*j,.309-.123*j,.239,.39,.148,.253,.38,'felt')
+      bead(p,lock,s*.991,.294,.512,.125,.538,.127,-s*.31,'felt')
+    }
+    bead(p,lock,.597,.969,.692,.68,.336,.368,-.574,'felt')
+    bead(p,hair,-.442,.975,.704,.789,.411,.403,.36,'felt')
+    bead(p,lock,-.192,.888,.953,.585,.249,.235,.493,'felt')
+    curve(p,warm,.024,[[-.697,.677,1.014],[-.387,.831,1.159],[-.171,1.051,1.163],[-.101,1.242,1.089]])
+    daisy(p,.759,.845,1.02,.245,0xffebce)
+    bead(p,honey,.979,.665,.948,.044,.044,.038)
+  }else{
+    for(const [x,y,z,a,b,d,r,c] of [
+       [-.87,.887,.565,.412,.33,.41,.747,hair],[.836,.985,.517,.397,.488,.402,.62,hair],
+       [.686,1.303,.414,.516,.321,.514,-.514,lock],[-.451,1.376,.397,.625,.36,.549,.332,lock],
+       [-.641,.966,.81,.493,.344,.304,.821,lock],[.304,1.259,.792,.69,.381,.349,-.125,lock],
+       [-.104,1.023,.953,.619,.293,.277,.506,0x88341e],[.661,.942,.785,.446,.238,.243,-.699,hair],
+       [-.452,.792,.977,.355,.195,.221,.58,lock]
+    ])bead(p,c,x,y,z,a,b,d,r,'felt')
+    curve(p,hair,.058,[[.104,1.35,.122],[.178,1.601,.22],[.354,1.802,.32],[.55,1.843,.35]])
+    curve(p,lock,.046,[[.165,1.44,.201],[.339,1.678,.287],[.603,1.719,.346]])
+  }
 }
-function monster(){
- const root=group(world,0,0,0),milk=0xdbcdf2
- const spline=new T.CatmullRomCurve3([[0,1.98],[.68,1.87],[1.13,1.5],[1.65,.73],[2.28,.08],[2.72,-.84],[2.84,-1.92],[2.65,-2.98],[0,-3.3]].map(([x,y])=>new T.Vector3(x,y,0)))
- const pts=spline.getPoints(86).map(p=>new T.Vector2(p.x,p.y))
- const geom=new T.LatheGeometry(pts.reverse(),92)
- const plush=new T.Mesh(geom,new T.MeshStandardMaterial({color:milk,bumpMap:wool,bumpScale:.035}))
- plush.scale.z=.64;root.add(plush)
- const hairs=[],colors=[]
- for(let n=0;n<92000;n++){
-  let t=rnd(),p=spline.getPoint(t),a=rnd()*Math.PI*2,l=.02+.075*rnd(),v=spline.getTangent(t)
-  let x=p.x*Math.cos(a),y=p.y,z=p.x*Math.sin(a)*.64
-  hairs.push(x,y,z,x-l*v.y*Math.cos(a),y+l*v.x-.03,z-l*v.y*Math.sin(a))
-  let light=.27+rnd()*.41+.14*v.x-.11*Math.cos(a)
-  for(let i=0;i<2;i++)colors.push(light*.92,light*.77,light*1.25)
- }
- const fluff=new T.BufferGeometry()
- fluff.setAttribute('position',new T.Float32BufferAttribute(hairs,3));fluff.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- root.add(new T.LineSegments(fluff,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.24,depthWrite:false})))
- const face=group(root,0,.84,.30);heads.push(face)
- for(let i of [-1,1]){
-
-
- }
-
- const heart=group(root,-.16,-.95,1.79);heart.rotation.z=.19
- const shape=new T.Shape()
- shape.moveTo(0,.52);shape.bezierCurveTo(-.72,1.28,-1.53,.39,-.8,-.25)
- shape.bezierCurveTo(-.48,-.55,-.15,-.77,0,-.8);shape.bezierCurveTo(.18,-.77,.5,-.51,.8,-.25)
- shape.bezierCurveTo(1.53,.39,.72,1.28,0,.52)
- const pillow=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.24,bevelSegments:12,bevelSize:.18,bevelThickness:.29,curveSegments:26}),new T.MeshStandardMaterial({color:0xff92bd,bumpMap:wool,bumpScale:.022,emissive:0x471228}))
- heart.add(pillow)
- for(let i of [-1,1]){
-  ball(root,milk,i*2.11,-1.6,1.2,.815,1.42,.84,.089,i*.48)
-  ball(root,milk,i*1.44,-2.05,1.96,1.28,.715,.64,.088,i*.18)
-  for(let k=0;k<3;k++)ball(root,milk,i*(.66+k*.38)-.12,-1.74+k*.19+(i>0?.23:0),2.44,.264,.482,.34,.058,i*.52)
- }
-}
-let current
 function setup(id){
- world.clear();eyes.length=heads.length=0;current=id;seed=741
- world.add(new T.HemisphereLight(0xfff7f1,0xffcdc8,id!==13?1.54:1.13))
- function lamp(x,y,z,c,p){const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);world.add(l)}
- lamp(-4,7,5,0xfff4e3,id!==13?2.02:1.56);lamp(5,2,-3,0xffe4ce,2.57);lamp(-4,1,-2,0xd3eaff,1.86)
- const bg=document.createElement("canvas");bg.width=960;bg.height=540
- const g=bg.getContext("2d"),grad=g.createRadialGradient(560,300,30,460,310,615)
- grad.addColorStop(0,id===10?'#ff7754':id===20?'#fbb2ba':'#fffbfc');grad.addColorStop(1,id===10?'#92102f':id===20?'#833498':'#c3c6f9')
- g.fillStyle=grad;g.fillRect(0,0,960,540)
- world.background=new T.CanvasTexture(bg);world.background.colorSpace=T.SRGBColorSpace
- if(id===13)monster();else person(id===20)
+  seed=27341
+  world.clear()
+  const palette=id===10?['#ffd790','#f49875','#944353']:id===20?['#ffdfb6','#ee9ea3','#9759a4']:['#fff4ee','#c8c0f1','#8c8ed7']
+  const bg=field(960,540,c=>{
+    const radial=c.createRadialGradient(397,223,10,492,301,578)
+    palette.forEach((v,i)=>radial.addColorStop([0,.52,1][i],v))
+    c.fillStyle=radial;c.fillRect(0,0,960,540)
+    for(let i=0;i<32;i++){
+      const x=rng()*960,y=rng()*540,r=14+142*rng()
+      const light=c.createRadialGradient(x,y,0,x,y,r)
+      light.addColorStop(0,'rgba(255,235,216,.105)');light.addColorStop(1,'rgba(255,219,196,0)')
+      c.fillStyle=light;c.fillRect(x-r,y-r,2*r,2*r)
+    }
+    for(let [x,y,a] of [[255,177,10],[275,153,4],[684,337,10],[717,326,4],[743,117,6],[207,361,6],[635,76,3]]){
+      c.save();c.translate(x,y);c.rotate(.19);c.beginPath()
+      c.moveTo(a*.74,0);for(let i=0;i<4;i++){c.quadraticCurveTo(0,0,0,a*(i%2?.74:1));c.rotate(Math.PI/2)}
+      c.fillStyle='rgba(255,249,217,.76)';c.fill();c.restore()
+    }
+  })
+  bg.colorSpace=T.SRGBColorSpace;world.background=bg
+  world.add(new T.HemisphereLight(0xfff8fa,0xffd7db,1.56))
+  function lamp(x,y,z,c,p){const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);world.add(l)}
+  lamp(-4,6,6,0xffecd4,1.89);lamp(5,2,-3,0xffd8bc,2.52);lamp(-4,1,-2,0xd3eaff,1.88)
+  if(id!==13)person(id===20)
+  current=id
 }
 const crop=document.createElement('canvas');crop.width=352;crop.height=416
 window.frame=(id,x,y,base)=>{
- if(current!==id)setup(id)
- heads.forEach((head,i)=>head.rotation.set(y*(id===13?.073:.235),x*(id===13?.19:.48),-.081*x+(id===13?.075:id===10?-.067:.073),'YXZ'))
- eyes.forEach((p,i)=>p.rotation.set(y*(id===13?.35:.28),x*(id===13?.39:.32)+(i%2?-.032:.032),0,'YXZ'))
- ren.render(world,cam)
- if(base)return ren.domElement.toDataURL('image/jpeg',.94)
- crop.getContext('2d').drawImage(ren.domElement,-304,-16)
- return crop.toDataURL('image/jpeg',.91)
+  if(current!==id)setup(id)
+  if(id!==13)head.rotation.set(y*.211,x*.435,-.07*x+(id===10?-.051:.054),'YXZ')
+  renderer.render(world,camera)
+  if(base)return renderer.domElement.toDataURL('image/jpeg',.962)
+  crop.getContext('2d').drawImage(renderer.domElement,-304,-16)
+  return crop.toDataURL('image/jpeg',.908)
 }
-
-
-
-
-
-
-
-
-

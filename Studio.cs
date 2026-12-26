@@ -21,10 +21,11 @@ sealed class Studio {
   else Glass.Surface(canvas);
  }
  readonly Gaze gaze=new Gaze();
+ public void Release(){gaze.Release();garden.Dispose();}
  public readonly Garden garden=new Garden();
  public readonly Glass Lens=new Glass();
  public Rectangle Update(Bitmap frame,Bitmap land,int id,Point cursor,float dt,bool force,bool eco){
-  if(Faces(id))return gaze.Update(frame,land,id,cursor,dt,force);
+  if(Faces(id))return gaze.Update(frame,land,id,cursor,dt,force,eco);
   if(id==21)return garden.Render(frame,land,cursor,dt,force,eco);
   return Lens.Glint(frame,land,cursor,dt,force);
  }
