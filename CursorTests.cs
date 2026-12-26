@@ -8,8 +8,48 @@ using System.Runtime.InteropServices;
 
 class CursorTests {
  internal static void Check(bool ok,string detail){if(!ok)throw new Exception(detail);}
+ static void TimedActions(){
+  var area=new Rectangle(0,0,1400,900);
+  var p=new Point(620,480);
+  foreach(int button in new[]{1,2,4}){
+   var m=new CursorMotion();
+   for(int j=0;j<40;j++)m.Step(p,area,1,.016f,0,0);
+   int side=button==2?-1:1,frames=button==4?20:16;
+   float dt=(button==4?.52f:.42f)/(frames-1);
+   for(int f=0;f<=frames;f++){
+    m.Step(p,area,1,dt,f==0?button:0,0);
+    if(f==3)Check(m.Raise(side)>.85f&&m.Strike(side)<.08f,"lift before strike");
+    if(f==(button==4?8:6)){
+     Check(m.Strike(side)>.96f&&m.Contact>0,"missed contact "+button);
+     Check(m.Strike(-side)==(button==4?1:0),"wrong limb");
+    }
+    Check(Math.Abs(m.Yaw)<.1,"turned away from pointer on release");
+   }
+   Check(m.Paw==0&&m.Contact==0&&m.Windup==0,"missed recovery");
+  }
+  foreach(int dir in new[]{-1,1}){
+   var m=new CursorMotion();
+   for(int j=0;j<100;j++){
+    m.Step(p,area,1,.01f,0,j==0?dir:0);
+    if(j==24)Check(m.Curl>.96f&&Math.Sign(m.AngularSpeed)==dir,"mid-turn");
+    if(j==65)Check(m.Curl==0&&m.Spin==0,"wheel did not settle");
+   }
+   m.Step(p,area,1,.016f,0,dir);
+   for(int j=0;j<10;j++)m.Step(p,area,1,.016f,0,0);
+   m.Step(p,area,1,.016f,1,0);
+   for(int j=0;j<11;j++)m.Step(p,area,1,.016f,0,0);
+   Check(m.Curl==0&&m.Spin==0&&m.Strike(1)>.98f,"wheel swallowed a click");
+  }
+  Console.WriteLine("CURSOR single, right, two-paw timing, direction and mid-roll interrupt OK");
+ }
  static void Actions(){
+  TimedActions();
   var rect=new Rectangle(0,0,1800,1024);
+  Check(!PetWindow.Immersive(rect,rect,true,0xcf0000),"maximized is not immersive");
+  Check(!PetWindow.Immersive(rect,new Rectangle(0,30,1800,994),false,0),"framed client is not immersive");
+  Check(PetWindow.Immersive(rect,rect,false,unchecked((int)0x80000000)),"protect full screen");
+  Check(CursorMotion.WheelInput(0,360)==3&&CursorMotion.WheelInput(3,240)==4&&
+    CursorMotion.WheelInput(4,-15)==-1,"coalesce and reverse raw wheel");
   foreach(int rate in new[]{30,60,120}){
    var m=new CursorMotion();
    float next=1f/rate;
@@ -27,7 +67,7 @@ class CursorTests {
    for(int i=0;i<rate;i++)m.Step(p,rect,1,next,0,0);
    Check(m.Paw==0&&m.Walk<.03f,"release "+rate);
    for(int i=0;i<rate;i++)m.Step(p,rect,1,next,0,i==0?1:i==rate/2?-1:0);
-   Check(m.Spin<0,"queued wheel reversal "+rate);
+   Check(m.Spin<0&&m.AngularSpeed<0,"wheel reversal "+rate);
    var menu=new Rectangle(640,290,240,480);
    for(int i=0;i<rate;i++)m.Step(p,rect,1,next,0,0,false,menu);
    Check(m.X<menu.Left-40,"left menu lane "+rate);
@@ -49,6 +89,25 @@ class CursorTests {
    turn.Step(new Point(375,340),rect,1,next,0,0);
    for(int j=0;j<rate/6;j++)turn.Step(new Point(337,340),rect,1,next,0,0);
    Check(turn.Pounce>.65f,"playful launch "+rate);
+   var drag=new CursorMotion();
+   for(int j=0;j<rate;j++)drag.Step(new Point(550,330),rect,1,next,0,0);
+   for(int j=0;j<rate;j++)drag.Step(new Point(550,330),rect,1,next,1,0);
+   Check(330-drag.Y>=24&&330-drag.Y<=34,"bring shoulders to click "+rate);
+   Check(drag.Held<.01f,"stationary press became drag "+rate);
+   for(int j=0;j<rate;j++)drag.Step(new Point(550+j*410/rate,330),rect,1,next,1,0);
+   Check(drag.Held>.94f&&drag.X>900&&drag.Y<322,"drag with two paws and room for the pointer "+rate);
+   for(int j=0;j<rate;j++)drag.Step(new Point(960,330),rect,1,next,0,0);
+   Check(drag.Held<.01f&&drag.Paw==0&&Math.Abs(960-drag.X)+Math.Abs(330-drag.Y)>50,"back away after drop "+rate);
+   var reel=new CursorMotion();
+   for(int j=0;j<rate;j++){
+    reel.Step(p,rect,1,next,0,j%(rate/10)==0?1:0);
+    if(j>rate*.3)Check(reel.Curl>.85f,"uncurled during continuous wheel "+rate);
+   }
+   Check(reel.AngularSpeed>900,"wheel bursts should accelerate "+rate);
+   for(int j=0;j<rate/8;j++)reel.Step(p,rect,1,next,0,j==0?-1:0);
+   Check(reel.AngularSpeed<0&&reel.Curl>.85f,"reverse before previous turn finishes "+rate);
+   for(int j=0;j<rate;j++)reel.Step(p,rect,1,next,0,0);
+   Check(reel.Curl==0&&reel.Spin==0,"did not land upright "+rate);
   }
   Console.WriteLine("CURSOR gait changes, smooth reversal, idle gestures, button hold, wheel and menu lanes at 30/60/120 Hz OK");
  }
@@ -120,6 +179,7 @@ class CursorTests {
   Console.WriteLine("CURSOR motion, rest, clicks, wheel, drag, gestures and negative coordinates OK");
  }
  static void Render(){
+  PetRig.ArticulationTest();
   int size=2*CursorArt.Canvas;
   using(var a=new CursorArt())using(var bmp=new Bitmap(size,size))
   using(var g=Graphics.FromImage(bmp)){
@@ -177,7 +237,46 @@ class CursorTests {
  }
  // Run manually on the interactive desktop. The native popup is owned by
  // this test thread. No synthesized OS mouse or keyboard events are needed.
- static void Popup(){
+ static bool SwitchForms(Form f,PetWindow pet,Rectangle box){
+  // Show two *test-owned* foreground windows in turn. The initial draws
+  // intentionally omit KeepAbove to reproduce the old presentation path.
+  using(var other=new Form{StartPosition=FormStartPosition.Manual,Bounds=f.Bounds,
+    ShowInTaskbar=false,TopMost=true,Text="DeskAlive   /   Drag test",BackColor=Color.AliceBlue}){
+   var m=new CursorMotion();var time=Stopwatch.StartNew();
+   int occluded=0,above=0,through=0,seen=0,activated=0;bool stolen=false;
+   for(int pass=0;pass<4;pass++){
+    var form=pass%2==0?other:f;
+    if(!form.Visible)form.Show();
+    form.Activate();form.BringToFront();Application.DoEvents();
+    if(GetForegroundWindow()==form.Handle)activated++;
+    long start=time.ElapsedMilliseconds;
+    bool reproduced=false;
+    while(time.ElapsedMilliseconds-start<600){
+     long now=time.ElapsedMilliseconds,elapsed=now-start;
+     var p=new Point(box.Left+300+(int)(84*Math.Sin(now*.006)),box.Top+186);
+     m.Step(p,box,1,.016f,pass%2==0?1:0,0);
+     pet.DrawBuddy(m,pass%2==0?0:5,1,true);
+     var front=GetForegroundWindow();
+     if(elapsed<110){
+      if(Above(form.Handle,pet.Handle))reproduced=true;
+     }else{
+      pet.KeepAbove(now,front);
+      if(GetForegroundWindow()!=front||front==pet.Handle)stolen=true;
+      if(elapsed>245){
+       seen++;
+       if(Above(pet.Handle,form.Handle))above++;
+       if(Host.WindowFromPoint(new Point((int)m.X,(int)m.Y))==form.Handle)through++;
+      }
+     }
+     Application.DoEvents();Thread.Sleep(15);
+    }
+    if(reproduced)occluded++;
+   }
+   Console.WriteLine("CURSOR foreground: active="+activated+"/4 behind before repair="+occluded+"/4 above="+above+"/"+seen+" pass-through="+through+"/"+seen+" stole focus="+stolen);
+   return occluded>0&&activated>0&&seen>20&&seen==through&&seen==above&&!stolen;
+  }
+ }
+ static void Popup(bool switches){
   using(var f=new TestSurface{StartPosition=FormStartPosition.CenterScreen,Text="DeskAlive   /   Menu test",ClientSize=new Size(620,310),ShowInTaskbar=false,TopMost=true,BackColor=Color.Lavender})
   using(var pet=new PetWindow())using(var menu=new ContextMenu())
   using(var tick=new System.Windows.Forms.Timer{Interval=15}){
@@ -187,6 +286,8 @@ class CursorTests {
    var origin=new Point(box.Left+255,box.Top+53);
    var pt=new Point(origin.X+50,origin.Y+147);
    m.Step(pt,box,1,.016f,0,0);pet.DrawBuddy(m,0,1,true);
+   bool switched=!switches||SwitchForms(f,pet,box);
+   if(switches)pet.DrawBuddy(m,0,1,true);
    var time=Stopwatch.StartNew();
    int top=0,seen=0,through=0,beside=0;
    bool behind=false,pressed=false,focus=false;
@@ -207,6 +308,7 @@ class CursorTests {
      m.Step(pt,box,1,right?.016f:(now-last)*.001f,right?2:0,0,false,area);
      last=now;
      pet.DrawBuddy(m,0,1,true);
+     pet.KeepAbove(now+4000,GetForegroundWindow());
      if(m.Paw<-.5f)pressed=true;
      if(GetForegroundWindow()==pet.Handle)focus=true;
      if(now>970&&!area.IsEmpty){
@@ -220,6 +322,7 @@ class CursorTests {
    tick.Start();menu.Show(f,f.PointToClient(origin));tick.Stop();
    Console.WriteLine("CURSOR Win32 context menu: initially behind="+behind+" samples="+seen+" above="+top+" beside="+beside+" transparent="+through+" swat="+pressed+" took focus="+focus);
    Check(error==null&&seen>5&&top==seen&&beside==seen&&through==seen&&pressed&&!focus,"native menu "+error);
+   Check(switched,"foreground window coverage");
   }
  }
  sealed class TestSurface:Form{
@@ -250,13 +353,111 @@ class CursorTests {
   try{
    Application.EnableVisualStyles();
    if(args.Length==3&&args[2]=="--motion"){Motion();Actions();Pump();Render();return 0;}
-   if(args.Length==3&&args[2]=="--popup"){Popup();return 0;}
+   if(args.Length==3&&(args[2]=="--popup"||args[2]=="--foreground")){Popup(args[2]=="--foreground");return 0;}
    if(args.Length==3&&args[2]=="--layer"){Layer();return 0;}
    var display=new[]{new DisplayInfo("A",new Rectangle(0,0,1920,1080),true,96)};
    using(var host=new Lagoon(false,dir,display))host.TestCursor(args.Length==3?args[2]:null);
    Motion();Actions();Pump();Render();return 0;
   }catch(Exception e){Console.Error.WriteLine(e);return 1;}
   finally{Directory.Delete(dir,true);}
+ }
+}
+// Test against the same screen-space joints and unoutlined geometry that
+// produced each frame. The white sticker edge cannot hide a severed limb.
+sealed partial class PetRig {
+ static float Distance(V a,V b){
+  V d=a-b;return (float)Math.Sqrt(d.x*d.x+d.y*d.y);
+ }
+ void CheckPose(int frame){
+  int legs=0,wings=0,arms=0,working=0;
+  for(int i=0;i<boneCount;i++){
+   if(skeleton[i].paint==0xe94387&&i+3<boneCount&&skeleton[i+1].paint==0x13b7ed){
+    bool fore=Distance(skeleton[i].a,chest)<.01f;
+    V root=skeleton[i].b,end=skeleton[i+3].b;
+    CursorTests.Check(Distance(root,end)<=(fore?23.01f:25.01f),"paw beyond reach "+kind+" at "+frame);
+    if(fore&&grip>.95f&&end.y>=root.y+4)working++;
+    i+=3;legs++;
+   }else if(skeleton[i].paint==0xeb4c80){
+    CursorTests.Check(Distance(skeleton[i].a,skeleton[i+1].b)<=22.01f,"wing beyond reach "+frame);
+    wings++;i++;
+   }else if(skeleton[i].paint==0x68bfca){
+    CursorTests.Check(Distance(skeleton[i].b,skeleton[i+8].b)<43.01f,"arm beyond reach "+frame);
+    arms++;i+=8;
+   }
+  }
+  bool bird=kind==4||kind==5;
+  CursorTests.Check(kind==2?arms==8:bird?wings==2:legs==4,"missing limb "+kind+" at "+frame);
+  if(grip>.95f&&!bird&&kind!=2)CursorTests.Check(working==2,"both front paws must pull "+kind+" at "+frame);
+ }
+ static unsafe int DetachedArea(Bitmap bmp,byte[] mask,int[] queue){
+  int n=bmp.Width;
+  var bits=bmp.LockBits(new Rectangle(0,0,n,n),System.Drawing.Imaging.ImageLockMode.ReadOnly,bmp.PixelFormat);
+  try{
+   for(int y=0;y<n;y++){
+    byte* row=(byte*)bits.Scan0+y*bits.Stride;
+    for(int x=0;x<n;x++)mask[y*n+x]=row[x*4+3]>=76?(byte)1:(byte)0;
+   }
+  }finally{bmp.UnlockBits(bits);}
+  int largest=0,second=0;
+  for(int k=0;k<mask.Length;k++){
+   if(mask[k]==0)continue;
+   int pos=0,end=1;mask[k]=0;queue[0]=k;
+   while(pos<end){
+    int index=queue[pos++];
+    if(index<n||index>=mask.Length-n||index%n==0||index%n==n-1)return int.MaxValue;
+    for(int j=index-n;j<=index+n;j+=n)for(int f=j-1;f<=j+1;f++){
+     if(mask[f]!=0){mask[f]=0;queue[end++]=f;}
+    }
+   }
+   if(end>largest){second=largest;largest=end;}else if(end>second)second=end;
+  }
+  return second;
+ }
+ internal static void ArticulationTest(){
+  const int n=222;
+  int[] queue=new int[n*n];byte[] mask=new byte[n*n];int maxIsland=0,seen=0;
+  using(var rig=new PetRig())using(var b=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+  using(var screen=Graphics.FromImage(b)){
+   var pose=new CursorMotion();var area=new Rectangle(0,0,1400,900);
+   for(int i=0;i<300;i++){
+    int down=i>=20&&i<44?1:i>=50&&i<61?2:i>=72&&i<93?4:i>=100&&i<198?1:0;
+    int wheel=i>=211&&i<251&&i%5==0?(i<233?1:-2):0;
+    int j=Math.Max(0,Math.Min(i-100,98));
+    var p=new Point(680+(int)(287*Math.Sin(j*.076)),477+(int)(160*Math.Sin(j*.121)));
+    if(i>=173&&i<194)p=new Point(1388,4);
+    pose.Step(p,area,1,1f/60,down,wheel);
+    for(int species=0;species<7;species++){
+     screen.Clear(Color.Transparent);rig.Paint(screen,pose,species,n*.5f,1.5f);
+     rig.CheckPose(i);
+     int island=DetachedArea(b,mask,queue);maxIsland=Math.Max(island,maxIsland);
+     CursorTests.Check(island<=7,"separate opaque island "+island+" species "+species+" at "+i);
+     seen++;
+    }
+   }
+  }
+  Console.WriteLine("CURSOR "+seen+" raw poses, anatomy and connectivity OK, largest stray area "+maxIsland+" px");
+  RollTest();
+ }
+ static void RollTest(){
+  var area=new Rectangle(0,0,1400,900);
+  using(var rig=new PetRig())using(var b=new Bitmap(222,222))
+  using(var g=Graphics.FromImage(b)){
+   foreach(int heading in new[]{0,-1,1})foreach(int wheel in new[]{1,-1}){
+    var m=new CursorMotion();var p=new Point(650,480);
+    for(int j=0;j<55;j++){p.X+=heading*5;m.Step(p,area,1,1f/60,0,0);}
+    bool back=false,side=false;
+    for(int j=0;j<42;j++){
+     m.Step(p,area,1,1f/60,0,j==0?wheel:0);
+     g.Clear(Color.Transparent);rig.Paint(g,m,0,111,1.5f);
+     if(rig.headDepth<-.5f)back=true;
+     if(Math.Abs(rig.ss)>.8f)side=true;
+     CursorTests.Check(b.GetPixel(111,111).A>0,"missing torso in wheel turn");
+    }
+    CursorTests.Check(heading==0?back&&!side:!back&&side,"wrong roll axis");
+    CursorTests.Check(rig.headDepth>.99f&&m.Curl==0,"face missing after wheel");
+   }
+  }
+  Console.WriteLine("CURSOR rendered frontal and left/right profile rolls in both directions OK");
  }
 }
 sealed partial class Lagoon {

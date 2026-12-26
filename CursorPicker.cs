@@ -105,7 +105,7 @@ sealed partial class Lagoon {
    base.OnMouseDown(e);
   }
   protected override void OnMouseUp(MouseEventArgs e){buttons=0;base.OnMouseUp(e);}
-  protected override void OnMouseWheel(MouseEventArgs e){wheel=e.Delta;base.OnMouseWheel(e);}
+  protected override void OnMouseWheel(MouseEventArgs e){wheel=CursorMotion.WheelInput(wheel,e.Delta);base.OnMouseWheel(e);}
   protected override void OnMouseLeave(EventArgs e){buttons=0;base.OnMouseLeave(e);}
   public void Advance(float dt){
    Point p=PointToClient(Cursor.Position);Inside=ClientRectangle.Contains(p);
@@ -113,12 +113,15 @@ sealed partial class Lagoon {
     p=new Point(Width/2,(int)(Height*.46f+55*Zoom));
     if(!TypeDemo){
      float t=Pose.Time%8.6f;
-     // Demonstrate a stroll, chase, swat and tumble until the user takes over.
+     // Demonstrate a swat, a held pull, a drop and a wheel reversal.
      float start=Math.Min(1,t/2.85f),back=Math.Min(1,Math.Max(0,(t-3.8f)/1.3f));
      float home=Math.Min(1,Math.Max(0,(t-6.05f)/1.7f));
      p.X+=(int)(Width*(.32f*(start-2*back+home)));
-     if(t>=3.26f&&t<3.42f)taps|=1;
-     if(t>=5.35f&&t<5.43f&&Pose.Time%8.6f-dt<5.35f)wheel=1;
+     if(t>=3.09f&&t<3.19f||t>=3.67f&&t<5.14f)taps|=1;
+     if(t>=5.43f&&t<5.99f){
+      int tick=(int)((t-5.43f)*10);
+      if(t-dt<5.43f+tick*.1f)wheel=tick<3?1:-1;
+     }
     }
    }
    Pose.Step(p,ClientRectangle,Zoom,dt,buttons|taps,wheel,TypeDemo&&!Inside);wheel=taps=0;Pointer=p;Invalidate();
@@ -201,7 +204,7 @@ sealed partial class Lagoon {
    arena.Painter=painter;arena.Unit=host.unit;
    Put(arena,28,218,768,222,L("پیش‌نمایش تعاملی","Interactive preview"));
    var hint=new Label();
-   Put(hint,28,447,466,39,L("ماوس رو حرکت بده، کلیک کن یا اسکرول کن.","Move, click, scroll or gently wiggle the pointer."),13);
+   Put(hint,28,447,466,39,L("کلیک کن، نگه دار و بکش یا اسکرول کن.","Click, hold and drag, or scroll in either direction."),13);
    var bones=new Chip();var type=new Chip();
    Put(bones,506,447,139,39,L("نمای اسکلت","Show bones"),13,true);
    Put(type,653,447,143,39,L("آزمایش تایپ","Try typing"),13,true);

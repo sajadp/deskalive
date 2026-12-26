@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 
 // A cut-paper puppet. Z only controls overlapping shapes and foreshortening.
 // All visible contours are drawn in the plane, including a turning face.
-sealed class PetRig : IDisposable {
+sealed partial class PetRig : IDisposable {
  internal struct V {
   public float x,y,z;
   public V(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
@@ -72,6 +72,10 @@ sealed class PetRig : IDisposable {
  CursorMotion m;
  int kind,fur,trim,line;
  float walk,phase,run,rest,board,sn,co,look,front,ht,span;
+ float grip,tuck,attack,wind,weight;
+ // Pitch turns the markings and limbs around the body in a head-on roll.
+ // A profile roll uses the screen-plane rotation instead.
+ float pitch,depthTuck,headDepth;
  V hip,chest,head,point;
  static V P(float x,float y){return new V(x,y,0);}
  V Body(float x,float y,float z){
@@ -108,10 +112,17 @@ sealed class PetRig : IDisposable {
  // or individual link contours are visible along a leg, tail or arm.
  readonly V[] spine=new V[33],edge=new V[33];
  void Ribbon(int count,float baseWidth,float endWidth,int color,float taper=1){
+  bool folded=false;
   for(int j=0;j<=count;j++){
    V tangent=spine[Math.Min(count,j+1)]-spine[Math.Max(0,j-1)];
    float q=(float)j/count;
    edge[j]=Perp(Unit(tangent))*Blend(baseWidth,endWidth,Blend(q*q,q,taper));
+   if(j>0&&edge[j].x*edge[j-1].x+edge[j].y*edge[j-1].y<.7f*(edge[j].x*edge[j].x+edge[j].y*edge[j].y))folded=true;
+  }
+  // Tight bends can make the two outer contours cross. Only stroke the
+  // centerline on those frames, so the silhouette stays connected.
+  if(folded){
+   Begin(spine[0]);for(int j=1;j<=count;j++)L(spine[j]);Stroke(color,endWidth*1.86f);
   }
   Begin(spine[0]+edge[0]);
   for(int j=1;j<=count;j++)L(spine[j]+edge[j]);
@@ -138,9 +149,23 @@ sealed class PetRig : IDisposable {
   Dot(ink,px,py,iris,height*.85f);
   Dot(white,px-iris*.28f,py-height*.38f,iris*.26f,height*.19f);
  }
+ static V Within(V root,V end,float length){
+  V d=end-root;
+  return d.x*d.x+d.y*d.y<=length*length?end:root+Unit(d)*length;
+ }
+ V Folded(float x,float down,float forward){
+  float s=S(pitch),c=C(pitch);
+  return new V(x,1+down*c+forward*s,forward*c-down*s);
+ }
+ float Side{get{return S(m.RollYaw)<0?-1:1;}}
+ float WeightShift{get{return m.Both?0:m.Raise(-1)-m.Raise(1);}}
+ float Work(int side){return Math.Max(m.Strike(side)*(1-tuck),grip);}
  V Reach(int side){
-  V aim=P(m.AimX,m.AimY);
-  return Unit(aim)*Math.Min(49,(float)Math.Sqrt(aim.x*aim.x+aim.y*aim.y))+P(side*1.2f,0);
+  // Undo the torso lean before aiming. A small offset leaves the cursor
+  // itself unobstructed and separates the two hands during a pull.
+  float ax=m.AimX,ay=m.AimY+liftOff;
+  float sep=1.5f+3.3f*Math.Max(grip,Math.Min(m.Strike(-1),m.Strike(1)));
+  return P(ax*cs+ay*ss+sep*side,ay*cs-ax*ss-2.7f+side*sn*grip*2);
  }
  V Key(int side){
   return P(side*(10+4*S(m.TypingBeat*.54f+side)),12+11*m.Stroke(side));
@@ -174,8 +199,11 @@ sealed class PetRig : IDisposable {
    return;
   }
   bool dog=kind==1;
-  V a=spine[0]=root;
+  V a=spine[0]=root,free=root;
   float wag=(m.Joy>0?22:14)*time,lower=rest*.8f+m.Nap*.18f;
+  float raised=Sat(wind*.64f+attack+grip*.37f);
+  float flip=m.Both||m.Paw<0||m.Raise(-1)>0?1:-1;
+  float length=dog?.83f:1,sign=Side;
   for(int j=1;j<=24;j++){
    float k=j/24f,side=Blend(.65f+.35f*S(3*time-3*k),.16f*S(phase-3*k),walk);
    if(dog)side+=.99f*S(wag-2.8f*k)*(1-m.Nap);
@@ -186,7 +214,21 @@ sealed class PetRig : IDisposable {
    // Keep the tip outside the spine silhouette when running straight away.
    angle=Blend(angle,.95f+.23f*S(time*4-2*k)+(dog?.63f*S(wag-2*k):0),rear);
    lift=Blend(lift,.25f+1.22f*k,rear);
-   a+=Body(S(angle)*C(lift),-S(lift),-C(angle)*C(lift))*((dog?29:45)*(1-.5f*m.Curl)/24);
+   free+=Body(S(angle)*C(lift),-S(lift),-C(angle)*C(lift))*((dog?29:45)/24f);
+   // Counterbalance the striking paw. Bend from the hips towards the
+   // tip, keeping a little trailing motion after the body stops.
+   a=free;
+   if(raised>0){
+    V arch=Bezier(root,root+Body(16*flip,-5,-16)*length,
+                  root+Body(29*flip,-16,-15)*length,
+                  root+Body((24+4*S(4*time-3*k))*flip,-32,-12)*length,k);
+    a=Mix(free,arch,raised);
+   }
+   if(tuck>0){
+    var wrapped=depthTuck>0?Folded(18*S(k*5),-11+24*k,-12*C(k*2.5f)):
+     Bezier(root,P(-27*sign,1),P(-16*sign,31),P((dog?3:15)*sign,14),k);
+    a=Mix(a,wrapped,tuck);
+   }
    spine[j]=a;if(j%3==0)Link(spine[j-3],a,0xab65ee);
   }
   Ribbon(24,dog?6:3.85f,dog?1.35f:2.4f,fur,0);
@@ -207,43 +249,73 @@ sealed class PetRig : IDisposable {
   float travel,lift;
   StepArc(gait,run,walk,out travel,out lift);
   float ground=25-3*rest-8*m.Curl-6*m.Flight+Math.Min(ht,0)*.62f;
-  float slap=fore?m.Strike(side):0;
+  float slap=fore?Work(side):0;
   V start=fore?chest:hip;
-  V anchor=start+Body(side*7,0,fore?2:0);
+  V anchor=start+Body(side*7,fore?2:0,fore?2:0);
+  if(fore)anchor+=P(.75f*side*slap,1.2f*slap);
   V pad=Body(side*(8+(fore?0:4*rest)),ground-lift,(fore?span+4:-span+5*rest)+travel);
-  if(fore)pad.y-=3*co*co*(1-walk);
+  if(fore)pad.y-=(4.5f+1.8f*rest)*co*co*(1-walk);
   if(fore){
-   pad+=Body(0,-8*m.Held-8*m.Windup,6*m.Held+10*m.Stretch);
-   pad=Mix(pad,Reach(side),slap);
-   V loose=anchor+joints.Move(side<0?21:22,pad-anchor,time,49,.8f);
-   pad=Mix(pad,loose,Math.Max(m.Windup,Math.Max(m.Held,slap*(1-slap))));
+   float ready=m.Raise(side)*(1-grip)*(1-tuck);
+   pad+=Body(0,0,9*m.Stretch);
+   // The lifted foot clears the cheek and travels in a hooked arc. The
+   // opposite foot remains planted through the transfer of weight.
+   var raised=anchor+Body(side*15,-4,15)+P(0,-3*co*co);
+   pad=Mix(pad,raised,ready);
+   V target=Reach(side);
+   // At monitor edges the pointer may be above the animal. Keep both
+   // paws below the shoulder even after the final radial limit.
+   target.x=anchor.x+Math.Max(-19,Math.Min(19,target.x-anchor.x));
+   target.y=Math.Max(target.y,anchor.y+7);
+   pad=Mix(pad,target,slap);
+   V loose=anchor+joints.Move(side<0?21:22,pad-anchor,time,59,.87f);
+   pad=Mix(pad,loose,.55f*(1-slap)*Math.Max(ready,slap));
    pad=Mix(pad,Key(side),board);
   }
-  V wrist=pad+Body(0,-2,-3);
-  V mid=Mix(anchor,wrist,.48f)+Body(0,0,(fore?-6:7)*(1-slap)*(1-board));
-  mid+=P(side*4*board,0);
+  pad=Mix(pad,anchor+P(side*2-(fore?-3:3)*sn,fore?9:7),tuck);
+  if(depthTuck>0){
+   anchor=Mix(anchor,Folded(side*7,4,fore?6:-5),depthTuck);
+   pad=Mix(pad,Folded(side*(fore?8:11),15,fore?10:-9),depthTuck);
+  }
+  // Solve shoulder/elbow/wrist in projected space, after applying gesture
+  // springs. An out-of-range pointer cannot lengthen a forearm.
+  float limit=fore?(rabbit?21:sheep?21.5f:23):25;
+  pad=Within(anchor,pad,limit);
+  V axis=pad-anchor;
+  if(axis.x*axis.x+axis.y*axis.y<9){pad=anchor+P(side,3);axis=pad-anchor;}
+  V d=Unit(axis),normal=Perp(d);
+  V wrist=pad-d*2.6f;
+  V spanVec=wrist-anchor;
+  float elbow=(float)Math.Sqrt(Math.Max(0,(limit-2)*(limit-2)-spanVec.x*spanVec.x-spanVec.y*spanVec.y))*.5f;
+  float bend=Blend((fore?1:-1)*sn-side*.5f*co*co*(1-slap)*(1-walk),-side,board);
+  V mid=Mix(anchor,wrist,.5f)+normal*(Math.Min(6,elbow)*bend);
   Link(start,anchor,0xe94387);Link(anchor,mid,0x13b7ed);Link(mid,wrist,0xe94387);Link(wrist,pad,0x13b7ed);
   int coat=sheep?0x624452:far?trim:fur,foot=sheep?0x3f293f:rabbit?white:cream;
-  V d=Unit(pad-anchor),normal=Perp(d);
   float w=sheep?3:fore?4.7f:rabbit?7:6.4f;
   V base1=anchor+normal*w,base2=anchor-normal*w;
   V end1=pad+normal*3.65f,end2=pad-normal*3.65f;
-  Begin(base1);Q(mid+normal*(w+.7f),end1);
-  B(end1+d*4.7f,end2+d*4.7f,end2);Q(mid-normal*w,base2);
+  V ctl=mid+(mid-Mix(anchor,wrist,.5f))*.62f;
+  Begin(base1);Q(ctl+normal*(w+.6f),end1);
+  B(end1+d*4.7f,end2+d*4.7f,end2);Q(ctl-normal*w,base2);
   B(base2-d*w*1.41f,base1-d*w*1.41f,base1);Fill(coat);
   if(!far){
    float inner=side>0?1:-1;
-   V bend=mid+normal*(inner*w);
-   Begin(Mix(anchor+normal*(inner*w),bend,.64f));
-   Q(bend,pad+normal*(inner*3.65f));Stroke(line,.94f);
+   V crease=ctl+normal*(inner*w);
+   Begin(Mix(anchor+normal*(inner*w),crease,.64f));
+   Q(crease,pad+normal*(inner*3.65f));Stroke(line,.94f);
   }
   // Mitten-shaped paw fused to the wrist. One crease, no joint caps.
-  V toe=pad+P(sn*(rabbit?4:2.7f),1);
+  V toe=pad+P(sn*(rabbit?3:1.9f),1);
   if(slap>0||board>0)toe=Mix(toe,pad+d*1.25f,Math.Max(slap,board));
   Begin(end1-d*.64f);
   Q(pad-d*3.35f,end2-d);
   B(toe-normal*6+d*3.75f,toe+normal*5+d*5,end1-d*.64f);
   Fill(foot);
+  if(depthTuck>.65f&&pad.z>4&&!sheep){
+   float r=Sat((pad.z-4)*.11f);
+   Dot(rose,pad.x,pad.y+1,1.76f*r,1.38f*r);
+   for(int k=-1;k<=1;k++)Dot(rose,pad.x+k*1.85f,pad.y-1.4f+k*k*.6f,.76f*r,.81f*r);
+  }
  }
  void Trunk(){
   float x=hip.x,y=hip.y,u=chest.x,v=chest.y;
@@ -287,6 +359,7 @@ sealed class PetRig : IDisposable {
   V root=P(side*(rabbit?7:13)-look*4,-9+2.6f*look*i);
   V goal=P(side*(dog?10:rabbit?7:sheep?14:4)-look*(rabbit?18:4),dog?17:sheep?4:rabbit?-25:-13);
   goal+=P(i*flick*(rabbit?5:2)-m.Steer*(rabbit?8:2),flick*(dog?-5:2)+m.Nap*8+(rabbit?8*m.Run*Math.Abs(look):0));
+  goal=Mix(goal,P(side*(rabbit?9:5)-look*5,dog?9:sheep?3:rabbit?-7:-5),tuck);
   V tip=root+joints.Move(i<0?1:2,goal,time,rabbit?26:dog?23:37,.62f);
   V middle=Mix(root,tip,.5f)+P(i*2,-2);
   Link(head,head+root,0x21c694);Link(head+root,head+middle,0x21c694);Link(head+middle,head+tip,0x21c694);
@@ -316,8 +389,9 @@ sealed class PetRig : IDisposable {
   bool cat=kind==0,dog=kind==1,bunny=kind==3,sheep=kind==6;
   var state=g.Save();
   g.TranslateTransform(head.x,head.y);
+  ProjectFace();
   g.RotateTransform(12*m.Curious+4*m.Steer+3*m.Joy*S(time*7)-4*look*m.Push);
-  float q=.048f*m.Landing+.052f*m.Windup-.032f*m.Flight;
+  float q=.048f*m.Landing+.052f*wind-.032f*m.Flight;
   g.ScaleTransform(1+q,1-q);
   for(int i=-1;i<=1;i+=2)if(!dog||i*look>.42f||front<-.25f)Ear(i);
   if(cat){
@@ -359,10 +433,12 @@ sealed class PetRig : IDisposable {
    }
    for(int i=-1;i<=1;i+=2){
     float size=Sat(2.4f*(front-.73f*look*i+.29f));
-    float x=look*(cat?11:9.6f)+i*(sheep?6.6f:8.1f)*(.75f+.25f*front);
+    float x=look*(cat?11:sheep?7.3f:9.6f)+i*(sheep?6.6f:8.1f)*(.75f+.25f*front);
     float y=(bunny?.95f:-.4f)+dy;
     if(size<.02f)continue;
-    Dot(sheep?0xf8a591:rose,x+i*3,y+4.4f,size*2.35f,1.22f);
+    float cheekLimit=sheep?11.5f:cat?17.5f:15.5f;
+    float cheekX=Math.Max(-cheekLimit,Math.Min(cheekLimit,x+i*3));
+    Dot(sheep?0xf8a591:rose,cheekX,y+4.4f,size*2.35f,1.22f);
     if(dog||sheep){Begin(x-1.8f,y-6.2f);Q(x,y-7.6f,x+1.25f,y-6.5f);Stroke(cream,1.32f);}
     Eye(x,y,size*(bunny?3.5f:cat?4.7f:4.08f),cat?5:4.6f,m.Facing);
    }
@@ -393,52 +469,145 @@ sealed class PetRig : IDisposable {
   if(dog)for(int i=-1;i<=1;i+=2)if(i*look<=.42f&&front>=-.25f)Ear(i);
   g.Restore(state);
  }
+ void ProjectFace(){
+  if(depthTuck<=0)return;
+  float depth=Sat(headDepth*1.35f);
+  g.ScaleTransform(Blend(1,.32f+.59f*(float)Math.Sqrt(depth),depthTuck),Blend(1,.18f+.82f*depth,depthTuck));
+ }
+ // A continuous coat, with the markings moving along arcs of latitude.
+ // Clip at the silhouette so a stripe tapers off as it goes out of view.
+ void RollingCoat(){
+  var state=g.Save();
+  float r=depthTuck;
+  float w=kind==5?24:kind==2?21:19.5f;
+  g.TranslateTransform(0,Blend(5,1,r));
+  float scale=Blend(.54f,1,r);
+  g.ScaleTransform(scale,scale);
+  Begin(-w,2);
+  B(-w-1,-12,-10,-20,0,-19);
+  B(13,-20,w+2,-8,w,4);
+  B(w-1,16,11,20,0,20);
+  B(-11,20,-w,14,-w,2);Fill(fur);
+  if(kind==5)Stroke(0xa5bdce,1);
+  g.SetClip(path,CombineMode.Intersect);
+  if(kind==0){
+   for(int j=0;j<6;j++){
+    float a=pitch-1.4f-j*.49f,face=C(a);
+    if(face<=0)continue;
+    float y=19*S(a),h=2.25f*face;
+    for(int i=-1;i<=1;i+=2){
+     float end=i*(j%2==0?2:6);
+     Begin(i*21,y*.46f-2*h);
+     Q(i*13,y-h,end,y);
+     Q(i*13,y+2*h,i*21,y*.46f+2*h);
+     Fill(trim);
+    }
+   }
+  }else if(kind==1){
+   float a=pitch-2.3f;
+   if(C(a)>0){
+    float y=17*S(a),h=C(a)*10;
+    Begin(-16,y);Q(-12,y-h*2,3,y-h);Q(15,y+h,1,y+h);Q(-18,y+h*2,-16,y);Fill(trim);
+   }
+   if(C(pitch-1.35f)>0){
+    float y=18*S(pitch-1.35f);
+    Begin(-21,y*.56f);Q(0,y*1.4f,21,y*.56f);Stroke(0x288e8b,3*C(pitch-1.35f));
+   }
+  }else{
+   int tint=kind==2?0xffaec1:kind==4?0xffbc69:kind==5?0xb2cde3:line;
+   for(int j=0;j<5;j++){
+    float a=pitch-1.6f-j*.58f;
+    if(C(a)<=0)continue;
+    float y=18*S(a);
+    for(int i=-1;i<=1;i++){
+     float x=9*i+(j%2)*3;
+     if(kind==2)Dot(tint,x,y,1.8f,C(a)*1.6f);
+     else{Begin(x-3,y);Q(x,y+C(a)*4,x+3,y);Stroke(tint,.91f);}
+    }
+   }
+  }
+  float belly=pitch+1.43f;
+  if(C(belly)>0){
+   float y=19*S(belly),h=14*C(belly);
+   Begin(-12,y);B(-13,y-h,0,y-h*1.6f,11,y-h*.22f);
+   B(16,y+h,-8,y+h*1.7f,-12,y);Fill(kind==2?0xffa6b7:kind==3||kind==5?white:cream);
+  }
+  g.Restore(state);
+ }
  void Mammal(){
+  if(depthTuck>0){
+   Tail();
+   bool fore=Folded(0,15,10).z>0,back=Folded(0,15,-9).z>0;
+   for(int i=-1;i<=1;i+=2){
+    if(!fore)Leg(i,true,true);
+    if(!back)Leg(i,false,true);
+   }
+   if(depthTuck<.95f)Trunk();
+   RollingCoat();
+   for(int i=-1;i<=1;i+=2){
+    if(back)Leg(i,false,false);
+    if(fore)Leg(i,true,false);
+   }
+   if(headDepth>.06f)MammalHead();
+   return;
+  }
   if(co>=0)Tail();
   int near=sn>0?-1:1;
   for(int j=0;j<2;j++){
    int i=j==0?-near:near;
    Leg(i,false,j==0);
-   if(board<.001f&&m.Strike(i)==0&&(j==0&&!FacingViewer()||co<-.24f))Leg(i,true,true);
+   if(board<.001f&&Work(i)<.01f&&(j==0&&!FacingViewer()||co<-.24f))Leg(i,true,true);
   }
   if(co<-.24f)MammalHead();
   Trunk();
   if(co<0)Tail();
-  if(FacingViewer()&&board<.001f&&m.Strike(-near)==0)Leg(-near,true,false);
-  if(co>=-.24f&&board<.001f&&m.Strike(near)==0)Leg(near,true,false);
+  if(board<.001f){
+   if(FacingViewer()||Work(-near)>=.01f)Leg(-near,true,Math.Abs(sn)>.52f&&grip>.08f);
+   if(co>=-.24f||Work(near)>=.01f)Leg(near,true,false);
+  }
   if(co>=-.24f)MammalHead();
   Keyboard();
-  for(int j=0;j<2;j++){
-   int i=j==0?-near:near;
-   if(board>=.001f||m.Strike(i)>0)Leg(i,true,false);
-  }
+  if(board>=.001f){Leg(-near,true,false);Leg(near,true,false);}
  }
  bool FacingViewer(){return co>.82f;}
 
  // Wings share one uninterrupted contour. The three primaries fan out at
  // different lengths. The shoulder stays on the breast during a peck.
  void Wing(int side,bool duck,bool far){
-  float hit=m.Strike(side),flap=duck?.19f+.28f*S(phase+.54f*side):1.21f+.72f*S(time*19);
-  float raise=walk*flap+hit*1.1f+.34f*m.Curious+.77f*m.Joy+.15f*S(time*2.7f+side);
-  V a=Body(side*(duck?15.6f:12.8f),ht+(duck?5:3),3);
+  float hit=Work(side),flap=duck?.19f+.28f*S(phase+.54f*side):1.21f+.72f*S(time*19);
+  float raise=walk*flap+m.Raise(side)*1.55f+.34f*m.Curious+.77f*m.Joy+.15f*S(time*2.7f+side);
+  V a=Body(side*(duck?14:11),ht+(duck?6:4),3);
+  a+=P(sn*hit*4,hit*3);
   V b=Body(side*((duck?24:21)+11*S(raise)),ht+(duck?17:15)-14*(1-C(raise)),duck?-14:-13);
   b+=P(-sn*(duck?5:3),0);
-  b=Mix(b,Reach(side),hit);
+  // A bird dips its chest and sweeps a short folded wing. The feather
+  // tips fan around the joint, never through the eyes or the beak.
+  V tap=Reach(side);
+  tap.y=Math.Max(a.y+9,tap.y-1);
+  tap.x=Blend(tap.x,a.x+side*3,.17f);
+  b=Mix(b,tap,hit);
   b=Mix(b,Key(side),board);
+  b=Mix(b,a+P(3*side,9),tuck);
+  if(depthTuck>0){
+   float x=duck?15:12;
+   a=Mix(a,Folded(x*side,-4,5),depthTuck);
+   b=Mix(b,Folded((x+4)*side,9,-6),depthTuck);
+  }
   V t=a+joints.Move(side<0?17:18,b-a,time,duck?29:39,.69f);
-  t=Mix(t,b,Math.Max(board,hit));
+  t=Mix(t,b,Math.Max(depthTuck,Math.Max(board,hit)));
+  t=Within(a,t,Blend(duck?22:21,17.5f,hit));
   V axis=t-a,across=Perp(Unit(axis))*side;
   if(axis.x*axis.x+axis.y*axis.y<4)across=P(-side,0);
   V u=Mix(a,t,.51f)-across*4;
   Link(chest,a,0xffad29);Link(a,u,0xeb4c80);Link(u,t,0x33b5ec);
   int feather=duck?(far?0xc1d4e5:white):(far?0x933d36:0xc55330);
   int shaft=duck?0x789bbb:0x90352b;
-  float breadth=duck?7.4f:7.8f;
+  float breadth=(duck?7.4f:7.8f)-2.6f*hit-2*tuck;
   V n=across*breadth;
-  V p0=a-axis*.15f+n*.6f,p1=t-n*.58f+axis*.19f,p2=t+n*.14f,p3=t+n*.78f-axis*.18f;
+  V p0=a-axis*.1f+n*.6f,p1=t-n*.58f+axis*.16f,p2=t+n*.14f,p3=t+n*.78f-axis*.18f;
   V notch1=Mix(a,t,.68f)-n*.03f,notch2=Mix(a,t,.61f)+n*.56f;
   Begin(p0);
-  B(a-axis*.75f-n*.61f,a+axis*.06f-n*1.43f,p1);
+  B(a-axis*.41f-n*.61f,a+axis*.06f-n*1.31f,p1);
   Q(t+axis*.06f-n*.06f,notch1);
   Q(t+n*.1f,p2);Q(t+n*.52f-axis*.1f,notch2);
   L(p3);B(t-axis*.48f+n*1.17f,a+n*1.13f,p0);Fill(feather);
@@ -457,6 +626,7 @@ sealed class PetRig : IDisposable {
  void BirdHead(bool duck){
   var s=g.Save();
   g.TranslateTransform(head.x,head.y);
+  ProjectFace();
   g.RotateTransform((duck?14:-9)*m.Curious+4*m.Steer+3*S(phase)*walk);
   float turn=look,peck=Math.Abs(m.Paw)+m.Keyboard*.38f,dy=1.6f*m.LookY;
   if(duck){
@@ -504,14 +674,15 @@ sealed class PetRig : IDisposable {
   }
   g.Restore(s);
  }
- void Bird(){
-  bool duck=kind==5;
-  float y=ht+(duck?9:7);
-  int near=sn>0?-1:1;
-  bool rear=Math.Abs(sn)>.31f&&board<.01f&&m.Strike(-near)==0;
+ void BirdFeet(bool duck){
   for(int i=-1;i<=1;i+=2){
    float travel,lift;StepArc(phase+(i<0?3.141593f:0),run,walk,out travel,out lift);
    V root=Body(7*i,ht+13,0),toe=Body(i*(duck?9:6),26-lift*.56f-5*m.Flight-6*m.Curl,travel*.7f+2);
+   toe=Mix(toe,root+P(i*2,3),tuck);
+   if(depthTuck>0){
+    root=Mix(root,Folded(i*6,9,0),depthTuck);
+    toe=Mix(toe,Folded(i*7,15,3),depthTuck);
+   }
    Link(hip,root,0xf1556a);Link(root,toe,0x24b7df);
    Begin(root);L(toe);Stroke(0xe38227,duck?3.4f:2);
    float x=toe.x,z=toe.y;
@@ -523,6 +694,14 @@ sealed class PetRig : IDisposable {
     Begin(x,z);L(x+1.6f*i,z+2.7f);Stroke(0xf08d22,1.68f);
    }
   }
+ }
+ void Bird(){
+  bool duck=kind==5;
+  float y=ht+(duck?9:7);
+  int near=sn>0?-1:1;
+  bool rear=Math.Abs(sn)>.31f&&board<.01f&&Work(-near)<.01f;
+  bool feetAbove=depthTuck>.6f&&Folded(0,15,3).z>3;
+  if(!feetAbove)BirdFeet(duck);
   float side=-sn;
   if(!duck){
    var s=g.Save();g.TranslateTransform(14*side,y-1);
@@ -547,10 +726,12 @@ sealed class PetRig : IDisposable {
     Begin(xx-1.6f,y+8);Q(xx,y+11,xx+1.6f,y+8);Stroke(0xffc073,1.15f);
    }
   }
-  BirdHead(duck);
-  Keyboard();
+  if(board>.001f){BirdHead(duck);Keyboard();}
+  if(depthTuck>0)RollingCoat();
+  if(feetAbove)BirdFeet(duck);
   if(!rear)Wing(-near,duck,false);
   Wing(near,duck,false);
+  if(board<=.001f&&headDepth>.06f)BirdHead(duck);
  }
 
  // Four pairs, from the longest outer feelers to the two near the chin.
@@ -561,18 +742,28 @@ sealed class PetRig : IDisposable {
   bool work=slot==0;
   float wave=time*(3.25f+1.6f*walk)+slot*1.48f+side*.79f;
   float swing=S(wave),curl=C(wave+.68f);
-  float catchUp=m.Strike(side);
-  float stretch=work?Math.Max(catchUp,Math.Max(m.Held*.87f,walk*Sat(.13f+side*m.Facing)*.86f)):0;
-  stretch*=1-board;
+  float catchUp=Work(side);
+  float stretch=work?Math.Max(catchUp,walk*Sat(.13f+side*m.Facing)*.86f):0;
+  stretch*=(1-board)*(1-tuck);
   float dx=(43-slot*11.15f+3.2f*swing)*(1-.29f*m.Nap-.25f*m.Curl);
   V a=head+P(side*(15-4*slot),13+slot*.78f);
+  if(depthTuck>0)a=Mix(a,Folded(side*(14-4*slot),7,3),depthTuck);
   V tip=P(side*dx,ht+(slot==0?1:slot==1?13:slot==2?23:29)+4.8f*curl);
   tip.x-=m.DriftX*(13+2*slot);
   tip.y-=m.DriftY*(15+slot);
-  if(work)tip=Mix(tip,Reach(side),stretch);
+  if(work){
+   tip=Mix(tip,a+P(side*18,-17),m.Raise(side)*(1-grip));
+   V tipTarget=Reach(side);
+   tipTarget.y=Math.Max(a.y+3,tipTarget.y);
+   tip=Mix(tip,tipTarget,stretch);
+  }
   tip=Mix(tip,work?Key(side):P(side*(19+slot*5),8-slot*2+3.4f*swing),board);
   V soft=a+joints.Move(4+id,tip-a,time,work?32:21+slot,.62f);
   tip=Mix(soft,tip,Math.Max(board,stretch));
+  V coil=P(side*(20-5*slot),ht+4+slot*3);
+  if(depthTuck>0)coil=Folded(side*(20-5*slot),8+slot*3,-4+slot*3);
+  tip=Mix(tip,coil,tuck);
+  tip=Within(a,tip,work?43:39);
   if(tip.x*tip.x+tip.y*tip.y>3721)tip=Unit(tip)*61;
   V b=a+P(side*(4+4*C(wave-.75f)),14+4*S(wave-1.6f));
   V c=tip+P(side*(slot==3?-10:slot==2?-11:-8+4*swing),slot==3?2:11+4*C(wave));
@@ -583,10 +774,16 @@ sealed class PetRig : IDisposable {
   b=Mix(b,work?P(side*16,6):P(side*21,14),board);
   c=Mix(c,work?P(side*10,8):P(side*33,14),board);
   c=tip+joints.Move(12+id,c-tip,time,23+slot,.74f);
+  b=Mix(b,a+P(side*8,12),tuck);
+  c=Mix(c,tip+P(-side*9,10),tuck);
+  if(depthTuck>0){
+   b=Mix(b,Folded(side*(21-4*slot),22,7),depthTuck);
+   c=Mix(c,Folded(side*(12-5*slot),22,-4),depthTuck);
+  }
   Link(head,a,0x68bfca);
   for(int j=0;j<=24;j++){
    float q=j/24f;
-   spine[j]=Bezier(a,b,c,tip,q)+P(2.4f*S(wave+q*6),3.2f*C(wave-5*q))*(S(q*3.141593f)*(1-board)*(1-stretch));
+   spine[j]=Bezier(a,b,c,tip,q)+P(2.4f*S(wave+q*6),3.2f*C(wave-5*q))*(S(q*3.141593f)*(1-board)*(1-stretch)*(1-tuck));
    if(j>0&&j%3==0)Link(spine[j-3],spine[j],work?0x0dccee:0xbc5ae9);
   }
   int tone=slot==1?0xcf326f:slot==2?0xf34a81:fur;
@@ -605,12 +802,17 @@ sealed class PetRig : IDisposable {
   }
  }
  void Octopus(){
+  bool armsAbove=depthTuck>.55f&&Folded(0,16,3).z>0;
+  if(armsAbove)RollingCoat();
   for(int j=1;j<=3;j++)for(int side=-1;side<=1;side+=2)Arm(side,j);
   Keyboard();
   Arm(-1,0);Arm(1,0);
+  if(depthTuck>0&&!armsAbove)RollingCoat();
+  if(headDepth<=.06f)return;
   // A soft scalloped mantle merges into the roots of all eight arms.
   var state=g.Save();
   g.TranslateTransform(head.x,head.y);
+  ProjectFace();
   g.RotateTransform(10*m.Curious-6*m.DriftX);
   float squash=.047f*S(time*4)+.11f*m.Landing+.087f*m.Windup;
   g.ScaleTransform(1+squash,1-squash);
@@ -658,32 +860,58 @@ sealed class PetRig : IDisposable {
   joints=m.Joints[kind]??(m.Joints[kind]=new Joints());
   bool bird=kind==4||kind==5,octo=kind==2,rabbit=kind==3;
   boneCount=0;board=m.Keyboard;phase=m.Phase;rest=Math.Max(m.Sit,board);
-  walk=m.Walk*(1-board)*(1-m.Curl);run=m.Gallop*walk;
+  tuck=m.Curl*(1-board);
+  grip=m.Held*(1-board)*(1-tuck);
+  attack=Math.Max(Math.Abs(m.Paw)*(1-tuck)*(1-board),grip);
+  wind=m.Windup*(1-tuck)*(1-grip)*(1-board);
+  weight=WeightShift*(1-tuck)*(1-grip)*(1-board);
+  walk=m.Walk*(1-board)*(1-tuck)*(1-m.Plant);run=m.Gallop*walk*(1-grip);
   fur=kind==0?0xff9634:kind==1?0xe9a046:octo?0xff6598:rabbit?0xd6d4f1:kind==4?0xdc6c31:kind==5?white:0xffedcb;
   trim=kind==0?0xd55c22:kind==1?0xbd6b33:rabbit?0xb5b7d8:0xe9ca9e;
   line=kind==0?0xac4c25:kind==1?0x944727:rabbit?0x9395b5:0xb69276;
-  blink=Math.Max(m.Blink,Sat(m.Joy*5));
+  blink=Math.Max(tuck,Math.Max(m.Blink,Sat(m.Joy*5)));
   float yaw=m.Yaw+m.Twirl,neck=m.HeadYaw+m.Twirl;
+  float turn=m.Spin*.017453293f,axis=S(m.RollYaw);
+  bool headOn=Math.Abs(axis)<.7f;
+  // Choose the axis once per wheel gesture. Following a pointer that
+  // changes direction mid-turn must not flip the animal inside out.
+  depthTuck=headOn?tuck:0;
+  pitch=headOn?turn:0;
+  if(tuck>0){
+   float locked=headOn?0:axis>0?1.5707963f:-1.5707963f;
+   yaw+=tuck*(float)Math.Atan2(S(locked-yaw),C(locked-yaw));
+   neck+=tuck*(float)Math.Atan2(S(locked-neck),C(locked-neck));
+  }
   float orient=octo?.35f:bird?.93f:1;
   if(octo||bird){yaw=orient*S(yaw);neck=orient*S(neck);}
   else neck-=.37f*S(neck);
   sn=S(yaw);co=C(yaw);look=S(neck);front=C(neck);
   float sway=S(phase)*walk,bounce=.5f*(1-C(2*phase-.65f))*walk,bound=.5f*(1-C(phase-1.6f))*walk;
-  ht=.8f*S(3*time)+4*m.Landing+2*m.Windup-2*Math.Abs(m.Paw)-2*m.Flight;
+  ht=.8f*S(3*time)+3*m.Landing-2*wind+(bird?2:1)*attack-2*m.Flight*(1-grip);
   ht-=octo?2*S(3.4f*time):rabbit?bound*13:bird?bounce*2:Blend(2*bounce,bound*7,run);
-  ht-=m.Pounce*5;
-  float roll=m.Spin*.017453293f+(kind==5?.16f:.038f)*sway+.11f*S(17*time)*m.Dizzy+
-     .048f*m.Paw+(octo?.17f:.025f)*m.DriftX-.078f*m.Steer;
-  cs=C(roll);ss=S(roll);liftOff=m.RollJump*9;
-  span=(bird||octo?3:rabbit?10:13+run*3*C(phase)+1.4f*m.Push)*(1-.68f*rest)*(1-.8f*m.Curl);
-  hip=Body(-sway*1.4f,6+ht+5*rest+2*run*S(phase-.8f),-span);
-  chest=Body(sway*1.4f,2+ht-3*rest+8*m.Nap-2*run*S(phase-.8f),span*.78f);
-  float nod=(kind==4?6*Math.Abs(m.Paw):0)+board*(1.3f*S(m.TypingBeat*2)+1);
+  ht=Blend(ht-m.Pounce*5,0,tuck);
+  float roll=(headOn?0:axis>0?turn:-turn)+(kind==5?.16f:.038f)*sway+.11f*S(17*time)*m.Dizzy+
+     .037f*m.Paw+.112f*weight+(octo?.17f:.025f)*m.DriftX-.078f*m.Steer;
+  cs=C(roll);ss=S(roll);liftOff=m.RollJump*9+wind*(m.Both?7:1.1f);
+  span=(bird||octo?3:rabbit?10:13+run*3*C(phase)+1.4f*m.Push)*(1-.68f*rest)*(1-.8f*tuck);
+  hip=Body(-sway*1.4f,6+ht+5*rest+2*run*S(phase-.8f)-5*grip,-span);
+  chest=Body(sway*1.4f,2+ht-3*rest+8*m.Nap-2*run*S(phase-.8f)+4*attack,span*.78f+3*attack);
+  chest+=P(weight*3.4f*co,0);
+  hip+=P(weight*1.4f*co,0);
+  if(!bird&&!octo){
+   // Round the spine and gather the hind feet into the tumble.
+   hip=Mix(hip,headOn?Folded(0,1,-6):P(-6*Side,5),tuck);
+   chest=Mix(chest,headOn?Folded(0,2,6):P(4*Side,2),tuck);
+  }
+  float nod=(kind==4?4*attack:3*attack+grip)+board*(1.3f*S(m.TypingBeat*2)+1);
   float baseY=octo?-7:bird?kind==5?-9:-12:-12-5*rest;
-  head=Body(0,baseY+ht+(bird||octo?6:19)*m.Nap+nod+3*m.Stretch+5*m.Curl+walk*S(phase-.65f),
-    span+4-4*m.Windup+3*Math.Abs(m.Paw));
-  head+=P(octo?m.DriftX*5:0,m.Push*1.7f+(octo?m.DriftY*3:0));
+  head=Body(0,baseY+ht+(bird||octo?6:19)*m.Nap+nod+3*m.Stretch+5*tuck+walk*S(phase-.65f),
+    span+4-4*wind+3*attack);
+  head+=P((octo?m.DriftX*(5-13*grip):0)+weight*4*co,m.Push*1.7f+(octo?m.DriftY*3:0));
+  if(!headOn&&!bird&&!octo)head=Mix(head,P(5*Side,-6),tuck);
   head=chest+joints.Move(0,head-chest,time,41,.79f);
+  headDepth=Blend(1,C(pitch-.36f),depthTuck);
+  if(depthTuck>0)head=Mix(head,Folded(0,-6,16),depthTuck);
   Link(hip,chest,0xffad16);Link(chest,head,0xffad16);
   var state=g.Save();
   g.SmoothingMode=SmoothingMode.AntiAlias;g.PixelOffsetMode=PixelOffsetMode.HighQuality;

@@ -35,12 +35,16 @@ sealed partial class PetWindow {
  bool pointerPacket,atDesk;
  Point lastPoint;
  Rectangle work;
- H popup;
- long probeUntil,probeAgain,raiseUntil;
+ H popup,lastForeground,lastOccluder;
+ long probeUntil,probeAgain,nextOrder,raisedAt;
  Point invoked;
  readonly StringBuilder className=new StringBuilder(96);
  [DllImport("user32.dll")]static extern H GetAncestor(H h,uint flags);
  [DllImport("user32.dll")]static extern H GetWindow(H h,uint cmd);
+ [DllImport("user32.dll")]static extern bool IsZoomed(H h);
+ [DllImport("user32.dll")]static extern bool IsIconic(H h);
+ [DllImport("user32.dll")]static extern bool GetClientRect(H h,out NativeBox rect);
+ [DllImport("user32.dll")]static extern bool ClientToScreen(H h,ref Point point);
  static Rectangle Box(H h){
   NativeBox r;
   return h!=H.Zero&&Host.IsWindowVisible(h)&&GetWindowRect(h,out r)?
@@ -59,10 +63,10 @@ sealed partial class PetWindow {
    (name.StartsWith("WindowsForms10.",StringComparison.Ordinal)||name.StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal)
    ||name=="Windows.UI.Core.CoreWindow"||name=="MozillaWindowClass");
  }
- // Native menus are themselves topmost. Place the companion beside the row,
- // and repair z-order only on open, never steal focus or intercept selection.
+ // Menu discovery is independent of stacking. Context menus can move while
+ // the pointer follows a row, or open a second level beside the first one.
  internal Rectangle MenuBounds(long now,Point p,Rectangle bounds,bool right){
-  if(right){invoked=p;probeUntil=now+1050;probeAgain=0;raiseUntil=now+400;}
+  if(right){invoked=p;probeUntil=now+1050;probeAgain=0;}
   if(popup!=H.Zero&&!Host.IsWindowVisible(popup))popup=H.Zero;
   if((now<probeUntil||popup!=H.Zero)&&now>=probeAgain){
    probeAgain=now+(popup==H.Zero?40:105);
@@ -75,11 +79,38 @@ sealed partial class PetWindow {
     }
     if(candidate!=H.Zero&&!IsMenu(candidate,p,bounds))candidate=H.Zero;
    }
-   if(candidate!=H.Zero&&candidate!=popup){popup=candidate;raiseUntil=now+450;}
-   if(now<raiseUntil&&Host.IsWindowVisible(Handle)&&GetWindow(Handle,3)!=H.Zero)
-    SetWindowPos(Handle,(H)(-1),0,0,0,0,0x13);
+   if(candidate!=H.Zero&&candidate!=popup){popup=candidate;nextOrder=0;}
   }
   return Box(popup);
+ }
+ // UpdateLayeredWindow changes the bitmap, not its order. A newly activated
+ // topmost form, a drag surface or a popup can overtake the visible pet.
+ // Inspect only windows ahead of our own, with bounded work and no hooks.
+ internal void KeepAbove(long now,H foreground){
+  bool changed=foreground!=lastForeground;
+  if(!changed&&now<nextOrder)return;
+  nextOrder=now+100;lastForeground=foreground;
+  if(!IsHandleCreated||!Host.IsWindowVisible(Handle))return;
+  H self=Handle,occluder=H.Zero;
+  bool top=(Host.Style(self,-20)&8)!=0;
+  if(top){
+   H h=GetWindow(self,3); // GW_HWNDPREV
+   if(h!=H.Zero){
+    Rectangle bounds=Box(self);
+    for(int i=0;i<24&&h!=H.Zero&&h!=self;i++,h=GetWindow(h,3)){
+     if(!Host.IsWindowVisible(h)||IsIconic(h))continue;
+     var other=Box(h);
+     if(other.Width>1&&other.Height>1&&bounds.IntersectsWith(other)){occluder=h;break;}
+    }
+   }
+   if(occluder==H.Zero){lastOccluder=H.Zero;return;}
+   // Don't fight another overlay which repeatedly promotes itself.
+   if(!changed&&lastOccluder==occluder&&now-raisedAt<500)return;
+  }
+  // TOPMOST, NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER.
+  if(SetWindowPos(self,(H)(-1),0,0,0,0,0x213)){
+   lastOccluder=occluder;raisedAt=now;
+  }
  }
  TypingRhythm rhythm=new TypingRhythm();
  [StructLayout(LayoutKind.Sequential)]struct InputStamp {public uint Size,Time;}
@@ -104,15 +135,23 @@ sealed partial class PetWindow {
   byte* buffer=stackalloc byte[48];
   if(GetRawInputData(packet,0x10000003,buffer,ref size,header)!=48||*(uint*)buffer!=0)return;
   ushort flags=*(ushort*)(buffer+header+4);
-  if((flags&0x400)!=0)wheel=Math.Sign(*(short*)(buffer+header+6));
+  if((flags&0x400)!=0)wheel=CursorMotion.WheelInput(wheel,*(short*)(buffer+header+6));
   if((flags&1)!=0)hit|=1;
   if((flags&4)!=0)hit|=2;
   if((flags&16)!=0)hit|=4;
  }
- static bool CoversMonitor(Rectangle bounds){
-  H h=GetForegroundWindow();NativeBox b;
+ internal static bool Immersive(Rectangle bounds,Rectangle client,bool maximised,int style){
+  // Maximized captioned windows may include invisible resize borders beyond
+  // the monitor or fill the work area when the taskbar hides automatically.
+  return !(maximised&&(style&0xc00000)==0xc00000)&&client.Contains(bounds);
+ }
+ static bool CoversMonitor(H h,Rectangle bounds){
+  NativeBox b;
   if(h==H.Zero||h==Host.back||h==Host.top||h==Host.def||!GetWindowRect(h,out b)||
      !Rectangle.FromLTRB(b.l,b.t,b.r,b.b).Contains(bounds))return false;
+  var origin=Point.Empty;
+  if(!GetClientRect(h,out b)||!ClientToScreen(h,ref origin)||
+     !Immersive(bounds,new Rectangle(origin.X,origin.Y,b.r-b.l,b.b-b.t),IsZoomed(h),Host.Style(h,-16)))return false;
   var name=new StringBuilder(80);GetClassName(h,name,80);
   string type=name.ToString();
   return type!="Progman"&&type!="WorkerW"&&type!="Shell_TrayWnd";
@@ -133,8 +172,9 @@ sealed partial class PetWindow {
   DisplayInfo monitor=null;
   if(GetCursorInfo(ref ci))
    foreach(var d in monitors)if(d.Bounds.Contains(ci.Position)){monitor=d;break;}
-  if(monitor!=null&&(now>=nextCheck||lastBounds!=monitor.Bounds)){
-   nextCheck=now+250;blocked=CoversMonitor(monitor.Bounds);
+  H foreground=GetForegroundWindow();
+  if(monitor!=null&&(now>=nextCheck||lastBounds!=monitor.Bounds||foreground!=lastForeground)){
+   nextCheck=now+250;blocked=CoversMonitor(foreground,monitor.Bounds);
   }
   var stamp=new InputStamp{Size=8};
   bool mouse=pointerPacket||lastPoint!=ci.Position||held!=0||wheel!=0||hit!=0;
@@ -150,13 +190,14 @@ sealed partial class PetWindow {
   float scale=monitor.Scale*size*.01f;
   if(typing&&!atDesk)work=Screen.FromPoint(ci.Position).WorkingArea;
   atDesk=typing;
-  Rectangle menu=MenuBounds(now,ci.Position,monitor.Bounds,((held|hit)&2)!=0);
+  Rectangle menu=MenuBounds(now,ci.Position,monitor.Bounds,(hit&2)!=0||((held&2)!=0&&now>probeUntil));
   motion.Step(ci.Position,typing||motion.Keyboard>0?work:monitor.Bounds,scale,(now-last)*.001f,held|hit,wheel,typing,menu);
   hit=wheel=0;last=now;
   if(motion.Animating||now>=nextDraw){
    DrawBuddy(motion,species,scale,effects);
    nextDraw=now+(motion.Sleeping?economical?480:210:motion.Idle>1?economical?120:65:0);
   }
+  KeepAbove(now,foreground);
   return economical?31:motion.Animating?15:30;
  }
 }
