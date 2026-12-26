@@ -129,6 +129,17 @@ final class Store: ObservableObject {
     }
     @Published var running = false
     @Published var paused = false
+    @Published var pet = PetSettings() {
+        didSet {
+            guard oldValue != pet else { return }
+            defaults.set(try? JSONEncoder().encode(pet),forKey:PetSettings.key)
+            refresh()
+            onChange?()
+        }
+    }
+    @Published var editingPet = false { didSet { refresh() } }
+    @Published var petBudget = Budget()
+    let companion = CompanionDriver()
     @Published var eco = false {didSet{defaults.set(eco,forKey:"eco"); refresh()}}
     @Published var fa = false {didSet{defaults.set(fa,forKey:"fa")}}
     @Published var status = ""
@@ -156,6 +167,7 @@ final class Store: ObservableObject {
     var onChange: (() -> Void)?
 
     init() {
+        pet = PetSettings.read(from:defaults)
         if let d = defaults.data(forKey:"profiles"), let saved = try? JSONDecoder().decode([String:Profile].self,from:d) {
             profiles = saved.filter { $0.value.safe }
         }
@@ -266,9 +278,15 @@ final class Store: ObservableObject {
         b.warm = info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         b.critical = info.thermalState == .critical
         b.eco = eco; b.reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if petBudget != b { petBudget = b }
+        var overlay = b
+        overlay.visible = !editingPet && !CommandLine.arguments.contains("--smoke-test")
+        companion.apply(pet,budget:overlay)
         let message = b.fps == 0 ? local("Paused","متوقف") : b.fps <= 12 ? local("Eco","کم‌مصرف") : local("Balanced","متعادل")
         if power != message { power = message }
-        preview.setBudget(b)
+        var previewPlan = b
+        previewPlan.visible = !editingPet
+        preview.setBudget(previewPlan)
         for w in desktops.values { w.surface.setBudget(b) }
         if reporting && running && !paused && !sleeping && b.fps > 0 {
             weekly.tick(visible:desktops.values.contains {

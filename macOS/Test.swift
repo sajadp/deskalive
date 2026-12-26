@@ -24,6 +24,7 @@ func runTests() {
     testWeeklyReport()
     let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")
     try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+    checkPets(folder)
     check(World.library.count == 11,"11 worlds")
     for n in [1,2,3,4,8] {
         var b = Budget(); b.screens = n

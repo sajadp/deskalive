@@ -1,12 +1,12 @@
-name: DeskAlive macOS preview
+name: DeskAlive macOS cursor companions
 on:
   push:
-    branches: [macos/preview]
+    branches: [macos/cursor-companions]
     paths: ['macOS/**', '.github/workflows/macos.yml']
 permissions:
   contents: read
 concurrency:
-  group: deskalive-macos-universal
+  group: deskalive-macos-cursor-companions
   cancel-in-progress: true
 
 jobs:

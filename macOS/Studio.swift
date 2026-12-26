@@ -42,6 +42,22 @@ struct StudioView: View {
             HStack(alignment:.top,spacing:16) {
                 ScrollView {
                     LazyVStack(spacing:5) {
+                        Button(action:{store.editingPet = true}) {
+                            HStack(spacing:10) {
+                                Image(systemName:"pawprint.fill").font(.title2).foregroundColor(accent)
+                                    .frame(width:44,height:40)
+                                VStack(alignment:.leading,spacing:2) {
+                                    Text(t("Cursor pet","همراه ماوس")).font(.headline)
+                                    Text(store.pet.enabled ? petName(store.pet.species,store.fa) :
+                                            t("Choose a companion","انتخاب حیوان"))
+                                        .foregroundColor(.secondary).font(.caption)
+                                }
+                                Spacer()
+                                Image(systemName:"chevron.forward").foregroundColor(accent)
+                            }.padding(9).background(accent.opacity(0.10))
+                              .clipShape(RoundedRectangle(cornerRadius:12))
+                        }.buttonStyle(.plain)
+                        Divider().padding(.vertical,4)
                         ForEach(World.library) { world in
                             let selected = World.lookup(id).id == world.id
                             Button(action:{choose(world.id)}) {
@@ -95,6 +111,7 @@ struct StudioView: View {
                 }
             }
         }.padding(20).frame(minWidth:840,minHeight:544)
+         .sheet(isPresented:$store.editingPet) { PetStudio(store:store) }
          .background(Color(nsColor:.windowBackgroundColor)).tint(accent)
          .environment(\.layoutDirection,store.fa ? .rightToLeft : .leftToRight)
     }

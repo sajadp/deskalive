@@ -29,7 +29,8 @@ final class Probe {
         guard index < phases.count else {
             try! log.write(toFile:"Evidence/performance.csv",atomically:true,encoding:.utf8)
             print(log)
-            exit(0)
+            runPet()
+            return
         }
         store.preview.synthetic = index == 1
         store.setPaused(index == 2)
@@ -48,6 +49,52 @@ final class Probe {
                 if index >= 2 && total > 0 {fatalError("Rendering during pause or hiding")}
                 if index < 2 && total == 0 {fatalError("No visible frames during measurement")}
                 self.run(index+1)
+            }
+        }
+    }
+
+    // Sample one actual panel with synthetic motion on the ephemeral runner.
+    // Use fixed stages so each cost can be compared with the hidden baseline.
+    private let pet = CompanionActor()!
+    private var petPanel: CompanionPanel?
+    private var petTimer: Timer?
+    private var petLog = "stage,seconds,frames,one_core_cpu_percent,end_rss_mib\n"
+    private func runPet(_ i: Int = 0) {
+        let names = ["off","idle","pointer","eco","offAfter"]
+        guard i < names.count else {
+            try! petLog.write(toFile:"Evidence/pets-performance.csv",atomically:true,encoding:.utf8)
+            print(petLog)
+            exit(0)
+        }
+        let area = NSScreen.screens.first!.visibleFrame
+        let bounds = CGRect(origin:.zero,size:area.size)
+        let rate = [0,8,60,30,0][i]
+        var frames = 0
+        var time = ProcessInfo.processInfo.systemUptime
+        if rate > 0 {
+            if petPanel == nil {petPanel = CompanionPanel()}
+            let t = Timer(timeInterval:1/Double(rate),repeats:true) { _ in
+                let now = ProcessInfo.processInfo.systemUptime
+                let p = CGPoint(x:bounds.midX+(i>1 ? 190*cos(now*3) : 0),y:bounds.midY)
+                let pose = self.pet.advance(p,bounds,now-time,unit:1)
+                time = now
+                let img = self.pet.image(0,2,effects:true)!
+                self.petPanel!.show(img,at:PetGeometry.origin(pose,area,148,2),side:148,scale:2)
+                frames += 1
+            }
+            petTimer = t
+            RunLoop.main.add(t,forMode:.common)
+        } else { petPanel?.close();petPanel = nil }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.7) {
+            let baseFrames = frames, started = ProcessInfo.processInfo.systemUptime, base = self.cpu()
+            DispatchQueue.main.asyncAfter(deadline:.now()+3) {
+                let elapsed = ProcessInfo.processInfo.systemUptime-started
+                let cpu = 100*(self.cpu()-base)/elapsed
+                self.petTimer?.invalidate();self.petTimer = nil
+                let count = frames-baseFrames
+                precondition(rate==0 ? count==0 : count>0)
+                self.petLog += String(format:"%@,%.2f,%d,%.2f,%.2f\n",names[i],elapsed,count,cpu,self.rssMiB())
+                self.runPet(i+1)
             }
         }
     }

@@ -66,7 +66,7 @@ struct Profile: Codable, Equatable {
     }
 }
 
-struct Budget {
+struct Budget: Equatable {
     var paused = false
     var idle = false
     var battery = false

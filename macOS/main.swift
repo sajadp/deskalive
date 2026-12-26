@@ -46,7 +46,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         store.start(); menu()
-        if !store.running { open() }
+        if !store.running && !store.pet.enabled { open() }
     }
 
     private func checkStudio() {
@@ -59,6 +59,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         precondition(test.ignoresMouseEvents && !test.canBecomeKey)
         precondition(test.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)))
         test.close()
+        checkPetPanel(store,screen)
         let rep = v.bitmapImageRepForCachingDisplay(in:v.bounds)!
         v.cacheDisplay(in:v.bounds,to:rep)
         try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
@@ -88,6 +89,9 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func visibility(_ n:Notification) { store.refresh() }
     @objc func open() { NSApp.activate(ignoringOtherApps:true); panel.makeKeyAndOrderFront(nil) }
     @objc func pause() { store.setPaused(!store.paused) }
+    @objc func togglePet() { store.pet.enabled.toggle() }
+    @objc func editPet() { open(); store.editingPet = true }
+    func applicationWillTerminate(_ notification: Notification) { store.companion.stop() }
     @objc func activate() { store.activate(!store.running) }
     @objc func quit() { NSApp.terminate(nil) }
     func menu() {
@@ -97,6 +101,10 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
             row.target = self
         }
         add(store.local("Open DeskAlive","باز کردن DeskAlive"),#selector(open))
+        add(store.pet.enabled ? store.local("Turn companion off","خاموش کردن همراه ماوس") :
+            store.local("Turn companion on","روشن کردن همراه ماوس"),#selector(togglePet))
+        add(store.local("Choose companion…","انتخاب همراه ماوس…"),#selector(editPet))
+        m.addItem(.separator())
         if store.running { add(store.paused ? store.local("Resume","ادامه") : store.local("Pause","توقف"),#selector(pause)) }
         add(store.running ? store.local("Deactivate","غیرفعال‌سازی") : store.local("Activate","فعال‌سازی"),#selector(activate))
         m.addItem(.separator())
