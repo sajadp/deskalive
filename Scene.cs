@@ -9,6 +9,7 @@ sealed class Scene:IDisposable {
  public Bitmap Water,Land,Frame;
  public float Scale;
  public bool Eco=false;
+ internal SnowLimit IdleSnow=SnowLimit.Sleep;
  internal Snow Winter;
  Kitten kitten;
  Aurora aurora;
@@ -251,7 +252,7 @@ sealed class Scene:IDisposable {
   return range;
  }
  public Rectangle Tick(Point target,float dt){
-  if(SnowEnabled&&Eco&&!relight&&!first&&Winter!=null&&Air.DamageCount==0&&Winter.Resting(target))return Rectangle.Empty;
+  if(SnowEnabled&&Eco&&IdleSnow==SnowLimit.Sleep&&!relight&&!first&&Winter!=null&&Air.DamageCount==0&&Winter.Resting(target))return Rectangle.Empty;
   Guests.Restore(Frame);
   if(Winter!=null&&!SnowEnabled)first=true;
   if(Winter!=null)Winter.Restore(Frame);
@@ -283,7 +284,7 @@ sealed class Scene:IDisposable {
    SnowLayer().FlakeSpeed=preset==null?1:preset.FlakeSpeed*.01f;
    SnowLayer().FlakeSize=preset==null?1:preset.FlakeSize*.01f;
    SnowLayer().Wind=preset==null?-.14f:preset.Wind*.01f;
-   SnowLayer().Render(Frame,target,dt,Eco,preset==null?60:preset.SnowDensity,true);
+   SnowLayer().Render(Frame,target,dt,Eco,preset==null?60:preset.SnowDensity,true,IdleSnow);
   }else if(Winter!=null){Winter=null;rect=new Rectangle(Point.Empty,Frame.Size);}
   if(!SuppressEffects&&(theme.Id==9||theme.Id==0))
    Guests.Draw(Frame,coast,theme.Id,preset,target,dt*pace,Eco);

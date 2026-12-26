@@ -20,7 +20,7 @@ if($Test){
     if($LASTEXITCODE){throw 'Smoke build failed'}
     & .\Smoke.exe
     if($LASTEXITCODE){throw 'Smoke checks failed'}
-    foreach($suite in @('OptionsTest','DisplayTest','WorldTests','RevisionTests','StudioTests')){
+    foreach($suite in @('OptionsTest','DisplayTest','WorldTests','RevisionTests','StudioTests','SnowTests')){
         $source=if($suite -eq 'DisplayTest'){'DisplaysTest.cs'}else{"$suite.cs"}
         & $compiler @appFlags /target:exe "/main:$suite" "/out:$suite.exe" $source @runtime @scene @assets
         if($LASTEXITCODE){throw "Could not compile $suite"}

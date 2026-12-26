@@ -147,9 +147,10 @@ sealed partial class Lagoon:Form {
   paddingTitle.Text=T("شعاع جزیره  ","Radius  ")+radius+" px";
   Decorate();
   exit.Text=quit.Text=T("خروج","Quit");open.Text=T("تنظیمات","Settings");stop.Text=T("غیرفعال‌کردن","Deactivate");
-  mode.Text=low?"Balanced  ·  30 fps":"Eco  ·  20 fps";
+  mode.Text=low?T("انتخاب حالت متعادل","Select Balanced"):T("انتخاب حالت کم‌مصرف","Select Eco");
   pause.Text=paused?T("ادامه","Resume"):T("توقف موقت","Pause");
-  tray.Text="DeskAlive • "+(paused||saver?"Paused":Throttle?"Eco":"Balanced");
+  modeTitle.Text=EffectiveMode();
+  tray.Text="DeskAlive • "+modeTitle.Text;
   InspectorText();
  }
  void Mode(bool value){manual=true;low=value;Labels();QueueSave();ChangedWorld(false);}
@@ -293,8 +294,12 @@ sealed partial class Lagoon:Form {
   if(previousPointer!=mouse){previousPointer=mouse;lastMotion=now;}
   int limit=loadGuard.Critical?90:Throttle?50:34;
   bool snowMotion=now<movingUntil;
-  foreach(var view in surfaces)if(view.Exposed&&view.Scene.Winter!=null&&view.Scene.Winter.Plowing)snowMotion=true;
-  if(now-lastMotion>5000&&!snowMotion&&drag<0&&(demo==null||demo.Winter==null||!demo.Winter.Holding))limit=Math.Max(limit,Throttle?90:66);
+  bool snowfall=preview&&demo.SnowEnabled;
+  foreach(var view in surfaces)if(view.Exposed&&view.Scene.SnowEnabled){
+   snowfall=true;
+   if(view.Scene.Winter!=null&&view.Scene.Winter.Plowing&&!loadGuard.Limited)snowMotion=true;
+  }
+  if(now-lastMotion>5000&&!snowMotion&&drag<0&&(demo==null||demo.Winter==null||!demo.Winter.Holding))limit=Math.Max(limit,Throttle?90:snowfall?50:66);
   if(!preview&&active&&renderMs>0)limit=Math.Max(limit,Math.Min(160,(int)(renderMs*(Throttle?3.2:2.2))));
   if(preview){
    Point p=art.PointToClient(mouse);

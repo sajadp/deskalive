@@ -129,11 +129,14 @@ sealed class Pulse {
 }
 
 sealed class Governor {
+ public enum Cause { None, Cpu, ProcessMemory, SystemMemory }
+ public Cause Reason{get;private set;}
  int pressure,clear;
  public bool Limited{get;private set;}
  public bool Critical{get;private set;}
  public bool Update(double cpu,long mib,int systemLoad,int targetCpu,int targetRam){
   bool before=Limited,previous=Critical;
+  Cause prior=Reason;
   bool memory=mib>=targetRam||systemLoad>=88;
   bool hot=cpu>=targetCpu||memory;
   pressure=hot?Math.Min(4,pressure+1):0;
@@ -142,6 +145,10 @@ sealed class Governor {
   if(systemLoad>=94||mib>=targetRam*1.3)Critical=true;
   if(clear>=4)Limited=Critical=false;
   else if(systemLoad<90&&mib<targetRam*1.1)Critical=false;
-  return before!=Limited||previous!=Critical;
+  // Keep the triggering reason visible during the four-sample recovery window.
+  if(!Limited)Reason=Cause.None;
+  else if(memory)Reason=systemLoad>=94||mib<targetRam?Cause.SystemMemory:Cause.ProcessMemory;
+  else if(!Critical&&pressure>=2)Reason=Cause.Cpu;
+  return before!=Limited||previous!=Critical||prior!=Reason;
  }
 }

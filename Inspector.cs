@@ -73,7 +73,7 @@ sealed partial class Lagoon {
   NameButton(planQuick,T("زمان‌بندی","Schedule"),Mark.Clock);
   sceneQuick.Left=U(fa?932:756);planQuick.Left=U(fa?756:932);
   periodTitle.Left=U(fa?825:756);focus.Left=U(fa?756:1047);
-  periodTitle.Text=T("کم‌مصرف در ساعات کار","Eco during work hours");
+  periodTitle.Text=T("کاهش جلوه‌ها در ساعات تمرکز","Reduce effects during quiet hours");
   focus.Text=options.Focus?T("روشن","On"):T("خاموش","Off");focus.Selected=options.Focus;focus.Invalidate();
   focus.AccessibleName=periodTitle.Text+" "+focus.Text;
   autostart.AccessibleName=startupText.Text+" "+autostart.Text;

@@ -399,7 +399,6 @@ sealed partial class Lagoon{
    T("پوشه‌ها را به هم نزدیک کن.","Drag the folders together.");
   LoginText();UpdateText();UsageLabels();
   NameButton(credit,T("ساختهٔ سجاد پروانه","Made by Sajad Parvaneh"),Mark.Link);
-  modeTitle.Text=loadGuard.Critical?T("فشار حافظه","Memory pressure"):loadGuard.Limited?T("کاهش مصرف","Reduced detail"):workHours?T("ساعات تمرکز","Quiet hours"):T("مصرف انرژی","Energy");
   boy.Text=T("پسر","Boy");girl.Text=T("دختر","Girl");option.Text=T("شخصیت","Character");
   boy.Visible=girl.Visible=option.Visible=cast;
   girl.Selected=chosen==20;boy.Selected=chosen==10;boy.Invalidate();girl.Invalidate();

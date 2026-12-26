@@ -72,6 +72,19 @@ sealed partial class Lagoon {
   nextClock=clock.ElapsedMilliseconds+30000;
  }
  bool Throttle{get{return low||workHours||loadGuard.Limited;}}
+ string EffectiveMode(){
+  if(saver)return T("توقف · ذخیرهٔ باتری","Paused · Battery Saver");
+  if(paused)return T("توقف موقت","Paused");
+  if(loadGuard.Critical)return T("توقف جلوه‌ها · فشار حافظه","Effects off · Memory pressure");
+  if(low)return manual?T("کم‌مصرف · انتخاب شما","Eco · Manual"):T("کم‌مصرف · باتری","Eco · Battery");
+  if(loadGuard.Limited){
+   if(loadGuard.Reason==Governor.Cause.Cpu)return T("کاهش جلوه‌ها · پردازنده","Reduced · CPU limit");
+   if(loadGuard.Reason==Governor.Cause.SystemMemory)return T("کاهش جلوه‌ها · حافظهٔ سیستم","Reduced · System memory");
+   return T("کاهش جلوه‌ها · حافظهٔ برنامه","Reduced · App memory");
+  }
+  if(workHours)return T("کاهش جلوه‌ها · ساعات تمرکز","Reduced · Quiet hours");
+  return manual?T("متعادل · انتخاب شما","Balanced · Manual"):T("متعادل · خودکار","Balanced · Auto");
+ }
  void ApplyWorld(Scene s){
   var p=options.Look;
   SkyState lighting=daylight;
@@ -86,6 +99,7 @@ sealed partial class Lagoon {
   s.AudioLevel=s.ThemeId==25?pulse.Level:0;
   s.AudioBeat=s.ThemeId==25?pulse.Beat:0;
   s.Eco=Throttle;s.SuppressEffects=loadGuard.Critical;
+  s.IdleSnow=!Throttle?SnowLimit.Normal:low?SnowLimit.Sleep:loadGuard.Limited?SnowLimit.Guard:SnowLimit.Focus;
  }
  void SampleResources(long now){
   if(now<sampleAfter)return;

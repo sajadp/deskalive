@@ -15,6 +15,9 @@ struct Lip {
  }
 }
 
+// Only explicit Eco / automatic battery Eco may sleep. Reduced detail
+// still needs to advance the particles and the taskbar plow.
+enum SnowLimit { Normal, Sleep, Focus, Guard }
 sealed class Snow {
  public static void PaintVillage(Bitmap target,string asset="snow"){
   using(var stream=typeof(Snow).Assembly.GetManifestResourceStream(asset))
@@ -42,6 +45,13 @@ sealed class Snow {
    int i=Math.Min(Depth.Length-2,(int)f);
    return E.Y-(Depth[i]+(Depth[i+1]-Depth[i])*(f-i));
   }
+  public void Deposit(float x,float amount,float u){
+   int bin=Bin(x);
+   for(int i=Math.Max(0,bin-2);i<=Math.Min(Depth.Length-1,bin+2);i++){
+    float weight=i==bin?.42f:Math.Abs(i-bin)==1?.23f:.06f;
+    Depth[i]=Math.Min(16*u,Depth[i]+amount*weight);
+   }
+  }
   public Drift(Lip e,float u){
    E=e;Anchor=new Point(e.Left,e.Y);
    int n=Math.Min(1024,Math.Max(2,(int)((e.Right-e.Left)/(5*u))));
@@ -56,14 +66,14 @@ sealed class Snow {
   }
  }
  struct Grain {public float X,Y,Vx,Vy,Life,R;public long Owner;}
- struct Flake {public float X,Y,Depth,Phase;}
+ struct Flake {public float X,Y,Depth,Phase,Vx,Vy;}
  readonly List<Drift> banks=new List<Drift>(5);
  readonly Grain[] dust=new Grain[96];
  readonly Flake[] flakes=new Flake[116];
  readonly Random rand=new Random(29071);
  readonly Rectangle screen;
  readonly float u;
- float age,still,rest,cool,progress,fallSpeed,nextPass=34,plow=2,bounce;
+ float age,still,rest,cool,progress,fallSpeed,nextPass=12,plow=2,bounce;
  float bx,by,heldX,heldY;
  bool falling,press,dragging,hasMoved,mayLift=true;
  int grains,parts;
@@ -91,7 +101,7 @@ sealed class Snow {
  public Point Stack{get{return new Point((int)bx,(int)by);}}
  public int DustCount{get{return grains;}}
  public bool Resting(Point pointer){
-  if(prev!=pointer||rest<5||Plowing||Holding||falling||grains>0||Pressed||Released||cool>0)return false;
+  if(activeFlakes>0||prev!=pointer||rest<5||Plowing||Holding||falling||grains>0||Pressed||Released||cool>0)return false;
   Changed=0;return true;
  }
  public Snow(Size size,float scale){
@@ -206,23 +216,28 @@ sealed class Snow {
   Cut(hit,p.X-10*u,p.X+10*u,0,false);
  }
  Point originLift;
- void Step(Point p,float dt,bool eco,int strength,bool snowing){
+ void Step(Point p,float dt,bool eco,int strength,bool snowing,SnowLimit limit){
   age+=dt;cool-=dt;bounce=Math.Max(0,bounce-dt);
   gust+=(Wind*(1+.055f*(float)Math.Sin(age*.91)+.032f*(float)Math.Sin(age*2.2))-gust)*Math.Min(1,dt*3);
   rest=p==prev?rest+dt:0;
-  if(plow>1&&!eco&&(nextPass-=dt)<=0)Sweep();
+  bool sleep=eco&&limit==SnowLimit.Sleep;
+  if(!Plowing&&!sleep&&snowing&&strength>0){
+   nextPass=Math.Max(0,nextPass-dt);
+   if(nextPass==0)foreach(var d in banks)if(d.E.Floor&&d.Depth[d.Depth.Length/2]>=2*u){Sweep();break;}
+  }
   float before=plow;
-  if(Plowing){plow+=dt/Math.Max(4,screen.Width/(165*u));if(plow>1)nextPass=70+Rnd()*48;}
+  if(Plowing){plow+=dt/Math.Max(4,screen.Width/(165*u));if(plow>1)nextPass=42+Rnd()*22;}
   foreach(var d in banks){
-   float grow=dt*u*(snowing?.11f+strength*.0056f:.12f);
+   float grow=snowing?dt*u*strength*.0056f:0;
    for(int i=0;i<d.Depth.Length;i++){
     float bias=gust*(2f*i/(d.Depth.Length-1)-1);
     float cap=Math.Min(16*u,d.Max[i]*(1+.44f*bias));
     float h=d.Depth[i];
-    d.Depth[i]=h>cap?Math.Max(cap,h-grow*2):Math.Min(cap,h+grow*Math.Max(.08f,1+bias*.75f));
+    float settle=grow*(.48f+.065f*d.Max[i]/u)*Math.Max(.14f,1+bias*.62f);
+    d.Depth[i]=h>cap?Math.Max(cap,h-grow*.55f):Math.Min(cap,h+settle);
    }
    if(d.E.Floor&&before<=1){
-    float left=TruckX(d,plow)-22*u,right=TruckX(d,before)-18*u;
+    float left=TruckX(d,plow)-30*u,right=TruckX(d,before)-24*u;
     if(right>d.E.Left&&left<d.E.Right)Cut(d,left,right,-74,true);
    }
   }
@@ -246,32 +261,44 @@ sealed class Snow {
     if(d.E.Key==a.Owner||a.X<d.E.Left||a.X>d.E.Right)continue;
     float lip=d.Surface(a.X);
     if(oldY<lip&&a.Y>=lip){
-     int bin=d.Bin(a.X);d.Depth[bin]=Math.Min(16*u,d.Depth[bin]+a.R*.33f);
+     d.Deposit(a.X,a.R*.33f,u);
      a.Life=0;break;
     }
    }
    if(a.Life<=0||a.Y>screen.Height)dust[i]=dust[--grains];else dust[i]=a;
   }
-  activeFlakes=snowing&&strength>0?(eco&&rest>4?0:(eco?3:5)+(eco?strength*36/100:strength*111/100)):0;
+  activeFlakes=!snowing||strength<=0?0:eco?3+strength*36/100:5+strength*111/100;
+  if(eco&&rest>4){
+   int floor=sleep?0:limit==SnowLimit.Guard?2+strength/10:3+strength/5;
+   if(sleep)activeFlakes=0;
+   else activeFlakes-=(int)(Math.Max(0,activeFlakes-floor)*Math.Min(1,rest-4));
+  }
   float slope=(float)Math.Tan(Math.Min(1,Math.Max(-1,gust))*Math.PI*65/180);
+  float response=1-(float)Math.Exp(-dt*5);
   for(int i=0;i<activeFlakes;i++){
    Flake f=flakes[i];float z=f.Depth;
-   float oldY=f.Y,speed=(29+79*z*z)*u;
-   f.Y+=dt*speed*FlakeSpeed;
-   f.X+=dt*(float)(slope*speed+Math.Sin(age*(.64f+z)+f.Phase)*6*u);
-   foreach(var bank in banks){
-    if(f.X<bank.E.Left||f.X>bank.E.Right||oldY>bank.E.Y||f.Y<bank.E.Y-17*u)continue;
-    float lip=bank.Surface(f.X);
-    if(oldY<lip&&f.Y>=lip){
-     int bin=bank.Bin(f.X);
-     if(!bank.E.Floor||!Plowing)bank.Depth[bin]=Math.Min(16*u,bank.Depth[bin]+Radius(f)*.25f);
-     f.Y=0;f.X=Rnd()*screen.Width;break;
-    }
-   }
+   float oldY=f.Y,speed=(21+70*z*z)*u*FlakeSpeed;
+   float sway=(float)Math.Sin(age*(.65f+.8f*z)+f.Phase);
+   float flutter=(float)Math.Sin(age*2.17f+f.Phase*3);
+   float vx=slope*speed+(sway*(8+9*z)+flutter*3)*u;
+   float vy=speed*(1+.09f*flutter);
    float x=f.X-p.X,y=f.Y-p.Y;
-   if(Interactive&&x*x+y*y<3900*u*u){f.X+=x*dt*1.45f;f.Y+=y*dt*1.45f;}
+   float proximity=1-(x*x+y*y)/(6400*u*u);
+   if(Interactive&&proximity>0){vx+=x*proximity*2.4f;vy+=y*proximity*1.35f;}
+   f.Vx+=(vx-f.Vx)*response;f.Vy+=(vy-f.Vy)*response;
+   f.X+=dt*f.Vx;f.Y+=dt*f.Vy;
    if(f.X<0)f.X+=screen.Width;if(f.X>screen.Width)f.X-=screen.Width;
-   if(f.Y>screen.Height){f.Y=0;f.X=Rnd()*screen.Width;}
+   float r=Radius(f),landing=screen.Height+r;
+   Drift hit=null;
+   foreach(var bank in banks){
+    if(f.X<bank.E.Left||f.X>bank.E.Right||oldY>bank.E.Y||f.Y+r<bank.E.Y-16*u)continue;
+    float lip=bank.Surface(f.X);
+    if(oldY<=lip&&f.Y+r>=lip&&lip<landing){hit=bank;landing=lip;}
+   }
+   if(hit!=null||f.Y>landing){
+    if(hit!=null)hit.Deposit(f.X,r*.55f,u);
+    f.Y=-r-Rnd()*14*u;f.X=Rnd()*screen.Width;f.Phase=Rnd()*6.28f;
+   }
    flakes[i]=f;
   }
  }
@@ -353,10 +380,11 @@ sealed class Snow {
    lights[i]=patch[count-1];dim[i]=fade*fade*(3-2*fade);Dimmed++;
   }
  }
- unsafe void Lights(Bitmap frame){
-  if(Dimmed==0)return;
+ unsafe void BackgroundDetails(Bitmap frame){
+  if(Dimmed==0&&banks.Count==0)return;
   var bits=frame.LockBits(screen,ImageLockMode.ReadWrite,frame.PixelFormat);
   try{
+   for(int i=0;i<banks.Count;i++)if(track[i])PaintBank(bits,banks[i]);
    for(int i=0;i<homes.Length;i++)if(dim[i]>0){
     Rectangle r=lights[i];
     for(int y=r.Top;y<r.Bottom;y++){
@@ -375,8 +403,8 @@ sealed class Snow {
    }
   }finally{frame.UnlockBits(bits);}
  }
- public void Render(Bitmap frame,Point p,float dt,bool eco,int strength,bool snowing){
-  Step(p,Math.Min(.09f,dt),eco,strength,snowing);
+ public void Render(Bitmap frame,Point p,float dt,bool eco,int strength,bool snowing,SnowLimit limit=SnowLimit.Sleep){
+  Step(p,Math.Min(.09f,dt),eco,strength,snowing,limit);
   if(pixels==null)pixels=new int[Math.Min(393216,Math.Max(98304,(screen.Width+900)*100))];
   bool body=parts>0&&Keep(bx-25*u,by-68*u,bx+25*u,by+5*u);
   bool held=Holding&&Keep(heldX-17*u,heldY-17*u,heldX+17*u,heldY+17*u);
@@ -394,14 +422,22 @@ sealed class Snow {
    var f=flakes[i];float r=Radius(f)*2+2;emit[96+i]=Keep(f.X-r,f.Y-r,f.X+r,f.Y+r);
   }
   PrepareLights(eco);
-  Copy(frame,false);Lights(frame);
+  Copy(frame,false);BackgroundDetails(frame);
   using(var g=Graphics.FromImage(frame)){
    g.SmoothingMode=SmoothingMode.AntiAlias;
    using(var ink=new SolidBrush(Color.White)){
     for(int i=0;i<activeFlakes;i++)if(emit[96+i]){
      var f=flakes[i];float r=Radius(f);
-     if(f.Depth>.89f){ink.Color=Color.FromArgb(29,224,242,255);g.FillEllipse(ink,f.X-r*2,f.Y-r*2,r*4,r*4);}
-     ink.Color=Color.FromArgb((int)(86+f.Depth*136),240,249,255);g.FillEllipse(ink,f.X-r,f.Y-r,2*r,2*r);
+     // A soft edge on the nearest flakes and a gently turning, uneven core.
+     if(f.Depth>.68f){
+      ink.Color=Color.FromArgb(48,224,242,255);
+      g.FillEllipse(ink,f.X-r*1.28f,f.Y-r*1.28f,r*2.56f,r*2.56f);
+      r*=.8f;
+     }
+     float tilt=(float)Math.Sin(f.Phase+age*(1.3f+f.Depth));
+     float ry=r*(.86f+.14f*tilt);
+     ink.Color=Color.FromArgb((int)(84+f.Depth*(95+21*tilt)),240,249,255);
+     g.FillEllipse(ink,f.X-r,f.Y-ry,2*r,2*ry);
     }
     for(int i=0;i<grains;i++)if(emit[i]){
      var a=dust[i];ink.Color=Color.FromArgb((int)(250*Math.Min(1,a.Life*4)),225,242,255);
@@ -410,7 +446,6 @@ sealed class Snow {
    }
    for(int i=0;i<banks.Count;i++){
     var d=banks[i];
-    if(track[i])PaintBank(g,d);
     if(vehicle[i]){
      var save=g.Save();g.TranslateTransform(TruckX(d,plow),d.E.Y);g.ScaleTransform(u,u);
     float volume=(float)Math.Sqrt(d.Load);
@@ -431,21 +466,28 @@ sealed class Snow {
   }
  }
  float Radius(Flake f){return (.74f+f.Depth*f.Depth*1.89f)*u*FlakeSize;}
- void PaintBank(Graphics g,Drift d){
-  Lip e=d.E;
-  using(var path=new GraphicsPath()){
-   path.AddLine(e.Left,e.Y,e.Left,e.Y-d.Depth[0]);
-   for(int j=1;j<d.Depth.Length;j++){
-    float x=e.Left+d.Dx*j,y=e.Y-d.Depth[j],last=e.Y-d.Depth[j-1];
-    path.AddBezier(x-d.Dx,last,x-d.Dx*.54f,last,x-d.Dx*.46f,y,x,y);
-   }
-   path.AddLine(e.Right,e.Y-d.Depth[d.Depth.Length-1],e.Right,e.Y);path.CloseFigure();
-   using(var fill=new LinearGradientBrush(new PointF(0,e.Y-16*u),new PointF(0,e.Y+1),Color.White,Color.FromArgb(156,194,225))){
-    fill.WrapMode=WrapMode.TileFlipY;g.FillPath(fill,path);
-    var clip=g.Save();g.SetClip(path,CombineMode.Intersect);
-    using(var rim=new Pen(Color.FromArgb(196,249,254,255),3*u))g.DrawPath(rim,path);
-    using(var line=new Pen(Color.FromArgb(93,72,119,170),1.8f*u))g.DrawLine(line,e.Left,e.Y,e.Right,e.Y);
-    g.Restore(clip);
+ // The village is opaque. Shade only the covered pixels in each saved strip,
+ // with fractional edge coverage instead of a new GDI+ clip on every tick.
+ unsafe void PaintBank(BitmapData bits,Drift d){
+  int bottom=Math.Min(bits.Height,d.E.Y);
+  int right=Math.Min(bits.Width,d.E.Right);
+  for(int x=Math.Max(0,d.E.Left);x<right;x++){
+   float height=d.E.Y-d.Surface(x+.5f);
+   int rows=Math.Min(bottom,(int)Math.Ceiling(height));
+   if(rows<=0)continue;
+   uint* col=(uint*)((byte*)bits.Scan0+bits.Stride*(bottom-1))+x;
+   for(int j=0;j<rows;j++){
+    float depth=(height-j-.5f)/u;
+    int shade=(int)Math.Min(106,Math.Max(0,depth*13)+Math.Max(0,1.4f-j/u)*14);
+    int r=249-shade,g=253-shade*2/3,b=255-shade/3;
+    if(height-j<1){
+     float a=height-j;uint old=*col;
+     r=(int)(r*a+((old>>16)&255)*(1-a));
+     g=(int)(g*a+((old>>8)&255)*(1-a));
+     b=(int)(b*a+(old&255)*(1-a));
+    }
+    *col=0xff000000u|(uint)(r<<16|g<<8|b);
+    col-=bits.Stride/4;
    }
   }
  }
