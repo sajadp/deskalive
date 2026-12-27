@@ -343,12 +343,24 @@ sealed partial class Lagoon {
   foreach(int i in new[]{1,2,3,0}){
    pals[i].PerformClick();
    WorldTests.Check(chosen==Worlds.Pals[i]&&pals[i].Visible&&pals[i].Selected&&current==1,"shared portrait selector "+i);
+   // Pick up during the pause after a step. Keep the pointer offset on drop.
+   for(int f=0;f<52;f++)demo.Tick(Point.Empty,.06f);
    var grip=demo.Portrait.Grip;
    var origin=Point.Round(new PointF(grip.X+grip.Width/2,grip.Y+grip.Height/2));
+   origin.Offset(-6,7);
    var gesture=new PortraitDrag();
    WorldTests.Check(!gesture.Start(demo,Point.Empty)&&gesture.Start(demo,origin),"transparent margin + body hit "+i);
    gesture.Move(new Point(origin.X+100,origin.Y-10));bool saved=gesture.Finish(true);
    WorldTests.Check(i==0?!saved:saved&&options.Look.AnchorX>5000,"bear pinned and others draggable "+i);
+   if(i!=0){
+    demo.Tick(Point.Empty,.06f);
+    var dropped=demo.Portrait.Grip;
+    WorldTests.Check(Math.Abs(dropped.X-grip.X-100)<1&&Math.Abs(dropped.Y-grip.Y+10)<1,"no jump from a mid-step drag "+i);
+    var rest=options.Look.AnchorX;
+    WorldTests.Check(gesture.Start(demo,new Point(origin.X+100,origin.Y-10)),"recapture after landing "+i);
+    gesture.Move(Point.Empty);gesture.Finish(false);
+    WorldTests.Check(options.Look.AnchorX==rest&&!demo.Portrait.Held,"cancel returns to previous position "+i);
+   }
    WorldTests.Check(!pals[i].Bounds.IntersectsWith(tip.Bounds)&&!exportQuick.Bounds.IntersectsWith(tiles[1].Bounds),"portrait choices clear of help and export");
   }
   SaveBook();

@@ -15,6 +15,6 @@ The x64 build ran the full `build.ps1 -Test` suite in an isolated checkout with 
 | Manual Eco | 0 | 24 | 0 |
 | Battery Eco | 0 | 24 | Not sampled |
 
-A separate local input check sent synthetic down, move and up messages to a hidden test child window. Each draggable character committed one position. The bear committed none. The settings test also reloaded all three saved positions. No input was sent to Explorer.
+A separate local input check sent synthetic down, move and up messages to a hidden test child window. Each draggable character committed one position. A separate regression test grabbed each one mid-stride and checked that a drop landed within a pixel of the requested offset. Cancelling preserved the prior placement. The bear committed none. The settings test also reloaded all three saved positions. No input was sent to Explorer.
 
 The portable ZIP was extracted and its three files matched the build. The MSI was packaged for per-user installation. No installation or desktop activation was performed on the user's machine. See [the Mac test run](https://github.com/sajadp/deskalive/actions/workflows/macos.yml?query=branch%3Amacos%2F0.1.2) for the separate 0.1.2 preview.

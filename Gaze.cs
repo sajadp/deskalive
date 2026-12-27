@@ -90,15 +90,15 @@ class Gaze{
  public WorldPreset Look;
  public RectangleF Grip;
  public bool Contains(Point p){if(Grip.IsEmpty)return false;float x=2*(p.X-Grip.X)/Grip.Width-1,y=2*(p.Y-Grip.Y)/Grip.Height-1;return x*x+y*y<=1;}
- public Point CaptureAnchor(Point start,Point end,int px,int py,int id,Size size){
+ public Point CaptureAnchor(Point start,Point end,PointF origin,Size size){
   var area=Display.IsEmpty?new Rectangle(Point.Empty,size):Display;
-  var origin=CornerRig.Layout.At(area,id,px,py).Origin;
   int x=(int)Math.Round(10000*(origin.X+end.X-start.X-area.X)/area.Width);
   int y=(int)Math.Round(10000*(origin.Y+end.Y-start.Y-area.Y)/area.Height);
   return new Point(Math.Max(0,Math.Min(10000,x)),Math.Max(0,Math.Min(10000,y)));
  }
  Rectangle old;
- float nextAct,hit=-80,level;
+ float nextAct,hit=-80,level,walkFrom;
+ public void Land(){walkFrom=clock;nextAct=0;}
  public bool Held;
  public void Tap(){hit=clock;nextAct=0;}
  public void Release(){if(animal!=null){animal.Dispose();animal=null;}Grip=RectangleF.Empty;Held=false;old=Rectangle.Empty;}
@@ -186,7 +186,7 @@ class Gaze{
    tx=(float)Math.Tanh((target.X-layout.Origin.X)/(unit*173));
    ty=(float)Math.Tanh((target.Y-layout.Origin.Y+(id==13?248:85)*unit)/(unit*132));
   }
-  if(force){pose=-1;nextAct=0;hit=-80;level=0;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
+  if(force){pose=-1;nextAct=walkFrom=0;hit=-80;level=0;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
   clock+=dt;rest=target==last?rest+dt:0;last=target;
   float blink=clock-nextBlink,lid=0;
   if(blink>=0){
@@ -214,7 +214,7 @@ class Gaze{
    if(cast){
     if(animal==null||animal.Id!=id){Release();animal=new CornerRig(id);}
     nextAct=clock+(eco?.17f:rest>2&&clock-hit>1.5f?.062f:.033f);
-    animal.Draw(g,layout,clock,hx,hy,ex,ey,lid,clock-hit,level,Held);
+    animal.Draw(g,layout,clock,hx,hy,ex,ey,lid,clock-hit,level,Held,walkFrom);
     old=layout.Dirty;
     var c=animal.Handle;var r=animal.Grip;
     Grip=new RectangleF(c.X-r.Width,c.Y-r.Height,2*r.Width,2*r.Height);
@@ -257,10 +257,10 @@ sealed class CornerRig : IDisposable {
  }
  public struct Motion {
   public float X,F0,F1,H0,H1,Bob,Roll,Hit,Drink;
-  public static Motion At(float t,float hit,float scale){
+  public static Motion At(float t,float hit,float scale,float walkFrom=0){
    var p=new Motion();
    // Step in pairs, holding the supporting foot still during each swing.
-   float phase=t%12,from=phase<3?0:phase<6?-1:phase<9?0:1,to=phase<3?-1:phase<6?0:phase<9?1:0;
+   float phase=Math.Max(0,t-walkFrom)%12,from=phase<3?0:phase<6?-1:phase<9?0:1,to=phase<3?-1:phase<6?0:phase<9?1:0;
    float progress=Math.Max(0,Math.Min(2,(phase%3-.93f)/.92f));
    int pair=progress<1?0:1;
    float walk=(progress-pair)*2;
@@ -306,11 +306,11 @@ sealed class CornerRig : IDisposable {
  }
  public PointF Handle;
  public SizeF Grip;
- public void Draw(Graphics g,Layout layout,float time,float u,float v,float ex,float ey,float blink,float hit,float level,bool held){
+ public void Draw(Graphics g,Layout layout,float time,float u,float v,float ex,float ey,float blink,float hit,float level,bool held,float walkFrom=0){
    g.SetClip(layout.Area,CombineMode.Intersect);
    g.TranslateTransform(layout.Origin.X,layout.Origin.Y);g.ScaleTransform(layout.Unit,layout.Unit);
    g.InterpolationMode=InterpolationMode.Bilinear;
-   var p=Motion.At(time,hit,held?0:layout.Travel);
+   var p=Motion.At(time,hit,held?0:layout.Travel,walkFrom);
    Handle=new PointF(layout.Origin.X+layout.Unit*(Id==13?-10:p.X),layout.Origin.Y+layout.Unit*(Id==13?-175:0));
    Grip=Id==13?new SizeF(66*layout.Unit,110*layout.Unit):new SizeF((Id==17?66:Id==14?69:80)*layout.Unit,(Id==17?119:118)*layout.Unit);
    if(Id==13){
