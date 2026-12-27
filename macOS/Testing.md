@@ -12,7 +12,7 @@ On a physical Mac, check click-through and focus while rapidly switching apps, t
 
 ## Snowfall and Snow Puff
 
-The Apple renderer advances a bounded snowbank in design points, using elapsed time for the plow and wind. Snow stays inside the wallpaper. Tests cover two automatic passes at slow and fast cadences, wind reversal, clearing the bank and a mid-pass snapshot. The soft character uses a low pivot, a two-beat cushion pulse and two arm layers attached to the cushion. The fur is baked into the four layers in models/13.bin. To regenerate all shared portraits on Windows with Node, Edge and .NET Framework, run `npm ci` then `node render.mjs all` inside models.
+The Apple renderer advances a bounded snowbank in design points, using elapsed time for the plow and wind. Snow stays inside the wallpaper. Tests cover two automatic passes at slow and fast cadences, wind reversal, clearing the bank and a mid-pass snapshot. The soft character uses a low pivot, a two-beat cushion pulse and two arm layers attached to the cushion. The fur is baked into the four layers in models/13.bin. The bear has a separate seven-entry texture pack in models/14.bin with a torso, grip and gaze layers. The committed pack needs no build-time access to the original portrait. To regenerate the two human portraits and Snow Puff on Windows with Node, Edge and .NET Framework, run `npm ci` then `node render.mjs all` inside models.
 
 ## Reproduce
 
