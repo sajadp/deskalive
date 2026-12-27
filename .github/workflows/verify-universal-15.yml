@@ -1,0 +1,39 @@
+name: DeskAlive 0.1.2 on Apple silicon with macOS 15
+on:
+  push:
+    branches: [release/pack-0.9.0]
+    paths: ['.github/workflows/verify-universal-15.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the archive produced by the Intel job
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52032643649
+          name: DeskAlive-macOS-Universal-Preview
+      - name: Check the release ZIP and exercise the native arm64 slice
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          shasum -a 256 -c SHA256SUMS.txt
+          echo 'dccc51ccf2108ed345da89dac0bdd6e83391db1208cca9571f576cce5deace59  DeskAlive-macOS-Preview.zip' | shasum -a 256 -c -
+          ditto -x -k DeskAlive-macOS-Preview.zip .
+          codesign --verify --strict DeskAlive.app
+          xcrun lipo DeskAlive.app/Contents/MacOS/DeskAlive -verify_arch arm64 x86_64
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
+          ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Mac-evidence-Apple15
+          path: Evidence
+          retention-days: 7
