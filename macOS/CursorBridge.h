@@ -14,7 +14,7 @@ typedef struct {
 DAActor *_Nullable DAActorCreate(void);
 void DAActorDestroy(DAActor *_Nonnull actor);
 DAPose DAAdvance(DAActor *_Nonnull actor, CGPoint cursor, CGRect area, CGRect menu, float unit, float seconds,
-                 int32_t buttons, int32_t scroll, bool typing, bool reduced);
+                 int32_t buttons, int32_t scroll, bool typing, bool reduced, bool bird);
 CGImageRef _Nullable DAImage(DAActor *_Nonnull actor, int32_t kind, float pixelsPerUnit, bool effects,
                              bool bones) CF_RETURNS_RETAINED;
 #ifdef __cplusplus

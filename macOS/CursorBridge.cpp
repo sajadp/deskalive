@@ -60,28 +60,38 @@ struct Quartz {
         color(c);
         CGContextFillRect(ctx, CGRectMake(x, y, w, h));
     }
-    void effects(const companion::CursorMotion &m) {
+    void effects(const companion::CursorMotion &m, int kind) {
         float t = m.Time();
         if (m.Dizzy() > 0) {
-            for (int i = 0; i < 3; ++i) {
-                float a = t * 7 + i * 2.0944f, x = cosf(a) * 20, y = -33 + sinf(a) * 6,
-                      r = 4 * fminf(1, m.Dizzy() * 3);
-                begin(x - r, y);
-                line(x + r, y);
-                stroke(0xffbc2b, 2);
-                begin(x, y - r);
-                line(x, y + r);
-                stroke(0xffbc2b, 2);
+            float size = m.Stars();
+            for (int i = 0; i < 3 && size > 0; ++i) {
+                float a = (2.1f - m.Dizzy()) * 6.8f + i * 2.0944f;
+                float x = (kind == 2 ? 0 : m.FallSide() * 22) + cosf(a) * 17;
+                float y = (kind == 2 ? -48 : -26) + sinf(a) * 4, r = (5.3f + sinf(a)) * size;
+                if (r < .1f) continue;
+                begin(x + r * cosf(a * .6f), y + r * sinf(a * .6f));
+                for (int j = 1; j <= 10; ++j) {
+                    float angle = a * .6f + j * .62831853f, k = (j % 2 ? .49f : 1) * r;
+                    line(x + k * cosf(angle), y + k * sinf(angle));
+                }
+                fill(0xffbf22);
+                dot(0xfff1d8, x - .1f * r, y - .12f * r, r * .29f, r * .29f);
             }
         } else if (m.Joy() > 0) {
-            float k = 1 - m.Joy() / 1.2f, x = 23 + 4 * sinf(7 * t), y = -20 - k * 21;
-            save();
-            CGContextSetAlpha(ctx, sinf(3.14f * k));
-            begin(x, y + 6);
-            cubic(x - 13, y - 1, x - 4, y - 10, x, y - 3);
-            cubic(x + 4, y - 10, x + 13, y - 1, x, y + 6);
-            fill(0xff517a);
-            restore();
+            for (int j = 0; j < 3; ++j) {
+                float z = (1.2f - m.Joy() - j * .14f) / .92f;
+                if (z <= 0 || z >= 1) continue;
+                float pulse = sinf(z * 3.141593f), r = (j == 1 ? 7 : 5) * (.5f + .5f * pulse);
+                save();
+                translate((j - 1) * (12 + z * 20) + 3 * sinf(z * 6 + j), -21 - z * 38);
+                scale(r, r);
+                CGContextSetAlpha(ctx, fminf(1, 2 * pulse));
+                begin(0, 1);
+                cubic(-2, -.22f, -.64f, -1.6f, 0, -.59f);
+                cubic(.64f, -1.6f, 2, -.22f, 0, 1);
+                fill(0xff517a);
+                restore();
+            }
         } else if (m.Nap() > .7f) {
             float a = fmodf(t * .63f, 1), y = -12 - 24 * a;
             save();
@@ -193,9 +203,10 @@ struct DAActor {
 DAActor *DAActorCreate() { return new (std::nothrow) DAActor{}; }
 void DAActorDestroy(DAActor *a) { delete a; }
 DAPose DAAdvance(DAActor *a, CGPoint p, CGRect bounds, CGRect menu, float unit, float dt, int32_t buttons,
-                 int32_t wheel, bool typing, bool reduced) {
+                 int32_t wheel, bool typing, bool reduced, bool bird) {
     auto &m = a->motion;
     m.reduced = reduced;
+    m.Bird = bird;
     m.Step({float(p.x), float(p.y)}, localRect(bounds), unit, dt, buttons, wheel, typing, localRect(menu));
     return {m.X(), m.Y(), m.Idle(), m.Held(), m.Curl(), m.Paw(), m.Keyboard(), m.Animating(), m.Sleeping()};
 }
@@ -212,11 +223,11 @@ CGImageRef DAImage(DAActor *a, int32_t kind, float scale, bool effects, bool bon
     q.scale(scale, -scale);
     a->rig.Paint(kind, bones);
     if (effects && !a->motion.reduced)
-        q.effects(a->motion);
+        q.effects(a->motion, kind);
     a->outline();
     CGContextSetBlendMode(q.ctx, kCGBlendModeDestinationOver);
-    float shadow = 1 - .45f * a->motion.RollJump() - .28f * a->motion.Flight();
-    q.dot(0x1d1432, 0, 28, (20 + 4 * a->motion.Walk()) * shadow, 3, .14f * shadow);
+    float shadow = 1 - .45f * a->motion.RollJump() - .28f * a->motion.Flight() - .045f * a->motion.Hop();
+    q.dot(0x1d1432, 0, 28, (20 + 4 * a->motion.Walk() + 14 * a->motion.Faint()) * shadow, 3, .14f * shadow);
     q.restore();
     return CGBitmapContextCreateImage(q.ctx);
 }

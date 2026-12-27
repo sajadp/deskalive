@@ -73,7 +73,12 @@ template <class Canvas> struct PetRig {
     static constexpr int white = 0xffffff, cream = 0xfff2d6, ink = 0x352234, rose = 0xff9285;
     int kind, fur, trim, line;
     float walk, phase, run, rest, board, sn, co, look, front, ht, span;
-    float grip, tuck, attack, wind, weight;
+    float grip, tuck, attack, wind, weight, dip, air;
+    float pitchBill, lie, fall;
+    V billVector;
+    float WingHit(int side) {
+        return (m.Both() || side < 0) ? m.Strike(side) * (1 - tuck) * (1 - board) : 0;
+    }
     // Pitch turns the markings and limbs around the body in a head-on roll.
     // A profile roll uses the screen-plane rotation instead.
     float pitch, depthTuck, headDepth;
@@ -254,6 +259,7 @@ template <class Canvas> struct PetRig {
                                                       P((dog ? 3 : 15) * sign, 14), k);
                 a = Mix(a, wrapped, tuck);
             }
+            if (lie > 0) a = Mix(a, root + P(fall * (dog ? 24 : 37) * k, -8 * S(k * 2.4f) + k * 5 * m.Kick()), lie);
             spine[j] = a;
             if (j % 3 == 0)
                 Link(spine[j - 3], a, 0xab65ee);
@@ -310,6 +316,10 @@ template <class Canvas> struct PetRig {
             V loose = anchor + joints.Move(side < 0 ? 21 : 22, pad - anchor, time, 59, .87f);
             pad = Mix(pad, loose, .55f * (1 - slap) * bigger(ready, slap));
             pad = Mix(pad, Key(side), board);
+        }
+        if (lie > 0) {
+            float kick = m.Kick() * (fore ? 4 : -5);
+            pad = Mix(pad, anchor + P(side * 3 + (fore ? 1 : -4) * fall, (fore ? 14 : 17) + side * 2 + kick), lie);
         }
         pad = Mix(pad, anchor + P(side * 2 - (fore ? -3 : 3) * sn, fore ? 9 : 7), tuck);
         if (depthTuck > 0) {
@@ -439,6 +449,7 @@ template <class Canvas> struct PetRig {
         goal += P(i * flick * (rabbit ? 5 : 2) - m.Steer() * (rabbit ? 8 : 2),
                   flick * (dog ? -5 : 2) + m.Nap() * 8 + (rabbit ? 8 * m.Run() * magnitude(look) : 0));
         goal = Mix(goal, P(side * (rabbit ? 9 : 5) - look * 5, dog ? 9 : sheep ? 3 : rabbit ? -7 : -5), tuck);
+        if (lie > 0) goal = Mix(goal, P(i * 4 - 3 * fall, dog ? 12 : rabbit ? -18 : -9), lie);
         V tip = root + joints.Move(i < 0 ? 1 : 2, goal, time, rabbit ? 26 : dog ? 23 : 37, .62f);
         V middle = Mix(root, tip, .5f) + P(i * 2, -2);
         Link(head, head + root, 0x21c694);
@@ -484,7 +495,8 @@ template <class Canvas> struct PetRig {
         g.save();
         g.translate(head.x, head.y);
         ProjectFace();
-        g.rotate(12 * m.Curious() + 4 * m.Steer() + 3 * m.Joy() * S(time * 7) - 4 * look * m.Push());
+        g.rotate((12 * m.Curious() + 4 * m.Steer() + 3 * m.Joy() * S(time * 7) - 4 * look * m.Push()) *
+                 (1 - lie) - fall * lie * 89);
         float q = .048f * m.Landing() + .052f * wind - .032f * m.Flight();
         g.scale(1 + q, 1 - q);
         for (int i = -1; i <= 1; i += 2)
@@ -773,15 +785,18 @@ template <class Canvas> struct PetRig {
     // Wings share one uninterrupted contour. The three primaries fan out at
     // different lengths. The shoulder stays on the breast during a peck.
     void Wing(int side, bool duck, bool far) {
-        float hit = Work(side),
-              flap = duck ? .19f + .28f * S(phase + .54f * side) : 1.21f + .72f * S(time * 19);
-        float raise = walk * flap + m.Raise(side) * 1.55f + .34f * m.Curious() + .77f * m.Joy() +
+        float hit = WingHit(side),
+              flap = duck ? .19f + .28f * S(phase + .54f * side) : .46f + .34f * S(phase);
+        float raise = walk * flap + (side < 0 || m.Both() ? m.Raise(side) * 1.55f : 0) + .34f * m.Curious() + .77f * m.Joy() +
                       .15f * S(time * 2.7f + side);
         V a = Body(side * (duck ? 14 : 11), ht + (duck ? 6 : 4), 3);
         a += P(sn * hit * 4, hit * 3);
         V b = Body(side * ((duck ? 24 : 21) + 11 * S(raise)), ht + (duck ? 17 : 15) - 14 * (1 - C(raise)),
                    duck ? -14 : -13);
         b += P(-sn * (duck ? 5 : 3), 0);
+        // Phase offset and a longer downstroke keep the shoulder attached in flight.
+        float stroke = m.Beat() + (duck ? .16f : .09f) * side;
+        b = Mix(b, a + P(side * (15 + 4 * C(stroke)) - sn * 4, -4 + (duck ? 17 : 15) * S(stroke)), air);
         // A bird dips its chest and sweeps a short folded wing. The feather
         // tips fan around the joint, never through the eyes or the beak.
         V tap = Reach(side);
@@ -796,7 +811,7 @@ template <class Canvas> struct PetRig {
             b = Mix(b, Folded((x + 4) * side, 9, -6), depthTuck);
         }
         V t = a + joints.Move(side < 0 ? 17 : 18, b - a, time, duck ? 29 : 39, .69f);
-        t = Mix(t, b, bigger(depthTuck, bigger(board, hit)));
+        t = Mix(t, b, bigger(air * .78f, bigger(depthTuck, bigger(board, hit))));
         t = Within(a, t, Blend(duck ? 22 : 21, 17.5f, hit));
         V axis = t - a, across = Perp(Unit(axis)) * side;
         if (axis.x * axis.x + axis.y * axis.y < 4)
@@ -842,12 +857,33 @@ template <class Canvas> struct PetRig {
             Fill(0xef893c);
         }
     }
+    // The two jaws meet at the hot spot. The local bill vector is shared
+    // by the neck solver and the profile drawing.
+    V BillTip(bool duck){return P(look*(duck?15:12)+m.BillSide()*10,6.5f+1.6f*m.LookY());}
+    void CloseBill(bool duck){
+        V tip=BillTip(duck);
+        g.save();
+        g.translate(tip.x,tip.y);g.scale(m.BillSide(),1);
+        float open=3.4f*S(dip*3.141593f);
+        if(!duck){
+            Begin(-12,-2);B(-5,1,-9,10,-14,6);Q(-16,4,-12,-2);Fill(0xda2f46);
+        }
+        Begin(duck?-17:-12,-1);
+        Q(-9,duck?6:4,0,open);L(-1,-.8f+open);L(-10,-2);Fill(0xdd6623);
+        Begin(duck?-18:-14,-1);
+        Q(-13,duck?-8:-10,-6,-4);Q(-3,-2,0,-open);
+        Q(-7,1,-12,-.4f);Fill(duck?0xffb523:0xff9827);
+        Begin(-12,-.5f);Q(-6,.6f,0,-open);Stroke(0xad4920,.9f);
+        Dot(0xbc5721,-9,-3.1f,.86f,.55f);
+        g.restore();
+    }
     void BirdHead(bool duck) {
         g.save();
         g.translate(head.x, head.y);
         ProjectFace();
-        g.rotate((duck ? 14 : -9) * m.Curious() + 4 * m.Steer() + 3 * S(phase) * walk);
-        float turn = look, peck = magnitude(m.Paw()) + m.Keyboard() * .38f, dy = 1.6f * m.LookY();
+        float nod = (duck ? 14 : -9) * m.Curious() + 4 * m.Steer() + 3 * S(phase) * walk;
+        g.rotate(nod * (1 - dip) * (1 - lie) + 57.29578f * pitchBill - fall * lie * 92);
+        float turn = look, peck = dip + m.Keyboard() * .38f, dy = 1.6f * m.LookY();
         if (duck) {
             // A low forehead, swept quiff, generous white cheeks and a wide bill.
             Begin(-18, 3);
@@ -876,6 +912,11 @@ template <class Canvas> struct PetRig {
                       f = Sat(1.7f - i * turn * 1.44f);
                 Eye(x, 1 + dy, 3.8f * f, 4.15f, m.Facing());
                 Dot(0xffb5a1, x + 1.3f * i, 5.55f + dy, 3 * f, 1.43f);
+            }
+            if (dip > .04f) {
+                CloseBill(true);
+                g.restore();
+                return;
             }
             float x0 = turn * 15, y = dy + 4.4f;
             Begin(x0 - 8, y + 1);
@@ -931,6 +972,11 @@ template <class Canvas> struct PetRig {
                 Stroke(ink, .98f);
                 Dot(0xf99857, x + i * 2, 4.5f + dy, 1.94f * f, 1.22f);
             }
+            if (dip > .04f) {
+                CloseBill(false);
+                g.restore();
+                return;
+            }
             float x0 = turn * 12, y = dy + 4;
             Begin(x0, y);
             B(x0 + 10, y + 6, x0 - 5, y + 15, x0 - 3.5f, y + 8);
@@ -951,8 +997,10 @@ template <class Canvas> struct PetRig {
             float travel, lift;
             StepArc(phase + (i < 0 ? 3.141593f : 0), run, walk, travel, lift);
             V root = Body(7 * i, ht + 13, 0),
-              toe = Body(i * (duck ? 9 : 6), 26 - lift * .56f - 5 * m.Flight() - 6 * m.Curl(),
+              toe = Body(i * (duck ? 9 : 6), 26 - lift * .56f - 5 * bigger(m.Flight(), air) - 6 * m.Curl(),
                          travel * .7f + 2);
+            toe = Mix(toe, root + P(i * 2 - sn * 7, 7 + S(m.Beat() - .55f)), air);
+            if (lie > 0) toe = Mix(toe, root + P(i * 4 + fall * 3, 18 + i * 2 + i * 3 * m.Kick()), lie);
             toe = Mix(toe, root + P(i * 2, 3), tuck);
             if (depthTuck > 0) {
                 root = Mix(root, Folded(i * 6, 9, 0), depthTuck);
@@ -986,15 +1034,15 @@ template <class Canvas> struct PetRig {
         bool duck = kind == 5;
         float y = ht + (duck ? 9 : 7);
         int near = sn > 0 ? -1 : 1;
-        bool rear = magnitude(sn) > .31f && board < .01f && Work(-near) < .01f;
+        bool rear = magnitude(sn) > .31f && board < .01f && WingHit(-near) < .01f;
         bool feetAbove = depthTuck > .6f && Folded(0, 15, 3).z > 3;
         if (!feetAbove)
             BirdFeet(duck);
-        float side = -sn;
+        float side = Blend(-sn, fall, lie);
         if (!duck) {
             g.save();
             g.translate(14 * side, y - 1);
-            g.rotate(side * (72 + 6 * S(time * 3)));
+            g.rotate(side * (72 + 6 * S(time * 3) + 42 * lie));
             Begin(-8, 0);
             Q(-11, -22, -3, -21);
             Q(0, -21, -1, -11);
@@ -1083,6 +1131,7 @@ template <class Canvas> struct PetRig {
         V coil = P(side * (20 - 5 * slot), ht + 4 + slot * 3);
         if (depthTuck > 0)
             coil = Folded(side * (20 - 5 * slot), 8 + slot * 3, -4 + slot * 3);
+        if (lie > 0) tip = Mix(tip, P(side * (30 - slot * 6), 16 + slot * 6 + 5 * curl * m.Kick()), lie);
         tip = Mix(tip, coil, tuck);
         tip = Within(a, tip, work ? 43 : 39);
         if (tip.x * tip.x + tip.y * tip.y > 3721)
@@ -1231,12 +1280,18 @@ template <class Canvas> struct PetRig {
         board = m.Keyboard();
         phase = m.Phase();
         rest = bigger(m.Sit(), board);
+        lie = m.Faint();
+        fall = m.FallSide();
+        rest *= 1 - lie;
         tuck = m.Curl() * (1 - board);
         grip = m.Held() * (1 - board) * (1 - tuck);
         attack = bigger(magnitude(m.Paw()) * (1 - tuck) * (1 - board), grip);
+        dip = bird && !m.Both() && m.Paw() >= 0 ? bigger(bigger(0, m.Paw()) * (1 - tuck) * (1 - board), grip) : 0;
+        air = bird ? m.Flap() * (1 - tuck) * (1 - board) * (1 - attack + dip) * (1 - m.Faint()) : 0;
         wind = m.Windup() * (1 - tuck) * (1 - grip) * (1 - board);
         weight = WeightShift() * (1 - tuck) * (1 - grip) * (1 - board);
-        walk = m.Walk() * (1 - board) * (1 - tuck) * (1 - m.Plant());
+        if (bird && !m.Both() && m.Raise(1) > 0) weight = 0;
+        walk = m.Walk() * (1 - m.Faint()) * (1 - board) * (1 - tuck) * (1 - m.Plant());
         run = m.Gallop() * walk * (1 - grip);
         fur = kind == 0   ? 0xff9634
               : kind == 1 ? 0xe9a046
@@ -1260,6 +1315,10 @@ template <class Canvas> struct PetRig {
             yaw += tuck * (float)atan2(S(locked - yaw), C(locked - yaw));
             neck += tuck * (float)atan2(S(locked - neck), C(locked - neck));
         }
+        if (m.Dizzy() > 0) {
+            yaw += m.Faint() * (float)atan2(-S(yaw), C(yaw));
+            neck += m.Faint() * (float)atan2(-S(neck), C(neck));
+        }
         float orient = octo ? .35f : bird ? .93f : 1;
         if (octo || bird) {
             yaw = orient * S(yaw);
@@ -1276,6 +1335,10 @@ template <class Canvas> struct PetRig {
         }
         look = S(neck);
         front = C(neck);
+        if (lie > 0 && !octo) {
+            sn = Blend(sn, -fall * (bird ? .37f : .82f), lie);
+            co = sqrtf(bigger(0, 1 - sn * sn));
+        }
         float sway = S(phase) * walk, bounce = .5f * (1 - C(2 * phase - .65f)) * walk,
               bound = .5f * (1 - C(phase - 1.6f)) * walk;
         ht = .8f * S(3 * time) + 3 * m.Landing() - 2 * wind + (bird ? 2 : 1) * attack -
@@ -1285,14 +1348,19 @@ template <class Canvas> struct PetRig {
               : bird   ? bounce * 2
                        : Blend(2 * bounce, bound * 7, run);
         ht = Blend(ht - m.Pounce() * 5, 0, tuck);
+        if (air > 0) ht -= air * (3 + 1.6f * S(m.Beat() - .55f));
+        if (m.Dizzy() > 0) ht = Blend(ht + 4 * m.Crouch(), bird ? (kind == 5 ? -9 : -7) : 0, lie);
         float roll = (headOn     ? 0
                       : axis > 0 ? turn
                                  : -turn) +
-                     (kind == 5 ? .16f : .038f) * sway + .11f * S(17 * time) * m.Dizzy() + .037f * m.Paw() +
+                     (kind == 5 ? .16f : .038f) * sway + .075f * S(17 * time) * m.Dizzy() + .037f * m.Paw() +
                      .112f * weight + (octo ? .17f : .025f) * m.DriftX() - .078f * m.Steer();
+        roll *= 1 - dip;
+        if (m.Dizzy() > 0) roll = roll * (1 - lie) + m.Flip();
         cs = C(roll);
         ss = S(roll);
-        liftOff = m.RollJump() * 9 + wind * (m.Both() ? 7 : 1.1f);
+        liftOff = m.RollJump() * 9 + m.Hop() + wind * (m.Both() ? 7 : 1.1f);
+        liftOff -= (octo ? 0 : bird ? 11 : 13) * lie * lie;
         span = (bird || octo ? 3
                 : rabbit     ? 10
                              : 13 + run * 3 * C(phase) + 1.4f * m.Push()) *
@@ -1307,7 +1375,11 @@ template <class Canvas> struct PetRig {
             hip = Mix(hip, headOn ? Folded(0, 1, -6) : P(-6 * Side(), 5), tuck);
             chest = Mix(chest, headOn ? Folded(0, 2, 6) : P(4 * Side(), 2), tuck);
         }
-        float nod = (kind == 4 ? 4 * attack : 3 * attack + grip) + board * (1.3f * S(m.TypingBeat() * 2) + 1);
+        if (lie > 0) {
+            hip = Mix(hip, P(fall * 10, 0), lie);
+            chest = Mix(chest, P(-fall * 8, 1), lie);
+        }
+        float nod = (bird ? 4 * dip : 3 * attack + grip) + board * (1.3f * S(m.TypingBeat() * 2) + 1);
         float baseY = octo ? -7 : bird ? kind == 5 ? -9 : -12 : -12 - 5 * rest;
         head = Body(0,
                     baseY + ht + (bird || octo ? 6 : 19) * m.Nap() + nod + 3 * m.Stretch() + 5 * tuck +
@@ -1318,6 +1390,25 @@ template <class Canvas> struct PetRig {
         if (!headOn && !bird && !octo)
             head = Mix(head, P(5 * Side(), -6), tuck);
         head = chest + joints.Move(0, head - chest, time, 41, .79f);
+        pitchBill=0;
+        if(dip>0){
+            // Ground peck with planted feet. Lifting the object raises the neck
+            // while the closed mandibles stay on the original grab point.
+            float sign=m.BillSide(),ax=m.AimX(),ay=m.AimY()+liftOff;
+            look=Blend(look,sign*.86f,dip);
+            pitchBill=sign*dip*(.97f-.92f*grip);
+            V d=BillTip(kind==5);
+            billVector=P(d.x*C(pitchBill)-d.y*S(pitchBill),d.y*C(pitchBill)+d.x*S(pitchBill));
+            V aim=P(ax*cs+ay*ss,ay*cs-ax*ss);
+            head=Mix(head,Within(chest,aim-billVector,23),dip);
+        }
+        if(lie>0){
+            // Place the cheek next to the shoulder. The back, not the crown,
+            // supports the body. Let the head untuck before the feet return.
+            V cheek=octo?P(-5*fall,-5):P(-fall*(bird?18:21),bird?1:3);
+            cheek.y+=2*m.Kick()+2*S(3.141593f*lie);
+            head=Mix(head,cheek,lie);
+        }
         headDepth = Blend(1, C(pitch - .36f), depthTuck);
         if (depthTuck > 0)
             head = Mix(head, Folded(0, -6, 16), depthTuck);

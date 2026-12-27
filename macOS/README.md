@@ -4,7 +4,7 @@ Toss a ball of yarn to a kitten. Skim the lake under the northern lights. Or giv
 
 **11 interactive wallpapers · Apple silicon and Intel · English and فارسی**
 
-**[Download the Mac preview · 0.1.2](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.2-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
+**[Download the Mac preview · 0.1.3](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Verify the ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/SHA256SUMS.txt) &nbsp; · &nbsp; [Release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.3-preview.1) &nbsp; · &nbsp; [فارسی](#فارسی)
 
 > **Before you download**  
 > This preview targets macOS 13 or later. It has a local test signature and hasn’t been signed with an Apple Developer ID or notarized by Apple. Gatekeeper may block it. Keep macOS security protections enabled. [How Apple checks downloaded apps](https://support.apple.com/en-us/102445)
@@ -16,6 +16,8 @@ Toss a ball of yarn to a kitten. Skim the lake under the northern lights. Or giv
 ## Meet the new cast
 
 Open **Desk Pals** and choose one character. The thirsty bear stays in the lower-right corner. Click the bear for a big sip. The capybara, chick and coffee cat start in the middle. Drag the body to place it, then watch it take a few small steps near that spot. Each display remembers your placement. Milo and Miro have new outfits. In Snowfall, a plow clears the bank automatically. If your previous wallpaper was Snow Puff, the bear will appear in its place.
+
+**New in 0.1.3** · Click the black cat to spill its coffee. A short left click makes the hen and duck bend down to peck. Drag and they hold on with their beaks. Right-click for a wing tap, or move quickly to see them flap. Trace a fast circle to send any pet tumbling onto its back. With effects on, a double-click sends hearts.
 
 Open **Cursor pet** and choose a cat, dog, rabbit, octopus, duck, hen or sheep. Enable **Show across apps** and choose **Save and activate**. Scroll to roll, drag for a helping paw, or start typing to bring out a tiny keyboard. The companion starts off and can run independently of your wallpaper. Its typing reaction uses elapsed time since key activity. It does not read key codes or text.
 
@@ -39,20 +41,20 @@ These frames come from the Mac renderer. The islands use sample icon positions. 
 ## Privacy and weekly activity
 
 - **Offline wallpapers.** All 11 scenes are bundled. No account, microphone or screen recording permission is needed.
-- **Weekly activity in 0.1.2.** Studio explains this before the first activation. Preview alone sends nothing. With an active, visible wallpaper, the app automatically reports the platform (macOS), a first-report flag and a random receipt that changes each Monday UTC. Offline use still works. A retry in the same week reuses the receipt. The service sees your connection IP. Receipts expire after about three weeks. Only [aggregate counts](https://github.com/sajadp/deskalive/blob/main/STATS.md) are public. No device ID, file names or screenshots are sent. The [older 0.1.0 build](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) sends no usage reports.
+- **Weekly activity in 0.1.3.** Studio explains this before the first activation. Preview alone sends nothing. With an active, visible wallpaper, the app automatically reports the platform (macOS), a first-report flag and a random receipt that changes each Monday UTC. Offline use still works. A retry in the same week reuses the receipt. The service sees your connection IP. Receipts expire after about three weeks. Only [aggregate counts](https://github.com/sajadp/deskalive/blob/main/STATS.md) are public. No device ID, file names or screenshots are sent. The [older 0.1.0 build](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.0-preview.1) sends no usage reports.
 - **Finder alignment is optional.** In Persian Gulf, Glow Lagoon or Polar Light, click **Align with Finder** to request icon positions once. macOS may ask for Automation permission. DeskAlive keeps up to 80 positions per display in memory. It doesn’t request file names or move files. After rearranging icons, click again to refresh or choose **Original layout** to clear the alignment.
 - **Your photos stay local.** DeskAlive remembers the path to the background you choose. Exported Mac presets omit photo paths and login settings.
 
 ## How the preview was tested
 
-The [Universal ZIP](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.2-preview.1) was checked on Intel and Apple silicon with macOS 26. The [automated run](https://github.com/sajadp/deskalive/actions/runs/52032643649) covers the four Desk Pals, per-display position bounds, simulated drags during frame-rate changes, the shared cursor rig and a wallpaper window on one hosted display. It does not simulate a human dragging across a real Finder desktop.
+The [release notes](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.3-preview.1) link to the checks for this Universal ZIP. Automated tests cover simulated input, the coffee splash and per-display placement. Physical multi-monitor setups and dragging windows on a real Finder desktop still need hands-on testing.
 
 The preview scales its animation budget on battery. The tests included 1,365 pet frames per architecture, a click-through panel and the English and Persian controls. Short synthetic samples on hosted Macs do not establish laptop battery life or physical multi-monitor behavior. Finder alignment used sample coordinates. Feedback on Finder, Spaces, external displays and macOS 13–14 is especially useful.
 
 <details>
 <summary>Check the download and inspect the source</summary>
 
-Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
+Download [SHA256SUMS.txt](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/SHA256SUMS.txt) into the same folder as the original ZIP. In Terminal, open that folder and run
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -60,7 +62,7 @@ shasum -a 256 -c SHA256SUMS.txt
 
 A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks file integrity. Apple signing and notarization are separate checks.
 
-[Source for 0.1.2](https://github.com/sajadp/deskalive/tree/macos-v0.1.2-preview.1/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/macos-v0.1.2-preview.1/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/52032643649)
+[Source for 0.1.3](https://github.com/sajadp/deskalive/tree/macos-v0.1.3-preview.1/macOS) · [Build and test instructions](https://github.com/sajadp/deskalive/blob/macos-v0.1.3-preview.1/macOS/Testing.md) · [Automated run](https://github.com/sajadp/deskalive/actions/runs/52032643649)
 
 </details>
 
@@ -68,7 +70,7 @@ A matching file prints `DeskAlive-macOS-Preview.zip: OK`. The checksum checks fi
 
 The Mac preview uses Swift, SwiftUI, AppKit and Core Animation. Some interactions differ. Position the Persian rug in Studio and hover over a corner to fold it. Snow stays inside the wallpaper. Window kitten, audio reactions, video export and a single wallpaper spanning multiple screens are currently available on [Windows](https://github.com/sajadp/deskalive/tree/main) only.
 
-[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.2%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
+[**Report a Mac issue**](https://github.com/sajadp/deskalive/issues/new?title=%5BMac%200.1.3%5D%20) with your Mac model, macOS version, display count and what happened in Studio or on the desktop. Please hide personal files in screenshots.
 
 ## فارسی
 
@@ -78,9 +80,11 @@ The Mac preview uses Swift, SwiftUI, AppKit and Core Animation. Some interaction
 
 در «رفقای میز» یکی از چهار شخصیت را انتخاب کن. خرس پایینِ سمت راست می‌ماند و با کلیک یک جرعهٔ بزرگ می‌نوشد. کاپیبارا، جوجه و گربهٔ قهوه‌خور از وسط صفحه شروع می‌کنند. بدن هرکدام را با ماوس بکش و جای دلخواهت رها کن. جای آن‌ها برای هر نمایشگر جدا ذخیره می‌شود. این کارت جایگزین غول برفی شده است. در «همراه ماوس» یکی از هفت حیوان را انتخاب کن، «نمایش روی برنامه‌ها» را روشن کن و «ذخیره و فعال‌سازی» را بزن. همراه مستقل از والپیپر کار می‌کند. واکنش به تایپ فقط از زمان آخرین ورودی استفاده می‌کند و متن تایپ‌شده را نمی‌خواند.
 
-در نسخهٔ ۰٫۱٫۲ قبل از اولین فعال‌سازی، برنامه دربارهٔ گزارش هفتگی توضیح می‌دهد. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. وقتی والپیپر فعال و قابل‌مشاهده باشد، نام سیستم‌عامل، اولین گزارش بودن و یک کد تصادفی هفتگی به‌صورت خودکار ارسال می‌شوند. کد هر دوشنبه به وقت جهانی عوض می‌شود و بعد از حدود سه هفته از سرور حذف می‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. شناسهٔ دستگاه، نام فایل و تصویر صفحه ارسال نمی‌شود. فقط مجموع آمار عمومی است. نسخهٔ ۰٫۱٫۰ گزارش فعالیت ندارد.
+روی گربهٔ سیاه کلیک کن تا قهوه‌اش بریزد. مرغ و اردک با کلیک چپ به زمین نوک می‌زنند و موقع کشیدن با نوک می‌گیرند. با راست‌کلیک از بالشان استفاده می‌کنند. ماوس را تند حرکت بده تا پر بزنند. یک دایرهٔ سریع بکش تا همراهت به پشت بیفتد. اگر افکت‌ها روشن باشند، با دوبار کلیک برایت قلب می‌فرستد.
 
-**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/SHA256SUMS.txt)
+در نسخهٔ ۰٫۱٫۳ قبل از اولین فعال‌سازی، برنامه دربارهٔ گزارش هفتگی توضیح می‌دهد. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرستد. وقتی والپیپر فعال و قابل‌مشاهده باشد، نام سیستم‌عامل، اولین گزارش بودن و یک کد تصادفی هفتگی به‌صورت خودکار ارسال می‌شوند. کد هر دوشنبه به وقت جهانی عوض می‌شود و بعد از حدود سه هفته از سرور حذف می‌شود. سرور هنگام اتصال نشانی آی‌پی را می‌بیند. شناسهٔ دستگاه، نام فایل و تصویر صفحه ارسال نمی‌شود. فقط مجموع آمار عمومی است. نسخهٔ ۰٫۱٫۰ گزارش فعالیت ندارد.
+
+**[دانلود نسخهٔ آزمایشی مک برای هر دو نوع پردازنده](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/DeskAlive-macOS-Preview.zip)** · [بررسی سلامت فایل](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/SHA256SUMS.txt)
 
 برنامه هنوز امضای رسمی توسعه‌دهنده و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. تنظیمات امنیتی را روشن نگه دار.
 

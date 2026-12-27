@@ -45,6 +45,12 @@ func checkPalDrag() {
         v.finish()
         v.stop()
         check(commits == (id == 13 ? 0 : 1),"retimed drag or pinned bear \(id)")
+        if id == 17 {
+            check(v.world.pal.spill == nil,"drag should not splash")
+            v.begin(p)
+            v.finish()
+            check(v.world.pal.spill != nil && commits == 1,"cat tap splashes without a placement")
+        }
         if id == 13 {continue}
         var loaded = try! JSONDecoder().decode(Profile.self,from:JSONEncoder().encode(saved))
         check(loaded.scene == 25 && loaded.safe,"scheduled scene unchanged \(id)")
@@ -140,6 +146,28 @@ func runTests() {
             }
             let b = screenshot(canvas,folder.appendingPathComponent("\(id)-b.png"))
             check(a != b,"scene changes \(id)")
+            if id == 17 {
+                let t = canvas.motion.time
+                canvas.pal.tap(id,t)
+                let spill = canvas.pal.spill!
+                check(CoffeeSpill.vx.count == 9 && CoffeeSpill.vy.count == 9,"nine drops")
+                for i in CoffeeSpill.vx.indices {
+                    let rise = spill.sample(i,0.17)!, crest = spill.sample(i,0.51)!
+                    check(rise.point.y < spill.start.y && crest.r > 0 && spill.sample(i,1.5) == nil,"drop path")
+                }
+                canvas.pal.tap(id,t+0.1)
+                check(canvas.pal.hit == t,"coffee cooldown")
+                for _ in 0..<6 {canvas.draw(size,p,nil,1/30,eco:false)}
+                check(canvas.nodes["coffeeRain"]?.isHidden == false && canvas.nodes["drop8"]?.isHidden == false,"visible drops")
+                _ = screenshot(canvas,folder.appendingPathComponent("coffee-spill.png"))
+                let n = canvas.nodes.count
+                for _ in 0..<50 {canvas.draw(size,p,nil,1/30,eco:false)}
+                check(canvas.pal.spill == nil && canvas.nodes["coffeeRain"]?.isHidden == true,"coffee settles")
+                let again = canvas.motion.time
+                canvas.pal.tap(id,again)
+                canvas.draw(size,p,nil,1/30,eco:false)
+                check(canvas.pal.hit == again && canvas.nodes.count == n,"reuse splash layers")
+            }
             check(canvas.nodes.count < 120,"bounded layer count \(id)")
             for sz in [CGSize(width:384,height:768),CGSize(width:1024,height:360),CGSize(width:512,height:512)] {
                 canvas.draw(sz,p,nil,5,eco:true)

@@ -74,6 +74,19 @@ func checkPets(_ folder: URL) {
     }
     print("PASS pet click, drag, scroll, typing, return and Reduce Motion at 30/60/120 Hz")
 
+    // Exercise the Swift-to-C++ bridge and the two optional overlays.
+    for circle in [false,true] {
+        let demo = CompanionActor()!
+        for i in 0..<90 {
+            let a = Double(min(i,45)) * 9.15 / 60
+            let q = CGPoint(x:540 + 90*cos(a), y:410 + 90*sin(a))
+            let tap = !circle && (i == 45 || i == 55)
+            _ = demo.advance(circle ? q : p,area,1/60.0,unit:1,buttons:tap ? 1 : 0,bird:true)
+        }
+        let plain = demo.image(5,2,effects:false)!.dataProvider!.data!
+        let fx = demo.image(5,2,effects:true)!.dataProvider!.data!
+        precondition(!CFEqual(plain,fx),"missing stars or hearts")
+    }
     let n = 200
     let sheet = CGContext(data:nil,width:7*n,height:7*n,bitsPerComponent:8,bytesPerRow:0,
               space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -87,7 +100,7 @@ func checkPets(_ folder: URL) {
             let press: Int32 = j == 12 || (41..<76).contains(j) ? 1 : 0
             let pos = CGPoint(x:540+max(0,min(j-41,34))*7,y:410)
             _ = actor.advance(j>=76 ? p : pos,area,1/60.0,unit:1,buttons:press,
-                              scroll:j==84 ? 1 : 0,typing:j>=124)
+                              scroll:j==84 ? 1 : 0,typing:j>=124,bird:species == 4 || species == 5)
             guard let image = actor.image(species,2,effects:true,bones:false) else {fatalError("CG pet image")}
             precondition(image.width==296 && image.height==296)
             if let col = shots.firstIndex(of:j) {

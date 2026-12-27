@@ -45,9 +45,10 @@ final class Surface: NSView {
         start=nil
         if let position=world.pal.held {
             world.pal.held=nil
+            world.pal.spill=nil
             world.pal.walkFrom=world.motion.time
             place?(profile.scene,position)
-        } else {world.pal.hit=world.motion.time}
+        } else {world.pal.tap(profile.scene,world.motion.time)}
         changed=true
     }
     override func mouseUp(with event:NSEvent) {if preview && start != nil {move(local(event));finish()}}

@@ -39,8 +39,8 @@ final class CompanionActor {
     deinit { DAActorDestroy(handle) }
     func advance(_ cursor: CGPoint, _ area: CGRect, _ seconds: TimeInterval,
                  unit: CGFloat, buttons: Int32 = 0, scroll: Int32 = 0,
-                 typing: Bool = false, reduced: Bool = false, menu: CGRect = .zero) -> DAPose {
-        DAAdvance(handle,cursor,area,menu,Float(unit),Float(seconds),buttons,scroll,typing,reduced)
+                 typing: Bool = false, reduced: Bool = false, menu: CGRect = .zero, bird: Bool = false) -> DAPose {
+        DAAdvance(handle,cursor,area,menu,Float(unit),Float(seconds),buttons,scroll,typing,reduced,bird)
     }
     func image(_ species: Int, _ scale: CGFloat, effects: Bool, bones: Bool = false) -> CGImage? {
         DAImage(handle,Int32(species),Float(min(3.4,max(0.4,scale))),effects,bones)
@@ -336,7 +336,8 @@ final class CompanionDriver {
         guard let actor = actor else { return }
         let unit = settings.unit
         let pose = actor.advance(point,CGRect(origin:.zero,size:area.size),dt,unit:unit,buttons:buttons,
-                                 scroll:wheel,typing:typing,reduced:plan.reducedMotion,menu:menu)
+                                 scroll:wheel,typing:typing,reduced:plan.reducedMotion,menu:menu,
+                                 bird:settings.species == 4 || settings.species == 5)
         let moving = moved || pose.active || !menu.isEmpty
         // Sample cheaply for motion when idle. Rendering has its own slower clock.
         schedule(moving ? plan.petRate : min(20,plan.petRate))

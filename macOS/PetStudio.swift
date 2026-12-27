@@ -69,8 +69,8 @@ struct PetStudio: View {
                 Toggle(t("Effects","افکت‌ها"),isOn:$draft.effects)
                 Toggle(t("Type along","همراهی هنگام تایپ"),isOn:$draft.typing)
             }
-            Text(t("Click, drag or scroll in the preview. Typing uses activity timing only. No keys or text are read.",
-                   "در پیش‌نمایش کلیک کن، بکش یا اسکرول کن. برای تایپ فقط زمان فعالیت بررسی می‌شه. برنامه کلید یا متن رو نمی‌خونه."))
+            Text(t("Try a fast circle or double-click for hearts. Birds peck on left-click and tap a wing on right-click. Typing uses timing only. No keys or text are read.",
+                   "ماوس رو تند بچرخون یا برای قلب دوبار کلیک کن. پرنده با کلیک چپ نوک می‌زنه و با راست از بالش استفاده می‌کنه. برای تایپ فقط زمان فعالیت بررسی می‌شه. کلید یا متن خونده نمی‌شه."))
                 .font(.callout).foregroundColor(.secondary).fixedSize(horizontal:false,vertical:true)
             Divider()
             HStack {
@@ -198,7 +198,8 @@ final class PetStage: NSView {
             }
         }
         let u = 1.48*settings.unit
-        let pose = actor.advance(p,bounds,dt,unit:u,buttons:buttons,scroll:wheel,typing:typing,reduced:plan.reducedMotion)
+        let pose = actor.advance(p,bounds,dt,unit:u,buttons:buttons,scroll:wheel,typing:typing,reduced:plan.reducedMotion,
+                                 bird:settings.species == 4 || settings.species == 5)
         guard pose.active || now >= nextDraw else { return }
         var idle = plan
         idle.idle = true

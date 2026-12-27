@@ -1,11 +1,39 @@
 import AppKit
 import QuartzCore
 
+// Ballistic coffee in the local wallpaper coordinates, independent of the mug
+// after launch. Only the nine reusable layers are touched while spilling.
+struct CoffeeSpill {
+    static let vx: [Double] = [-88, -74, -61, -36, -13, 19, 44, 68, 90]
+    static let vy: [Double] = [220, 312, 268, 345, 213, 289, 330, 231, 275]
+    let start: CGPoint
+    let sip: Double
+    func sample(_ i: Int, _ age: Double) -> (point: CGPoint, r: Double, h: Double)? {
+        guard age >= 0, age < 1.46, Self.vx.indices.contains(i) else { return nil }
+        let x = start.x + Double(i-4)*4.7 + Self.vx[i]*age
+        let y = start.y - Self.vy[i]*age + 371.25*age*age
+        guard y < 146 else { return nil }
+        let r = 3.1 + Double(i*5%7)*0.47
+        let h = r*(1 + min(0.65, abs(age*742.5-Self.vy[i])/620))
+        return (CGPoint(x:x,y:y),r,h)
+    }
+}
+
 struct PalState {
     var home = CGPoint.zero
     var grip = CGRect.zero
     var held: CGPoint?
     var hit = -80.0
+    var spill: CoffeeSpill?
+    var rim = CGPoint(x:-35, y:0)
+    var shock = 0.0
+    mutating func tap(_ scene:Int,_ time:Double) {
+        if scene == 17 {
+            guard time-hit >= 0.7 else { return }
+            spill = CoffeeSpill(start:rim,sip:drink)
+        }
+        hit = time
+    }
     var walkFrom = 0.0
     var unit = 1.0, left = 0.0, right = 0.0, upL = 0.0, upR = 0.0
     var jump = 0.0, drink = 0.0, level = 0.0
@@ -25,6 +53,13 @@ struct PalState {
         let since = t-hit
         jump = since>=0 && since<0.76 ? sin(Double.pi*since/0.76) : 0
         drink = ease(min(sip,2-sip)*2.5)
+        if p.scene == 17, hit >= 0 {
+            jump = since >= 0 && since < 0.6 ? sin(.pi*since/0.6) : 0
+            shock = 1 - ease((since-1.1)/0.2)
+            let slow = (since-4).truncatingRemainder(dividingBy:6)
+            drink = since < 4 ? (spill?.sip ?? 0)*(1-ease(since/0.16)) : ease(min(slow,2-slow)*2.5)
+            if held != nil || since >= 1.46 { spill = nil }
+        }
         if p.scene == 13 {
             if since<1.32 {drink = max(drink,1.33*sin(Double.pi*since/1.32))}
             if since<1.32 || sip<2 {level = (level+dt*(since<1.32 ? 0.29 : 0.095)).truncatingRemainder(dividingBy:1)}
@@ -160,25 +195,47 @@ extension Canvas {
         let torso=palNode("sip",origin,364,812-(pal.lift+hop)/0.825,1,pal.roll+x*0.035)
         let body=palNode("cat",torso,-364,-812)
         for i in 0...1 {
-            let end=CGPoint(x:516+18*sin(t*2.6)+10*pal.jump*sin(t*14),y:726-pal.jump*25)
+            let wag = (1-pal.shock)*18*sin(t*2.6) + 10*pal.shock*sin(t*14)
+            let end=CGPoint(x:516+wag,y:726-pal.shock*25)
             palLine("tail\(i)",body,CGPoint(x:440,y:798),CGPoint(x:480,y:806),CGPoint(x:501,y:768),end,i == 0 ? 29 : 2.6,i == 0 ? 0x0b0b0d : 0xffffff)
         }
         palPart(1,body,250,465,3)
-        let up=pal.drink*(1-pal.jump)
+        let up=pal.drink
         for i in 0...1 {
             let eye=palNode("eye\(i)",body,i == 0 ? 308 : 395,578)
             eye.setAffineTransform(CGAffineTransform(scaleX:1,y:max(0.04,1-max(motion.blink,up*0.63))))
-            let d=64+10*pal.jump
+            let d=64+10*pal.shock
             disc("white\(i)",0,0,d,d,0xffffff,parent:eye)
-            disc("dot\(i)",17*x,17*(y*(1-up)+up*0.72),10-pal.jump*4,10-pal.jump*4,0x08080b,parent:eye)
+            disc("dot\(i)",17*x,17*(y*(1-up)+up*0.72),10-pal.shock*4,10-pal.shock*4,0x08080b,parent:eye)
         }
-        let hand=palNode("mug",body,321+22*up,690-48*up+3*pal.jump*sin(t*50),1,-0.279*up)
+        let shake = 3*pal.shock*sin(t*50)
+        let hand=palNode("mug",body,321+22*up,690-48*up+shake,1,-0.279*up-0.18*pal.jump)
+        pal.rim = hand.convert(CGPoint(x:0,y:-40),to:root)
         palPart(4,hand,-73,-58,3)
         for i in 0...2 {
             let u=(t*0.45+Double(i)/3).truncatingRemainder(dividingBy:1)
             let sx = -21-u*55+Double(i)*8,sy = -54-u*95
             let w=sin(t*3+Double(i)*2)*9
-            palLine("steam\(i)",hand,CGPoint(x:sx,y:sy),CGPoint(x:sx+w,y:sy-11),CGPoint(x:sx-w,y:sy-18),CGPoint(x:sx,y:sy-30),2.6,0xffffff,sin(Double.pi*u)*(1-up))
+            palLine("steam\(i)",hand,CGPoint(x:sx,y:sy),CGPoint(x:sx+w,y:sy-11),CGPoint(x:sx-w,y:sy-18),CGPoint(x:sx,y:sy-30),2.6,0xffffff,sin(Double.pi*u)*(1-up)*(1-pal.shock))
+        }
+        // Nodes are siblings of the entire cat, not children of the jumping torso.
+        if let spill = pal.spill {
+            let rain = palNode("coffeeRain",root,0,0)
+            rain.isHidden = false
+            for i in CoffeeSpill.vx.indices {
+                let key = "drop\(i)", glint = "shine\(i)"
+                guard let drop = spill.sample(i,t-pal.hit) else {
+                    nodes[key]?.isHidden = true
+                    nodes[glint]?.isHidden = true
+                    continue
+                }
+                let x = drop.point.x, y = drop.point.y, r = drop.r, h = drop.h
+                let alpha = min(1,(146-y)/18)
+                disc(key,x,y,2*r,2*h,0x56301c,alpha,parent:rain).isHidden = false
+                disc(glint,x-r*0.32,y-h*0.39,r*0.76,r*0.82,0xe29b54,0.88*alpha,parent:rain).isHidden = false
+            }
+        } else if let rain = nodes["coffeeRain"], !rain.isHidden {
+            rain.isHidden = true
         }
     }
 }

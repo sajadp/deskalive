@@ -44,6 +44,116 @@ struct CursorMotion {
     Rectangle monitor, oldMenu;
     int rail{};
     bool reduced = false;
+    // A turn is measured on short chords. Coalescing tiny samples keeps
+    // integer cursor coordinates from oscillating at high refresh rates.
+    bool Bird{};
+    float chordX{}, chordY{}, lastX{}, lastY{}, pathX{}, pathY{}, arc{}, arcTime{}, arcLength{}, sampleAge{};
+    float flap{}, flapPhase{}, flipSign = 1, releaseTime = -2;
+    Point released{};
+    static constexpr float FaintSeconds = 2.1f;
+    float Flap() const { return flap; }
+    float Beat() const { return flapPhase; }
+    float Rise() const { return Smooth(Clamp((FaintSeconds - dizzy - .07f) / .39f, 0, 1)); }
+    float Return() const { return Smooth(Clamp((.61f - dizzy) / .51f, 0, 1)); }
+    float Faint() const { return dizzy > 0 ? Rise() - Return() : 0; }
+    float FallSide() const { return flipSign; }
+    float BillSide() const { return headingX >= 0 ? 1 : -1; }
+    float Crouch() const {
+        if (dizzy <= 0) return 0;
+        return Sin(3.141593f * Clamp((FaintSeconds - dizzy) / .17f, 0, 1));
+    }
+    float Kick() const {
+        if (dizzy <= 0) return 0;
+        float k = Clamp((FaintSeconds - dizzy - .46f) / .62f, 0, 1);
+        return Sin(14 * k) * (1 - k) * (1 - k);
+    }
+    float Flip() const {
+        if (dizzy <= 0) return 0;
+        // Tip onto the back, settle, then rock up over the same shoulder.
+        return flipSign * (3.141593f * Faint() + .096f * Kick() - .12f * Crouch());
+    }
+    float Hop() const {
+        if (dizzy <= 0) return 0;
+        return 4 * Sin(3.141593f * Rise()) + 6 * Sin(3.141593f * Return()) + bigger(0, 3 * Kick());
+    }
+    float Stars() const {
+        if (dizzy <= 0) return 0;
+        return Smooth(Clamp((FaintSeconds - dizzy - .53f) / .21f, 0, 1)) * Smooth(Clamp((dizzy - .55f) / .23f, 0, 1));
+    }
+    void ClearArc() {
+        chordX = chordY = lastX = lastY = pathX = pathY = arc = arcTime = arcLength = sampleAge = 0;
+    }
+    void Swoon(float direction) {
+        dizzy = FaintSeconds;
+        flipSign = direction < 0 ? -1 : 1;
+        turns = gentle = 0;
+        twirlAge = pounceAge = 2;
+        joy = 0;
+        ClearArc();
+    }
+    void Circle(float dx, float dy, float dt) {
+        sampleAge += dt;
+        arcTime += dt;
+        if (sampleAge > .13f || arcTime > 1.18f || magnitude(dx) + magnitude(dy) > 230) ClearArc();
+        if (dx == 0 && dy == 0) return;
+        chordX += dx;
+        chordY += dy;
+        float length = Norm(chordX, chordY);
+        if (length < 6) return;
+        float turn = (lastX == 0 && lastY == 0) ? 0 :
+            atan2f(lastX * chordY - lastY * chordX, lastX * chordX + lastY * chordY);
+        if (magnitude(turn) > 1.65f || (arc * turn < 0 && magnitude(turn) > .62f)) {
+            ClearArc();
+            return;
+        }
+        arc += turn;
+        arcLength += length;
+        pathX += chordX;
+        pathY += chordY;
+        lastX = chordX;
+        lastY = chordY;
+        chordX = chordY = sampleAge = 0;
+        if (magnitude(arc) > 5.48f && arcLength > 155 && arcTime > .14f &&
+            arcLength > arcTime * 245 && Norm(pathX, pathY) < .22f * arcLength)
+            Swoon(arc);
+    }
+    void Reactions(Point p, float u, float dt, float dx, float dy, float distance, int buttons,
+                   bool blocked, bool reset) {
+        if (reset || reduced) {
+            flap = flapPhase = joy = 0;
+            twirlAge = 2;
+            releaseTime = -2;
+        }
+        if (blocked || buttons != 0) {
+            dizzy = 0;
+            turns = gentle = 0;
+            if (blocked || buttons != 1) releaseTime = -2;
+        }
+        // Confirm on release so a drag can never count as a second tap.
+        if (!blocked && previousButtons == 1 && buttons == 0) {
+            if (!pulling && clickAge < .32f && Norm(p.X - press.X, p.Y - press.Y) < 6 * u) {
+                if (t - releaseTime < .38f && Norm(p.X - released.X, p.Y - released.Y) < 10 * u) {
+                    joy = 1.2f;
+                    releaseTime = -2;
+                } else {
+                    releaseTime = t;
+                    released = p;
+                }
+            } else releaseTime = -2;
+        }
+        if (!blocked && buttons == 0 && dizzy <= 0 && fold < .05f && tap > .45f) Circle(dx, dy, dt);
+        else ClearArc();
+        if (!Bird) {
+            flap = 0;
+            return;
+        }
+        bool free = buttons == 0 ? tap > .39f : buttons == 1 && pulling;
+        float air = !blocked && free && dizzy <= 0 && fold < .05f ?
+            Smooth(Clamp((distance / dt - 235) / 440, 0, 1)) : 0;
+        flap = Ease(flap, air, air > flap ? 15 : 6, dt);
+        if (flap < .002f) flap = 0;
+        if (flap > 0) flapPhase = fmodf(flapPhase + dt * (14 + 8 * flap), 6.283185f);
+    }
     float Walk() const { return walk; }
     float Gallop() const { return gallop; }
     float Flight() const { return flight; }
@@ -282,6 +392,11 @@ struct CursorMotion {
             paw = (down & 2) != 0 ? -1 : 1;
             both = (down & 4) != 0 || (buttons & 3) == 3;
             headingX = ready && !reset ? Clamp((p.X - x) / bigger(1, Norm(p.X - x, p.Y - y)), -1, 1) : 0;
+            if (Bird && !both && paw > 0) {
+                // Stay on the same side of the pointer during drag reversals.
+                headingX = p.X - area.Left < 84 * u ? -1 : area.Right() - p.X < 84 * u ? 1 :
+                    magnitude(headingX) > .22f ? (headingX > 0 ? 1 : -1) : dir < -.2f ? -1 : 1;
+            }
             feedX = feedY = 0;
         }
         if (buttons != 0 && down == 0)
@@ -303,6 +418,8 @@ struct CursorMotion {
             blinkAt = t + 2.6f + 1.15f * Sin(t * 1.72f);
         dizzy = bigger(0, dizzy - dt);
         joy = bigger(0, joy - dt);
+        bool blocked = typing || wheel != 0 || !menu.IsEmpty() || reset || reduced;
+        Reactions(p, u, dt, dx, dy, distance, buttons, blocked, reset);
         if (moved) {
             float speed = distance / dt;
             if (distance >= 1) {
@@ -311,15 +428,11 @@ struct CursorMotion {
                 if (speed > 530)
                     fastUntil = t + .085f;
                 bool reverse = (dx * sx + dy * sy) < -.55f * distance;
-                if (!reduced && reverse && dizzy <= 0 && buttons == 0 && wheel == 0) {
+                if (!blocked && reverse && dizzy <= 0 && buttons == 0) {
                     if (t <= fastUntil) {
                         turns = t - turnAt < .32f ? turns + 1 : 1;
                         turnAt = t;
-                        if (turns >= 4) {
-                            dizzy = 1.35f;
-                            turns = gentle = 0;
-                            joy = 0;
-                        }
+                        if (turns >= 4) Swoon(dx);
                     } else if (speed > 35 && buttons == 0) {
                         gentle = t - strokeAt < .5f ? gentle + 1 : 1;
                         strokeAt = t;
@@ -340,7 +453,7 @@ struct CursorMotion {
         pulling = (buttons & 1) != 0 && ((pulling && !reset && (down & 1) == 0) ||
                                          magnitude(p.X - press.X) + magnitude(p.Y - press.Y) > 6 * u);
         drag = Ease(drag, pulling ? 1 : 0, 18, dt);
-        if (pulling && moved)
+        if (pulling && moved && !Bird)
             headingX = Ease(headingX, dx / bigger(.01f, distance), 14, dt);
         feedX = Ease(feedX, pulling ? Clamp(dx / dt, -760, 760) : 0, 34, dt);
         feedY = Ease(feedY, pulling ? Clamp(dy / dt, -760, 760) : 0, 34, dt);
@@ -362,10 +475,16 @@ struct CursorMotion {
         else if (desk > 0 || typing) {
             targetX = area.Right() - radius;
             targetY = area.Bottom() - radius;
+        } else if (dizzy > 0) {
+            targetX = x; targetY = y; following = false;
         } else if (swat) {
             // Approach the contact with the whole body. A fast drag can outrun
             // the paws, never the other way around. Keep the pointer below the chin.
             float forward = headingX, along = 28 * forward, above = 30 - 12 * magnitude(forward);
+            if (Bird && !both) {
+                along = paw > 0 ? (29 - 2 * drag) * forward : -12;
+                above = paw > 0 ? 28 - 18 * drag : 21;
+            }
             if (p.Y - area.Top < radius + above * u && magnitude(forward) < .65f)
                 along = p.X - area.Left < area.Width * .5f ? -32 : 32;
             float lead = bigger(0, 1.0f / 23 - dt * .5f);
@@ -413,6 +532,12 @@ struct CursorMotion {
         if (typing)
             desk = 1;
         Chase(targetX, targetY, u, dt, swat || typing || settle > 0);
+        // Anchor the torso during bill contact, including drag reversals.
+        if (Bird && swat && !both && paw > 0 && !typing && menu.IsEmpty()) {
+            float lockToTip = bigger(0, Paw());
+            x = Mix(x, p.X - (29 - 2 * drag) * BillSide() * u, lockToTip);
+            y = Mix(y, p.Y - (28 - 18 * drag) * u, lockToTip);
+        }
         x = Clamp(x, area.Left + radius, area.Right() - radius);
         y = Clamp(y, area.Top + radius, area.Bottom() - radius);
         bool seated = typing && Norm(x - targetX, y - targetY) < 8 * u;
@@ -430,8 +555,14 @@ struct CursorMotion {
         float mag = bigger(1, Norm(ax, ay) / 58);
         aimX = Ease(aimX, ax / mag, swat ? 40 : 21, dt);
         aimY = Ease(aimY, ay / mag, swat ? 40 : 21, dt);
-        if (typing && seated)
+        if (Bird && swat && !both && paw > 0) {
+            aimX = ax / mag;
+            aimY = ay / mag;
+        }
+        if (dizzy > 0 || (typing && seated))
             goal = 0;
+        else if (Bird && swat && !both && paw > 0)
+            goal = BillSide() * 1.42f;
         else if (quiet > .72f)
             goal = quiet > 1.5f ? 0 : Clamp(ax / 80, -.68f, .68f);
         else if (swat)
