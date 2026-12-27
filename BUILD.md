@@ -1,4 +1,4 @@
-# Building DeskAlive 0.9.0
+# Building DeskAlive 0.9.1
 
 Extract the source to a writable folder on Windows x64 with .NET Framework 4.8. Open PowerShell there and run
 
@@ -59,7 +59,7 @@ Scene.cs dispatches scene changes. Coast.cs and Habitat.cs draw terrain and ocea
 
 The repository and author link live in Updates.cs. Publish stable versions as vMAJOR.MINOR.PATCH when ready. Update Releases.VersionText and app.manifest together. The assembly, settings, version check and HTTP user agent use VersionText.
 
-## 0.9.0 checks and packaging
+## 0.9.1 checks and packaging
 
 The revised build embeds two Vazirmatn instances (400 and 700) and the SIL Open Font License from models. Font registration is process-local. Controls.cs contains the visual palette, numeric and time inputs and choice controls. StudioTests checks paw connectivity by flood fill from a chest pixel in the rendered alpha mask at three scales and both orientations.
 
@@ -75,7 +75,7 @@ The optional foreground test opens a temporary normal window, exercises the comp
 
 Build the per-user MSI with WiX Toolset 5.0.2. Its inputs are DeskAlive.exe, lagoon.ico and the two plain text guides. Produce the portable package separately.
 
-    wix build DeskAlive.wxs -arch x64 -o DeskAlive-0.9.0-win-x64.msi -pdbtype none
-    Compress-Archive -LiteralPath DeskAlive.exe,Readme-en.txt,Readme-fa.txt -DestinationPath DeskAlive-0.9.0-win-x64.zip
+    wix build DeskAlive.wxs -arch x64 -o DeskAlive-0.9.1-win-x64.msi -pdbtype none
+    Compress-Archive -LiteralPath DeskAlive.exe,Readme-en.txt,Readme-fa.txt -DestinationPath DeskAlive-0.9.1-win-x64.zip
 
 Only publish after the review build has been approved. Update readme download destinations together with the actual release assets.

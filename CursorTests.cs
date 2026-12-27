@@ -8,6 +8,78 @@ using System.Runtime.InteropServices;
 
 class CursorTests {
  internal static void Check(bool ok,string detail){if(!ok)throw new Exception(detail);}
+ static void Reactions(){
+  var area=new Rectangle(0,0,1800,1024);var p=new Point(710,410);
+  foreach(int hz in new[]{30,60,120}){
+   float dt=1f/hz;
+   foreach(int direction in new[]{-1,1}){
+    var m=new CursorMotion();
+    for(int j=0;j<=hz*3/4;j++){
+     double angle=direction*j*9.15/hz;
+     var q=new Point(700+(int)(90*Math.Cos(angle)),400+(int)(90*Math.Sin(angle)));
+     m.Step(q,area,1.5f,dt,0,0);
+    }
+    Check(m.Dizzy>1.8f&&m.Stars()==0,"circle should start a fall before stars "+hz);
+    for(int j=0;j<hz*3/4;j++)m.Step(p,area,1.5f,dt,0,0);
+    Check(Math.Abs(m.Flip()-direction*Math.PI)<.03&&m.Stars()>.95f,"inverted with stars "+hz);
+    using(var art=new CursorArt())using(var bmp=new Bitmap(222,222))using(var g=Graphics.FromImage(bmp)){
+     for(int species=0;species<7;species++){
+      g.Clear(Color.Transparent);art.Draw(g,m,species,111,111,1.5f,true);
+      int gold=0;
+      for(int y=8;y<92;y++)for(int x=34;x<188;x++){
+       var c=bmp.GetPixel(x,y);
+       if(c.A>200&&c.R>245&&c.G>150&&c.G<215&&c.B<90)gold++;
+      }
+      Check(gold>85,"orbiting stars missing "+species);
+     }
+    }
+    if(direction>0){
+     m.Step(p,area,1.5f,dt,1,0);
+     Check(m.Dizzy==0&&m.Stars()==0&&m.Flip()==0,"click must interrupt");
+    }else{
+     for(int j=0;j<hz*2;j++)m.Step(p,area,1.5f,dt,0,0);
+     Check(m.Dizzy==0&&m.Faint()==0&&m.Flip()==0&&m.Stars()==0,"recovery");
+    }
+   }
+   for(int mode=0;mode<5;mode++){
+    var blocked=new CursorMotion{Bird=true};
+    for(int j=0;j<=hz*2;j++){
+     double a=j*(mode==0?3.5:10)/hz;
+     var q=new Point(780+(int)(76*Math.Cos(a)),420+(int)(76*Math.Sin(a)));
+     blocked.Step(q,area,1,dt,mode==1?1:0,mode==2?1:0,mode==3,mode==4?new Rectangle(700,300,90,160):Rectangle.Empty);
+     Check(blocked.Dizzy==0&&blocked.Joy==0,"false circle or heart "+mode);
+    }
+   }
+   var pet=new CursorMotion{Bird=true};
+   pet.Step(p,area,1,dt,0,0);
+   for(int j=1;j<=hz/2;j++)pet.Step(new Point(710+j*900/hz,410),area,1,dt,0,0);
+   Check(pet.Flap()>.94f,"fast cursor flap");
+   for(int j=0;j<hz;j++)pet.Step(p,area,1,dt,0,0);
+   Check(pet.Flap()<.01f,"settled wing");
+   for(int j=0;j<2;j++){
+    pet.Step(p,area,1,dt,1,0);pet.Step(p,area,1,dt,0,0);
+    Check(j==0?pet.Joy==0:pet.Joy>1,"hearts only on second release");
+   }
+   using(var art=new CursorArt())using(var bmp=new Bitmap(222,222))using(var g=Graphics.FromImage(bmp)){
+    for(int j=0;j<hz/2;j++)pet.Step(p,area,1,dt,0,0);
+    foreach(bool effects in new[]{false,true}){
+     g.Clear(Color.Transparent);art.Draw(g,pet,5,111,111,1.5f,effects);
+     int hearts=0;
+     for(int y=12;y<83;y++)for(int x=42;x<180;x++){
+      var c=bmp.GetPixel(x,y);
+      if(c.A>200&&c.R>244&&c.G<103&&c.B>95&&c.B<150)hearts++;
+     }
+     Check(effects?hearts>120:hearts==0,"heart visibility toggle");
+    }
+   }
+   var drag=new CursorMotion();
+   drag.Step(p,area,1,dt,0,0);drag.Step(p,area,1,dt,1,0);drag.Step(p,area,1,dt,0,0);
+   drag.Step(p,area,1,dt,1,0);drag.Step(new Point(790,480),area,1,dt,1,0);drag.Step(p,area,1,dt,0,0);
+   Check(drag.Joy==0,"returning drag is not a double click");
+  }
+  PetRig.BirdTest();PetRig.FallTest();
+  Console.WriteLine("REACTIONS circle, recovery, interruptions, hearts and birds OK at 30/60/120 Hz");
+ }
  static void TimedActions(){
   var area=new Rectangle(0,0,1400,900);
   var p=new Point(620,480);
@@ -43,7 +115,7 @@ class CursorTests {
   Console.WriteLine("CURSOR single, right, two-paw timing, direction and mid-roll interrupt OK");
  }
  static void Actions(){
-  TimedActions();
+  TimedActions();Reactions();
   var rect=new Rectangle(0,0,1800,1024);
   Check(!PetWindow.Immersive(rect,rect,true,0xcf0000),"maximized is not immersive");
   Check(!PetWindow.Immersive(rect,new Rectangle(0,30,1800,994),false,0),"framed client is not immersive");
@@ -413,6 +485,86 @@ sealed partial class PetRig {
   }
   return second;
  }
+ internal static void FallTest(){
+  var area=new Rectangle(0,0,1400,950);
+  using(var rig=new PetRig())using(var bmp=new Bitmap(222,222))using(var g=Graphics.FromImage(bmp)){
+   var mask=new byte[222*222];var queue=new int[222*222];
+   foreach(int direction in new[]{-1,1})for(int species=0;species<7;species++){
+    var pose=new CursorMotion{Bird=species==4||species==5};
+    for(int i=0;i<185;i++){
+     double a=direction*Math.Min(i,45)*9.15/60;
+     pose.Step(new Point(680+(int)(90*Math.Cos(a)),460+(int)(90*Math.Sin(a))),area,1,1f/60,0,0);
+     g.Clear(Color.Transparent);rig.Paint(g,pose,species,111,1.5f);rig.CheckPose(i);
+     CursorTests.Check(DetachedArea(bmp,mask,queue)<=7,"fall anatomy "+species+" at "+i);
+     if(i==100){
+      V cheek=PosePoint(rig,rig.head.x,rig.head.y);
+      CursorTests.Check(rig.lie>.99f&&cheek.y>3&&cheek.y<15,"resting cheek");
+      if(species!=2)CursorTests.Check(cheek.x*direction>16&&rig.liftOff < -10,"back on ground");
+     }
+    }
+    CursorTests.Check(rig.lie==0&&pose.Dizzy==0,"stood up");
+   }
+  }
+  Console.WriteLine("FALL 2590 frames, two directions, contact, recovery and anatomy OK");
+ }
+ internal static void BirdTest(){
+  var area=new Rectangle(0,0,1600,900);
+  using(var rig=new PetRig())using(var bitmap=new Bitmap(222,222))
+  using(var g=Graphics.FromImage(bitmap)){
+   var mask=new byte[222*222];var queue=new int[222*222];
+   foreach(int species in new[]{4,5})foreach(int hz in new[]{30,60,120}){
+    var pose=new CursorMotion{Bird=true};
+    float dt=1f/hz,top=100,bottom=-100;
+    // A short click must actually reach the floor, even with no button held.
+    foreach(int direction in new[]{-1,1}){
+     var peck=new CursorMotion{Bird=true};
+     for(int k=0;k<hz/2;k++)peck.Step(new Point(650,450),area,1,dt,0,0);
+     int point=650+direction*48;
+     float startY=0;
+     for(int k=0;k<=hz/2;k++){
+      peck.Step(new Point(point,450),area,1,dt,k==0?1:0,0);
+      g.Clear(Color.Transparent);rig.Paint(g,peck,species,111,1.5f);
+      if(k==0)startY=rig.head.y;
+      if(k==(int)Math.Round(hz*.2)){
+       V tip=PosePoint(rig,rig.head.x+rig.billVector.x,rig.head.y+rig.billVector.y);
+       CursorTests.Check(rig.pitchBill*direction>.9f&&rig.head.y-startY>10,"ground nod");
+       CursorTests.Check(tip.y>24&&tip.y<30&&Distance(tip,new V(point-peck.X,450-peck.Y,0))<1,"touch ground "+tip.y);
+      }
+     }
+     CursorTests.Check(rig.dip==0&&rig.pitchBill==0,"peck recovery");
+    }
+    for(int i=0;i<4*hz;i++){
+     float time=i*dt;int down=time<.5f?0:time<1.6f?1:time<2?0:time<2.6f?2:0;
+     int x=(int)(360+Math.Min(.75f,Math.Max(0,time-.85f))*200+Math.Min(.92f,Math.Max(0,time-3))*850);
+     pose.Step(new Point(x,450),area,1,dt,down,0);
+     g.Clear(Color.Transparent);rig.Paint(g,pose,species,111,1.5f);rig.CheckPose(i);
+     CursorTests.Check(DetachedArea(bitmap,mask,queue)<=7,"bird connection "+species+" at "+i);
+     if(time>.76f&&time<1.57f){
+      CursorTests.Check(rig.dip>.95f&&rig.WingHit(-1)==0&&rig.WingHit(1)==0,"left uses bill");
+      float bx=rig.head.x+rig.billVector.x,by=rig.head.y+rig.billVector.y;
+      float err=Distance(PosePoint(rig,bx,by),new V(x-pose.X,450-pose.Y,0));
+      CursorTests.Check(err<2,"bill error "+err+" at "+time+" "+species+" "+hz);
+      if(time>1.2f)CursorTests.Check(Math.Abs(rig.pitchBill)<.13f&&pose.AimY<13,"raised head while carrying");
+     }
+     if(time>2.25f&&time<2.56f)
+      CursorTests.Check(rig.dip<.005f&&rig.WingHit(-1)>.99f&&rig.WingHit(1)==0,"right uses wing");
+     if(time>3.32f&&time<3.88f){
+      for(int k=0;k<rig.boneCount-1;k++)if(rig.skeleton[k].paint==0xeb4c80){
+       float delta=rig.skeleton[k+1].b.y-rig.skeleton[k].a.y;
+       top=Math.Min(top,delta);bottom=Math.Max(bottom,delta);
+      }
+     }
+    }
+    CursorTests.Check(bottom-top>18,"wing excursion "+(bottom-top));
+    for(int k=0;k<hz/2;k++){
+     pose.Step(new Point(1300-k*800/hz,450),area,1,dt,1,0);
+     g.Clear(Color.Transparent);rig.Paint(g,pose,species,111,1.5f);rig.CheckPose(k);
+     if(k*dt>.30f)CursorTests.Check(rig.air>.9f&&rig.dip>.95f&&rig.WingHit(-1)==0,"flying drag");
+    }
+   }
+  }
+ }
+ static V PosePoint(PetRig rig,float x,float y){return new V(x*rig.cs-y*rig.ss,y*rig.cs+x*rig.ss-rig.liftOff,0);}
  internal static void ArticulationTest(){
   const int n=222;
   int[] queue=new int[n*n];byte[] mask=new byte[n*n];int maxIsland=0,seen=0;

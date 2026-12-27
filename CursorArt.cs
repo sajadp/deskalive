@@ -31,9 +31,17 @@ sealed class CursorArt : IDisposable {
   path.AddBezier(x,y-k*.59f,x+k*.64f,y-1.6f*k,x+2*k,y-k*.22f,x,y+k);
   brush.Color=C(0xff517a,alpha);g.FillPath(brush,path);
  }
- void Star(float x,float y,float r){
-  Line(0xffbc2b,r*.53f,x-r,y,x+r,y);Line(0xffdc58,r*.64f,x,y-r,x,y+r);
-  Dot(cream,x,y,r*.45f,r*.45f);
+ void Star(float x,float y,float r,float turn){
+  if(r<.1f)return;
+  path.Reset();
+  float px=x+r*Cos(turn),py=y+r*S(turn);
+  for(int j=1;j<=10;j++){
+   float a=turn+j*.62831853f,k=(j%2==0?1:.49f)*r;
+   float xx=x+k*Cos(a),yy=y+k*S(a);
+   path.AddLine(px,py,xx,yy);px=xx;py=yy;
+  }
+  path.CloseFigure();brush.Color=C(0xffbf22);g.FillPath(brush,path);
+  Dot(cream,x-.1f*r,y-.12f*r,r*.29f,r*.29f);
  }
  public void Draw(Graphics target,CursorMotion m,int species,float x,float y,float u,bool effects,bool bones=false){
   int size=(int)Math.Ceiling(Canvas*u);
@@ -47,8 +55,8 @@ sealed class CursorArt : IDisposable {
    DrawBody(surface,m,species,size*.5f,size*.5f,u,effects);
   }
   Outline(size,Math.Max(1f,u*1.75f));
-  float shadow=(1-.45f*m.RollJump-.28f*m.Flight);
-  float w=(20+4*m.Walk)*u*shadow;
+  float shadow=(1-.45f*m.RollJump-.28f*m.Flight-.045f*m.Hop());
+  float w=(20+4*m.Walk+14*m.Faint())*u*shadow;
   using(var wash=new SolidBrush(Color.FromArgb((int)(36*shadow),29,20,50)))
    target.FillEllipse(wash,x-w,y+25*u,w*2,6*u);
   target.DrawImageUnscaled(sprite,(int)Math.Round(x-size*.5f),(int)Math.Round(y-size*.5f));
@@ -110,11 +118,20 @@ sealed class CursorArt : IDisposable {
   float t=m.Time,n=m.Nap;
 
   if(effects){
-   if(m.Dizzy>0)for(int j=0;j<3;j++){
-    float a=t*7+j*2.0944f;Star(Cos(a)*20,-33+S(a)*6,4*Math.Min(1,m.Dizzy*3));
+   if(m.Dizzy>0){
+    float size=m.Stars();
+    if(size>0)for(int j=0;j<3;j++){
+     float a=(2.1f-m.Dizzy)*6.8f+j*2.0944f;
+     float cx=species==2?0:m.FallSide()*22;
+     Star(cx+Cos(a)*17,(species==2?-48:-26)+S(a)*4,(5.3f+S(a))*size,a*.6f);
+    }
    }else if(m.Joy>0){
-    float z=1-m.Joy/1.2f;
-    Heart(23+4*S(t*7),-20-z*21,6,(int)(255*S(z*3.14f)));
+    for(int j=0;j<3;j++){
+     float z=(1.2f-m.Joy-j*.14f)/.92f;
+     if(z<=0||z>=1)continue;
+     float pulse=S(z*3.141593f);
+     Heart((j-1)*(12+z*20)+3*S(z*6+j),-21-z*38,(j==1?7:5)*(.5f+.5f*pulse),(int)(255*Math.Min(1,2*pulse)));
+    }
    }else if(n>.7f){
     float a=(t*.63f)%1;float cy=-12-24*a;
     int alpha=(int)(225*S(a*3.14f));

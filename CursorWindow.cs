@@ -191,6 +191,7 @@ sealed partial class PetWindow {
   if(typing&&!atDesk)work=Screen.FromPoint(ci.Position).WorkingArea;
   atDesk=typing;
   Rectangle menu=MenuBounds(now,ci.Position,monitor.Bounds,(hit&2)!=0||((held&2)!=0&&now>probeUntil));
+  motion.Bird=species==4||species==5;
   motion.Step(ci.Position,typing||motion.Keyboard>0?work:monitor.Bounds,scale,(now-last)*.001f,held|hit,wheel,typing,menu);
   hit=wheel=0;last=now;
   if(motion.Animating||now>=nextDraw){

@@ -360,6 +360,7 @@ sealed partial class Lagoon {
     WorldTests.Check(gesture.Start(demo,new Point(origin.X+100,origin.Y-10)),"recapture after landing "+i);
     gesture.Move(Point.Empty);gesture.Finish(false);
     WorldTests.Check(options.Look.AnchorX==rest&&!demo.Portrait.Held,"cancel returns to previous position "+i);
+    if(chosen==17)demo.Portrait.TestCoffee(demo,gesture,new Point(origin.X+100,origin.Y-10));
    }
    WorldTests.Check(!pals[i].Bounds.IntersectsWith(tip.Bounds)&&!exportQuick.Bounds.IntersectsWith(tiles[1].Bounds),"portrait choices clear of help and export");
   }
@@ -383,5 +384,26 @@ sealed partial class Lagoon {
   WorldTests.Check(profiles.RugStyle[1]==1&&profiles.RugSize[1]==41,"rug controls survive restart");
   WorldTests.Check(chosen==21&&radius==73&&!options.Listen&&options.City==""&&options.Focus,"offline restart");
   WorldTests.Check(options.Look.Wind==76&&options.Look.SnowDensity==87,"wind and density restored");
+ }
+}
+partial class Gaze {
+ internal void TestCoffee(Scene demo,PortraitDrag gesture,Point p){
+  WorldTests.Check(!animal.burst.Active&&gesture.Start(demo,p),"cat drag must not spill");
+  gesture.Finish(true);
+  var spill=animal.burst;
+  WorldTests.Check(spill.Active&&CornerRig.Spill.Count==9,"coffee splash on tap");
+  for(int i=0;i<9;i++){
+   float x,y,r,v;
+   WorldTests.Check(spill.Drop(i,.17f,out x,out y,out r,out v)&&v<0&&y<spill.Y,"rising droplet "+i);
+   WorldTests.Check(spill.Drop(i,.51f,out x,out y,out r,out v)&&v>0,"falling droplet "+i);
+   WorldTests.Check(!spill.Drop(i,1.5f,out x,out y,out r,out v),"drop expiry");
+  }
+  float first=hit;
+  demo.Tick(p,.06f);Tap();
+  WorldTests.Check(hit==first,"spill cooldown");
+  for(int n=0;n<28;n++)demo.Tick(p,.06f);
+  WorldTests.Check(!animal.burst.Active,"clear drops");
+  Tap();WorldTests.Check(animal.burst.Active&&hit>first,"spill rearmed");
+  Console.WriteLine("COFFEE tap, 9 ballistic drops, cooldown, cleanup, drag OK");
  }
 }

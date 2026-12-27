@@ -6,15 +6,15 @@
 
 [▶ Original film with sound · ویدیو با صدا](https://github.com/user-attachments/assets/c31b1b97-e639-4337-a603-8c287c937775) &nbsp; · &nbsp; [Full HD MP4](https://github.com/sajadp/deskalive/releases/download/v0.3.0/DeskAlive-Launch-1080p.mp4)
 
-# DeskAlive 0.9.0
+# DeskAlive 0.9.1
 
 **[Growth dashboard · داشبورد دانلود، ستاره‌ها و فعالیت هفتگی](STATS.md)**
 
 **11 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
 
-**[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip)**
+**[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.zip)**
 
-[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.9.0/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.9.0)
+[راهنمای فارسی](#فارسی) · [Videos · ویدیوها](#video-gallery) · [What's new](#whats-new) · [Get started](#get-started) · [Performance](#performance) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.9.1/SHA256SUMS.txt) · [Release notes](https://github.com/sajadp/deskalive/releases/tag/v0.9.1)
 
 </div>
 
@@ -22,17 +22,17 @@ Move a folder and watch the shoreline change. Pull back a Persian rug to find th
 
 ## DeskAlive for Mac · نسخهٔ مک
 
-**[Explore the Mac preview](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md)** &nbsp; · &nbsp; **[Download for Mac · 0.1.2 ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Release notes & SHA-256](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.2-preview.1)
+**[Explore the Mac preview](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md)** &nbsp; · &nbsp; **[Download for Mac · 0.1.3 ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Release notes & SHA-256](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.3-preview.1)
 
 Toss yarn to a kitten, trace ripples under the northern lights, or place islands under your Finder icons. The native Mac preview includes **11 offline wallpapers** in one download for Apple silicon and Intel. It targets macOS 13 and later. This build has a test signature and hasn’t been notarized by Apple, so macOS may block it.
 
-Mac 0.1.2 explains automatic weekly reporting before activation. A visible wallpaper reports macOS, a first-report flag and a rotating weekly code. [Details](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#privacy-and-weekly-activity)
+Mac 0.1.3 explains automatic weekly reporting before activation. A visible wallpaper reports macOS, a first-report flag and a rotating weekly code. [Details](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#privacy-and-weekly-activity)
 
 Windows remains the stable release. We’re working on bringing DeskAlive to more platforms. The videos and setup guide below show the Windows version.
 
 <div dir="rtl">
 
-**[راهنمای فارسی مک](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#فارسی)** · نسخهٔ آزمایشی مک با ۱۱ والپیپر آفلاین برای اینتل و اپل سیلیکون آماده است. نسخهٔ مک ۰٫۱٫۲ قبل از فعال‌سازی، گزارش خودکار هفتگی را توضیح می‌دهد. گزارش شامل نام سیستم‌عامل، اولین گزارش بودن و کد تصادفی هفتگی است. این نسخه هنوز امضای رسمی و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. نسخهٔ پایدار ویندوز از بالای صفحه در دسترس است. روی نسخه‌های پلتفرم‌های دیگر هم کار می‌کنیم.
+**[راهنمای فارسی مک](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#فارسی)** · نسخهٔ آزمایشی مک با ۱۱ والپیپر آفلاین برای اینتل و اپل سیلیکون آماده است. نسخهٔ مک ۰٫۱٫۳ قبل از فعال‌سازی، گزارش خودکار هفتگی را توضیح می‌دهد. گزارش شامل نام سیستم‌عامل، اولین گزارش بودن و کد تصادفی هفتگی است. این نسخه هنوز امضای رسمی و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. نسخهٔ پایدار ویندوز از بالای صفحه در دسترس است. روی نسخه‌های پلتفرم‌های دیگر هم کار می‌کنیم.
 
 </div>
 
@@ -93,6 +93,8 @@ Turn on **Window kitten** in the title bar and activate a wallpaper. The kitten 
 
 ## What's new
 
+**0.9.1** · Click the black cat to spill its coffee. The chicken and duck bend down to peck, hold on with their beaks while you drag, tap a wing on right-click and flap at speed. Draw a fast circle to see your pet land on its back. Double-click for hearts with effects enabled.
+
 **0.9.0** adds seven cursor pets and a four-character Desk Pals wallpaper. Milo and Miro have new expressions and outfits. Previous Snow Puff settings now open the bear. In Snowfall, the plow clears the bank automatically. Focus hours and the resource guard keep a lighter snowfall. Battery and Eco limits still apply.
 
 **0.8.1** fixed a problem that prevented wallpaper activation with three or more displays in Extend mode. Choose a display above the preview to set its wallpaper.
@@ -130,18 +132,18 @@ Choose **Scene settings** above the gallery. Weather and event controls are avai
 
 ## Get started
 
-**Already using 0.8.1 or earlier?** Use **Check updates** or download the 0.9.0 MSI or ZIP. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
+**Already using 0.9.0 or earlier?** Use **Check updates** or download the 0.9.1 MSI or ZIP. Close any running copy from its tray menu. If you are switching from portable to installed, disable the old copy’s **Launch at sign-in** first.
 
 | Choose one | How to run it |
 |---|---|
-| **[Windows installer · MSI](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi)** | Install for your user account and launch from Start. Remove through Installed apps. |
-| **[Portable · ZIP](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip)** | Extract the archive to a folder you plan to keep. Run `DeskAlive.exe` as a regular user. |
+| **[Windows installer · MSI](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.msi)** | Install for your user account and launch from Start. Remove through Installed apps. |
+| **[Portable · ZIP](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.zip)** | Extract the archive to a folder you plan to keep. Run `DeskAlive.exe` as a regular user. |
 
 1. Keep desktop icons visible. Choose **English** or **فارسی** in the title bar.
 2. Select a display and preview a scene. In Extend, each display can have a different look. Span uses one canvas across all screens when it fits the 96 MiB buffer limit.
 3. Select **Activate wallpaper**. Double-click the purple tray icon to return. Right-click to pause, deactivate or quit.
 
-Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Windows Media Foundation. The EXE and MSI are unsigned. Compare your download with the [published SHA-256 values](https://github.com/sajadp/deskalive/releases/download/v0.9.0/SHA256SUMS.txt). [English guide](Readme-en.txt) · [All versions](https://github.com/sajadp/deskalive/releases)
+Requires x64 Windows 10 or 11 and .NET Framework 4.8. MP4 export requires Windows Media Foundation. The EXE and MSI are unsigned. Compare your download with the [published SHA-256 values](https://github.com/sajadp/deskalive/releases/download/v0.9.1/SHA256SUMS.txt). [English guide](Readme-en.txt) · [All versions](https://github.com/sajadp/deskalive/releases)
 
 ## Performance
 
@@ -166,7 +168,9 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 <div dir="rtl">
 
-**[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.9.0/SHA256SUMS.txt)
+**[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.9.1/SHA256SUMS.txt)
+
+در **نسخهٔ ۰٫۹٫۱** روی گربهٔ سیاه کلیک کن تا قهوه‌اش بریزه. مرغ و اردک برای نوک زدن سرشون رو تا زمین پایین می‌آرن و موقع کشیدن با نوک می‌گیرن. برای ضربه با بال راست‌کلیک کن. ماوس رو تند ببر تا پر بزنن. یه دایرهٔ سریع بکش تا همراهت به پشت بیفته. اگه «قلب و ستاره» روشنه، دوبار کلیک کن تا برات قلب بفرسته.
 
 در **نسخهٔ ۰٫۹٫۰** هفت حیوان به همراه ماوس اضافه شدن. کارت «رفقای میز» جای غول برفی رو گرفته. اگر قبلاً غول رو انتخاب کرده بودی، حالا خرس رو می‌بینی. میلو و میرو هم لباس تازه پوشیدن. توی «شب برفی» برف‌روب خودکار راه می‌افته و موقع تمرکز یا فشار روی سیستم، بارش سبک‌تر می‌شه. محدودیت‌های باتری و حالت کم‌مصرف همچنان فعالن.
 
@@ -178,7 +182,7 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 ![رابط فارسی و ساحل خلیج فارس](media/light-fa-080.webp)
 
-۱. اگر نسخهٔ ۰٫۸٫۱ یا قدیمی‌تر را داری، «بررسی نسخه» را بزن یا نسخهٔ ۰٫۹٫۰ را دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
+۱. اگر نسخهٔ ۰٫۹٫۰ یا قدیمی‌تر را داری، «بررسی نسخه» را بزن یا نسخهٔ ۰٫۹٫۱ را دانلود کن. نسخهٔ قبلی را از کنار ساعت ببند. اگر از پرتابل به نصاب می‌روی، ابتدا اجرای خودکار نسخهٔ قبلی را خاموش کن. نصاب برای حساب فعلی نصب می‌شود. برای پرتابل، فایل فشرده را کامل استخراج و DeskAlive.exe را باز کن.
 
 ۲. نمایش آیکن‌های دسکتاپ را روشن بگذار، نمایشگر و تم را انتخاب کن و «فعال‌کردن والپیپر» را بزن. برای بازگشت به تنظیمات روی آیکن بنفش کنار ساعت دو بار کلیک کن.
 
@@ -190,7 +194,7 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 ## Development
 
-[Build on Windows](BUILD.md) · [0.9.0 release checks](TEST-0.9.0.md) · [Performance](PERFORMANCE.md) · [Roadmap](ROADMAP.md) · [Report a problem](https://github.com/sajadp/deskalive/issues/new?template=bug_report.md)
+[Build on Windows](BUILD.md) · [0.9.1 release checks](TEST-0.9.1.md) · [Performance](PERFORMANCE.md) · [Roadmap](ROADMAP.md) · [Report a problem](https://github.com/sajadp/deskalive/issues/new?template=bug_report.md)
 
 Built with C#, .NET Framework 4.8, Windows Forms, Win32 and GDI+. When reporting a bug, include the Windows build, display scale, number of monitors and whether the issue occurs in preview or on the desktop. Hide private files in screenshots.
 

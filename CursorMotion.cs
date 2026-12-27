@@ -11,6 +11,88 @@ sealed class CursorMotion {
  float targetX,targetY,angle,omega,pace,fold,landFrom,landSpeed,upright;
  float clickAge=2,headingX,feedX,feedY,rollYaw;
  bool following,pulling;
+ // A turn is measured on short chords. Coalescing tiny samples keeps
+ // integer cursor coordinates from oscillating at high refresh rates.
+ public bool Bird;
+ float chordX,chordY,lastX,lastY,pathX,pathY,arc,arcTime,arcLength,sampleAge;
+ float flap,flapPhase,flipSign=1,releaseTime=-2;
+ Point released;
+ const float FaintSeconds=2.1f;
+ public float Flap(){return flap;}
+ public float Beat(){return flapPhase;}
+ float Rise(){return Smooth(Clamp((FaintSeconds-dizzy-.07f)/.39f,0,1));}
+ float Return(){return Smooth(Clamp((.61f-dizzy)/.51f,0,1));}
+ public float Faint(){return dizzy>0?Rise()-Return():0;}
+ public float FallSide(){return flipSign;}
+ public float BillSide(){return headingX>=0?1:-1;}
+ public float Crouch(){
+  if(dizzy<=0)return 0;
+  return Sin(3.141593f*Clamp((FaintSeconds-dizzy)/.17f,0,1));
+ }
+ public float Kick(){
+  if(dizzy<=0)return 0;
+  float k=Clamp((FaintSeconds-dizzy-.46f)/.62f,0,1);
+  return Sin(14*k)*(1-k)*(1-k);
+ }
+ public float Flip(){
+  if(dizzy<=0)return 0;
+  // Tip onto the back, settle, then rock up over the same shoulder.
+  return flipSign*(3.141593f*Faint()+.096f*Kick()-.12f*Crouch());
+ }
+ public float Hop(){
+  if(dizzy<=0)return 0;
+  return 4*Sin(3.141593f*Rise())+6*Sin(3.141593f*Return())+Math.Max(0,3*Kick());
+ }
+ public float Stars(){return dizzy>0?Smooth(Clamp((FaintSeconds-dizzy-.53f)/.21f,0,1))*Smooth(Clamp((dizzy-.55f)/.23f,0,1)):0;}
+ void ClearArc(){
+  chordX=chordY=lastX=lastY=pathX=pathY=arc=arcTime=arcLength=sampleAge=0;
+ }
+ void Swoon(float direction){
+  dizzy=FaintSeconds;flipSign=direction<0?-1:1;
+  turns=gentle=0;twirlAge=pounceAge=2;joy=0;
+  ClearArc();
+ }
+ void Circle(float dx,float dy,float dt){
+  sampleAge+=dt;arcTime+=dt;
+  if(sampleAge>.13f||arcTime>1.18f||Math.Abs(dx)+Math.Abs(dy)>230)ClearArc();
+  if(dx==0&&dy==0)return;
+  chordX+=dx;chordY+=dy;
+  float length=Norm(chordX,chordY);
+  if(length<6)return;
+  float turn=(lastX==0&&lastY==0)?0:(float)Math.Atan2(lastX*chordY-lastY*chordX,lastX*chordX+lastY*chordY);
+  if(Math.Abs(turn)>1.65f||arc*turn<0&&Math.Abs(turn)>.62f){
+   ClearArc();return;
+  }
+  arc+=turn;arcLength+=length;
+  pathX+=chordX;pathY+=chordY;
+  lastX=chordX;lastY=chordY;chordX=chordY=sampleAge=0;
+  if(Math.Abs(arc)>5.48f&&arcLength>155&&arcTime>.14f&&arcLength>arcTime*245&&Norm(pathX,pathY)<.22f*arcLength)
+   Swoon(arc);
+ }
+ void Reactions(Point p,float u,float dt,float dx,float dy,float distance,int buttons,bool blocked,bool reset){
+  if(reset){flap=flapPhase=joy=0;twirlAge=2;releaseTime=-2;}
+  if(blocked||buttons!=0){
+   dizzy=0;turns=gentle=0;
+   if(blocked||buttons!=1)releaseTime=-2;
+  }
+  // Confirm on release so a drag can never count as a second tap.
+  if(!blocked&&previousButtons==1&&buttons==0){
+   if(!pulling&&clickAge<.32f&&Norm(p.X-press.X,p.Y-press.Y)<6*u){
+    if(t-releaseTime<.38f&&Norm(p.X-released.X,p.Y-released.Y)<10*u){
+     joy=1.2f;releaseTime=-2;
+    }else{releaseTime=t;released=p;}
+   }else releaseTime=-2;
+  }
+  if(!blocked&&buttons==0&&dizzy<=0&&fold<.05f&&tap>.45f)Circle(dx,dy,dt);
+  else ClearArc();
+  if(!Bird){flap=0;return;}
+  bool free=buttons==0?tap>.39f:buttons==1&&pulling;
+  float air=!blocked&&free&&dizzy<=0&&fold<.05f?
+    Smooth(Clamp((distance/dt-235)/440,0,1)):0;
+  flap=Ease(flap,air,air>flap?15:6,dt);
+  if(flap<.002f)flap=0;
+  if(flap>0)flapPhase=(flapPhase+dt*(14+8*flap))%6.283185f;
+ }
  // Rendering state belongs to this actor, not the shared picker canvas.
  internal readonly PetRig.Joints[] Joints=new PetRig.Joints[7];
  float push,steer;
@@ -202,6 +284,12 @@ sealed class CursorMotion {
   if(down!=0){
    tap=clickAge=0;press=p;paw=(down&2)!=0?-1:1;both=(down&4)!=0||(buttons&3)==3;
    headingX=ready&&!reset?Clamp((p.X-x)/Math.Max(1,Norm(p.X-x,p.Y-y)),-1,1):0;
+   if(Bird&&!both&&paw>0){
+    // Pick one shoulder to approach from. Changing direction during a
+    // drag must not swap the closed bill to the other side of the pointer.
+    headingX=p.X-area.Left<84*u?-1:area.Right-p.X<84*u?1:
+      Math.Abs(headingX)>.22f?(headingX>0?1:-1):dir<-.2f?-1:1;
+   }
    feedX=feedY=0;
   }
   if(buttons!=0&&down==0)tap=Math.Min(tap,both?.23f:.184f);
@@ -215,6 +303,8 @@ sealed class CursorMotion {
   wake+=dt;if(quiet==0&&nap>.75f)wake=0;
   if(t>blinkAt+.11f)blinkAt=t+2.6f+1.15f*Sin(t*1.72f);
   dizzy=Math.Max(0,dizzy-dt);joy=Math.Max(0,joy-dt);
+  bool blocked=typing||wheel!=0||!menu.IsEmpty||reset;
+  Reactions(p,u,dt,dx,dy,distance,buttons,blocked,reset);
   if(moved){
    float speed=distance/dt;
    if(distance>=1){
@@ -222,10 +312,10 @@ sealed class CursorMotion {
     // Use the short approach, not just the first sample in the new direction.
     if(speed>530)fastUntil=t+.085f;
     bool reverse=(dx*sx+dy*sy)<-.55f*distance;
-    if(reverse&&dizzy<=0&&buttons==0&&wheel==0){
+    if(reverse&&dizzy<=0&&buttons==0&&!blocked){
      if(t<=fastUntil){
       turns=t-turnAt<.32f?turns+1:1;turnAt=t;
-      if(turns>=4){dizzy=1.35f;turns=gentle=0;joy=0;}
+      if(turns>=4)Swoon(dx);
      }else if(speed>35&&buttons==0){
       gentle=t-strokeAt<.5f?gentle+1:1;strokeAt=t;
       if(gentle>=3){
@@ -239,7 +329,7 @@ sealed class CursorMotion {
   }
   pulling=(buttons&1)!=0&&((pulling&&!reset&&(down&1)==0)||Math.Abs(p.X-press.X)+Math.Abs(p.Y-press.Y)>6*u);
   drag=Ease(drag,pulling?1:0,18,dt);
-  if(pulling&&moved)headingX=Ease(headingX,dx/Math.Max(.01f,distance),14,dt);
+  if(pulling&&moved&&!Bird)headingX=Ease(headingX,dx/Math.Max(.01f,distance),14,dt);
   feedX=Ease(feedX,pulling?Clamp(dx/dt,-760,760):0,34,dt);
   feedY=Ease(feedY,pulling?Clamp(dy/dt,-760,760):0,34,dt);
   sit=Ease(sit,quiet>1.3f?1:0,quiet>1.3f?5:21,dt);
@@ -256,10 +346,16 @@ sealed class CursorMotion {
   if(!menu.IsEmpty)AlongMenu(menu,p,area,radius+4*u,u);
   else if(desk>0||typing){
    targetX=area.Right-radius;targetY=area.Bottom-radius;
+  }else if(dizzy>0){
+   targetX=x;targetY=y;following=false;
   }else if(swat){
    // Approach the contact with the whole body. A fast drag can outrun
    // the paws, never the other way around. Keep the pointer below the chin.
    float forward=headingX,along=28*forward,above=30-12*Math.Abs(forward);
+   if(Bird&&!both){
+    along=paw>0?(29-2*drag)*forward:-12;
+    above=paw>0?28-18*drag:21;
+   }
    if(p.Y-area.Top<radius+above*u&&Math.Abs(forward)<.65f)
     along=p.X-area.Left<area.Width*.5f?-32:32;
    float lead=Math.Max(0,1f/23-dt*.5f);
@@ -290,6 +386,13 @@ sealed class CursorMotion {
   settle=Math.Max(0,settle-dt);
   if(typing)desk=1;
   Chase(targetX,targetY,u,dt,swat||typing||settle>0);
+  // Lock the body to the bill only during contact. Never stretch the neck
+  // to absorb pursuit lag when a grabbed window reverses direction.
+  if(Bird&&swat&&!both&&paw>0&&!typing&&menu.IsEmpty){
+   float lockToTip=Math.Max(0,Paw);
+   x=Mix(x,p.X-(29-2*drag)*BillSide()*u,lockToTip);
+   y=Mix(y,p.Y-(28-18*drag)*u,lockToTip);
+  }
   x=Clamp(x,area.Left+radius,area.Right-radius);y=Clamp(y,area.Top+radius,area.Bottom-radius);
   bool seated=typing&&Norm(x-targetX,y-targetY)<8*u;
   board=Ease(board,seated?1:0,seated?13:25,dt);
@@ -303,7 +406,9 @@ sealed class CursorMotion {
   float mag=Math.Max(1,Norm(ax,ay)/58);
   aimX=Ease(aimX,ax/mag,swat?40:21,dt);
   aimY=Ease(aimY,ay/mag,swat?40:21,dt);
-  if(typing&&seated)goal=0;
+  if(Bird&&swat&&!both&&paw>0){aimX=ax/mag;aimY=ay/mag;}
+  if(dizzy>0||typing&&seated)goal=0;
+  else if(Bird&&swat&&!both&&paw>0)goal=BillSide()*1.42f;
   else if(quiet>.72f)goal=quiet>1.5f?0:Clamp(ax/80,-.68f,.68f);
   else if(swat)goal=(float)Math.Atan2(ax,Math.Max(7,ay*.53f));
   else if(!moved&&tap<.72f)goal=(float)Math.Atan2(ax,Math.Max(7,ay));

@@ -124,6 +124,7 @@ sealed partial class Lagoon {
      }
     }
    }
+   Pose.Bird=Kind==4||Kind==5;
    Pose.Step(p,ClientRectangle,Zoom,dt,buttons|taps,wheel,TypeDemo&&!Inside);wheel=taps=0;Pointer=p;Invalidate();
   }
   protected override void OnPaint(PaintEventArgs e){
@@ -158,6 +159,7 @@ sealed partial class Lagoon {
   readonly Timer tick=new Timer();
   readonly Stopwatch elapsed=Stopwatch.StartNew();
   long previous;
+  readonly Label hint=new Label();
   public int Species{get;private set;}
   public bool Effects{get{return fx.Selected;}}
   public bool On{get{return power.Selected;}}
@@ -203,8 +205,7 @@ sealed partial class Lagoon {
    }
    arena.Painter=painter;arena.Unit=host.unit;
    Put(arena,28,218,768,222,L("پیش‌نمایش تعاملی","Interactive preview"));
-   var hint=new Label();
-   Put(hint,28,447,466,39,L("کلیک کن، نگه دار و بکش یا اسکرول کن.","Click, hold and drag, or scroll in either direction."),13);
+   Put(hint,28,447,466,39,"",13);
    var bones=new Chip();var type=new Chip();
    Put(bones,506,447,139,39,L("نمای اسکلت","Show bones"),13,true);
    Put(type,653,447,143,39,L("آزمایش تایپ","Try typing"),13,true);
@@ -241,6 +242,10 @@ sealed partial class Lagoon {
   }
   void UpdatePicker(){
    arena.Zoom=owner.unit*SizePercent*.01f;arena.Effects=Effects;
+   hint.Text=hint.AccessibleName=Species==4||Species==5?
+    L("کلیک چپ با نوک، راست‌کلیک با بال. ماوس رو تند ببر تا پر بزنه.","Left to peck or drag, right for a wing tap. Move fast to flap."):
+    Effects?L("ماوس رو تند دایره‌وار بچرخون یا برای قلب دوبار کلیک کن.","Circle quickly for a tumble. Double-click for hearts."):
+    L("کلیک کن، بکش، اسکرول کن یا ماوس رو تند دایره‌وار بچرخون.","Click, drag, scroll or trace a quick circle.");
    percent.Text=SizePercent+"%";
    statusLine.Text=On?L("روشن","On"):L("خاموش","Off");
    statusLine.ForeColor=On?Palette.Accent:Palette.Muted;

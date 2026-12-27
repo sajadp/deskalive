@@ -6,7 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
-class Gaze{
+partial class Gaze{
  static int[][] offsets=new int[21][];
  static float Scale(Size size){return Math.Min(size.Height/540f,size.Width/412f);}
  static float Center(Size size){return size.Height-270*Scale(size);}
@@ -98,9 +98,15 @@ class Gaze{
  }
  Rectangle old;
  float nextAct,hit=-80,level,walkFrom;
- public void Land(){walkFrom=clock;nextAct=0;}
+ public void Land(){walkFrom=clock;nextAct=0;if(animal!=null)animal.burst.Active=false;}
  public bool Held;
- public void Tap(){hit=clock;nextAct=0;}
+ public void Tap(){
+  if(animal!=null&&animal.Id==17){
+   if(clock-hit<.7f)return;
+   animal.SpillDrink();
+  }
+  hit=clock;nextAct=0;
+ }
  public void Release(){if(animal!=null){animal.Dispose();animal=null;}Grip=RectangleF.Empty;Held=false;old=Rectangle.Empty;}
  float hx,hy,vx,vy,ex,ey,rest,clock,nextBlink=2.35f,grin;
  Point last;
@@ -320,7 +326,14 @@ sealed class CornerRig : IDisposable {
      CupX=-9*u+5*gulp,CupY=3*S(time*1.83)-49*gulp-6*v,Twist=-1.3f*u-4*gulp},ex,ey,blink,level,time,gulp);
     return;
    }
-   if(Id==17){Cat(g,p,ex,ey,time,blink);return;}
+   if(Id==17){
+    if(held)burst.Active=false;
+    var state=g.Save();
+    Cat(g,p,ex,ey,time,blink,hit);
+    g.Restore(state);
+    Drops(g,hit);
+    return;
+   }
    bool capy=Id==14;
    float z=capy?.337f:.286f;
    float footY=capy?1045:1228,px=capy?375:368,py=capy?985:1125;
@@ -377,8 +390,45 @@ sealed class CornerRig : IDisposable {
     }
    }
  }
- void Cat(Graphics g,Motion p,float x,float y,float t,float blink){
-  float jump=p.Hit*47;
+ // Freeze the take-off point in wallpaper space. The mug can jump or move
+ // without carrying droplets that have already left the rim.
+ internal struct Spill {
+  internal const int Count=9;
+  static readonly float[] vx={-88,-74,-61,-36,-13,19,44,68,90};
+  static readonly float[] vy={220,312,268,345,213,289,330,231,275};
+  internal float X,Y,Sip;
+  internal bool Active;
+  internal bool Drop(int i,float age,out float x,out float y,out float radius,out float speed){
+   x=X+(i-4)*4.7f+vx[i]*age;
+   y=Y-vy[i]*age+371.25f*age*age;
+   speed=742.5f*age-vy[i];
+   radius=3.1f+(i*5%7)*.47f;
+   return Active&&age>=0&&age<1.46f&&y<146;
+  }
+ }
+ internal Spill burst;
+ float lastSip;
+ PointF rim;
+ public void SpillDrink(){
+  burst=new Spill{Active=true,X=rim.X,Y=rim.Y,Sip=lastSip};
+ }
+ void Drops(Graphics g,float age){
+  if(!burst.Active)return;
+  bool any=false;
+  for(int i=0;i<Spill.Count;i++){
+   float x,y,r,dy;
+   if(!burst.Drop(i,age,out x,out y,out r,out dy))continue;
+   any=true;
+   float fade=Limit((146-y)/18),h=r*(1+Math.Min(.65f,Math.Abs(dy)/620));
+   Circle(g,0x56301c,x,y,r,h,(int)(255*fade));
+   Circle(g,0xe29b54,x-r*.32f,y-h*.39f,r*.38f,r*.41f,(int)(224*fade));
+  }
+  if(!any)burst.Active=false;
+ }
+ void Cat(Graphics g,Motion p,float x,float y,float t,float blink,float age){
+  bool tapped=age>=0&&age<=t+.001f;
+  float shock=tapped?1-Smooth((age-1.10f)/.20f):0;
+  float jump=tapped&&age<.6f?S(Math.PI*age/.6)*47:0;
   float footY=146;
   Circle(g,0x1f3833,p.X,footY+4,103-jump*.55f,9,48);
   g.TranslateTransform(p.X,footY);g.ScaleTransform(.825f,.825f);g.TranslateTransform(-364,-826);
@@ -387,24 +437,30 @@ sealed class CornerRig : IDisposable {
    g.DrawImage(parts[n+2],(n==0?290:376)+dx/.825f,797-(dy+jump)/.825f,55,50);
   }
   g.TranslateTransform(364,812-(p.Bob+jump)/.825f);g.RotateTransform(p.Roll+x*2);g.ScaleTransform(1,1+.009f*S(t*2.2));g.TranslateTransform(-364,-812);
-  float end=516+18*S(t*2.6)+10*p.Hit*S(t*14);
-  Curve(g,0x0b0b0d,255,29,440,798,480,806,501,768,end,726-p.Hit*25);
-  Curve(g,0xffffff,246,2.6f,440,798,480,806,501,768,end,726-p.Hit*25);
+  float end=516+(1-shock)*18*S(t*2.6)+10*shock*S(t*14);
+  Curve(g,0x0b0b0d,255,29,440,798,480,806,501,768,end,726-shock*25);
+  Curve(g,0xffffff,246,2.6f,440,798,480,806,501,768,end,726-shock*25);
   g.DrawImage(parts[1],250,465,220,366);
-  float up=p.Drink*(1-p.Hit);
+  float sip=(age-4)%6;
+  float up=!tapped?p.Drink:age<4?burst.Sip*(1-Smooth(age/.16f)):Smooth(Math.Min(sip,2-sip)*2.5f);
+  lastSip=up;
   for(int i=0;i<2;i++){
-   float cx=i==0?308:395,r=32+5*p.Hit;
+   float cx=i==0?308:395,r=32+5*shock;
    var state=g.Save();g.TranslateTransform(cx,578);
    g.ScaleTransform(1,Math.Max(.04f,1-Math.Max(blink,.63f*up)));
    Circle(g,0xffffff,0,0,r,r);
-   Circle(g,0x08080b,x*17,(y*(1-up)+.72f*up)*17,5-p.Hit*2,5-p.Hit*2);
+   Circle(g,0x08080b,x*17,(y*(1-up)+.72f*up)*17,5-shock*2,5-shock*2);
    g.Restore(state);
   }
-  g.TranslateTransform(321+22*up,690-48*up+3*p.Hit*S(t*50));g.RotateTransform(-16*up);g.TranslateTransform(-321,-690);
+  float shake=3*shock*S(t*50),tilt=-16*up-.22f*jump,rad=tilt*.017453293f;
+  float a0=(p.Roll+x*2)*.017453293f,px=-43+22*up+40*S(rad);
+  float py=(-122-48*up+shake-40*C(rad))*(1+.009f*S(t*2.2));
+  rim=new PointF(p.X+.825f*(px*C(a0)-py*S(a0)),146-p.Bob-jump+.825f*(-14+px*S(a0)+py*C(a0)));
+  g.TranslateTransform(321+22*up,690-48*up+shake);g.RotateTransform(tilt);g.TranslateTransform(-321,-690);
   g.DrawImage(parts[4],248,632,178,119);
   for(int i=0;i<3;i++){
    float a=(t*.45f+i/3f)%1,sx=300-a*55+i*8,sy=636-a*95,z=S(t*3+i*2)*9;
-   Curve(g,0xffffff,(int)(220*S(Math.PI*a)*(1-up)),2.6f,sx,sy,sx+z,sy-11,sx-z,sy-18,sx,sy-30);
+   Curve(g,0xffffff,(int)(220*S(Math.PI*a)*(1-up)*(1-shock)),2.6f,sx,sy,sx+z,sy-11,sx-z,sy-18,sx,sy-30);
   }
  }
  public struct Pose{public float Lean,Breath,CupX,CupY,Twist;}
