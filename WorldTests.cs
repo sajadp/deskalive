@@ -308,7 +308,7 @@ sealed class WorldTests {
 sealed partial class Lagoon {
  internal void TestWorld(WorldPreset p){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
-  WorldTests.Check(tiles.Length==11&&chosen==22&&!active,"eleven scenes and fresh Snowfall preview");
+  WorldTests.Check(tiles.Length==12&&chosen==22&&!active,"twelve scenes and fresh Snowfall preview");
   WorldTests.Check(demo.Winter!=null&&demo.Winter.Depth(1,200)>0,"sample ledge");
   var r=SampleBounds;
   SnowClick(new MouseEventArgs(MouseButtons.Left,1,r.Left+U(50),r.Top+U(42),0));
@@ -339,6 +339,7 @@ sealed partial class Lagoon {
   gear.PerformClick();WorldTests.Check(page==1&&autostart.Visible&&!tiles[0].Visible,"settings");
   focus.PerformClick();WorldTests.Check(options.Focus,"quiet hours switch");
   back.PerformClick();WorldTests.Check(page==0&&tiles[0].Visible&&autostart.Visible,"return to gallery");
+  tiles[11].PerformClick();WorldTests.Check(chosen==14&&!exportQuick.Bounds.IntersectsWith(tiles[11].Bounds)&&!tiles[1].Bounds.IntersectsWith(tiles[11].Bounds),"bear and puff tiles");
   tiles[7].PerformClick();toss.PerformClick();WorldTests.Check(chosen==23&&toss.Visible&&!plowBtn.Visible,"kitten actions");
   tiles[8].PerformClick();weaves[1].PerformClick();rugSize.Value=41;rugSize.Changed();
   WorldTests.Check(previewRug!=null&&chosen==24&&rugSize.Visible&&weaves[1].Selected&&previewRug.Width<art.Width/2,"resize and change weave");

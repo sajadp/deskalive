@@ -1,4 +1,8 @@
-DeskAlive 0.8.0 • Interactive wallpapers for Windows • x64
+DeskAlive 0.9.0 • Interactive wallpapers for Windows • x64
+
+New in 0.9.0
+Open Cursor pets, choose one of seven animals, adjust its size and choose Save and enable. The optional pet runs independently of the wallpaper. Click to see a paw tap, scroll to roll, or drag an object. When you type, the pet heads to the corner with a small keyboard. The reaction uses local input timing without reading what you type. Reopen Cursor pets to turn it off.
+In Berry Bear, move your pointer and pause for a sip. Snow Puff hugs a softly beating heart. Milo and Miro share one tile. For photo and video export use the camera beside Scene settings.
 
 Choose either the per-user MSI or the portable ZIP. Quit the old copy before installing. If you move from a portable folder, turn off its Launch at sign-in before enabling the installed copy. The MSI creates a Start menu shortcut. Uninstall through Installed apps. Your profile is kept.
 
@@ -6,7 +10,7 @@ Appearance
 The default interface is white and purple. Use the moon or sun next to Settings to switch between light and dark. The choice is saved locally across restarts and applies to the whole interface. The wallpaper and exported scenes keep their own colors.
 
 Scene settings and export
-This 0.8.0 revision adds direct numeric entry next to Studio sliders. Confirm edits with Enter. Time accepts 07:30 or 0730, including Persian and Arabic digits. Invalid values revert to the previous setting. The kitten now climbs in alternating strides according to the height of the window.
+Use direct numeric entry next to Studio sliders. Confirm edits with Enter. Time accepts 07:30 or 0730, including Persian and Arabic digits. Invalid values revert to the previous setting. The kitten now climbs in alternating strides according to the height of the window.
 Select a wallpaper and choose Scene settings above the gallery. Try Randomize, Reset or Import. Save preset writes a data-only .deskalive file. Apply confirms the preview. Personal photos, startup and audio permissions do not travel with presets.
 Photo & video uses a separate simulated desktop. It never reads real file names, user images or audio. Choose a PNG or a silent 10, 15 or 30 second H.264 MP4 at 24 fps in landscape, square or portrait. Video requires Windows Media Foundation. The displayed preview is representative. Actual resolution, motion and timing vary.
 Schedule lets each display role use five unique local start times. A manual choice holds until the next boundary. Sleep, pause and suspend defer changes. You can pin profiles to the detected monitor identities. Driver changes and docking stations can alter these identities.

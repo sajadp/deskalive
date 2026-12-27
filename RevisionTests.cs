@@ -83,7 +83,7 @@ sealed partial class Lagoon{
  internal void ExerciseDisplays(){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
   RevisionTests.Check(autostart.Visible&&startupText.Visible&&!autostart.Bounds.IntersectsWith(resources.Bounds),"startup switch on main view");
-  RevisionTests.Check(tiles.Length==11&&Array.TrueForAll(tiles,t=>t.Visible),"all eleven built-in wallpapers visible");
+  RevisionTests.Check(tiles.Length==12&&Array.TrueForAll(tiles,t=>t.Visible),"all twelve built-in wallpapers visible");
   RevisionTests.Check(!book.Companion&&petToggle.Visible&&!petToggle.Selected,"window kitten off by default");
   petToggle.PerformClick();RevisionTests.Check(book.Companion&&petToggle.Selected&&!active,"one click kitten preference");
   Pick(9,25);

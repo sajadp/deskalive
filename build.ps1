@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $compiler=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if(!(Test-Path $compiler)){throw 'Missing Windows .NET Framework x64 compiler'}
-$assets=@('/resource:models\10.bin,m10','/resource:models\13.bin,m13','/resource:models\20.bin,m20','/resource:models\snow.png,snow','/resource:models\kitten.png,kitten','/resource:models\loft.png,loft')
+$assets=@('/resource:models\10.bin,m10','/resource:models\13.bin,m13','/resource:models\14.bin,m14','/resource:models\20.bin,m20','/resource:models\snow.png,snow','/resource:models\kitten.png,kitten','/resource:models\loft.png,loft')
 $scene=@('Scene.cs','Visitors.cs','Gulf.cs','Coast.cs','Habitat.cs','Studio.cs','Worlds.cs','Gaze.cs','Polar.cs','Glass.cs','Garden.cs','Living.cs','Atmosphere.cs','Snow.cs','Kitten.cs','Carpet.cs','Aurora.cs')
 $runtime=@('GlowLagoon.cs','Workshop.cs','Controls.cs','Companion.cs','Profiles.cs','Share.cs','Gallery.cs','Ui.cs','Startup.cs','Updates.cs','Usage.cs','Shell.cs','Displays.cs','DisplaySettings.cs','Adaptive.cs','AudioMeter.cs','Climate.cs','Inspector.cs','SnowWindows.cs','Symbols.cs','RugWindow.cs')
 $runtime+=@('CursorArt.cs','CursorMotion.cs','CursorWindow.cs','CursorPicker.cs','PetRig.cs')

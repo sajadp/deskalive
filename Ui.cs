@@ -186,14 +186,14 @@ sealed partial class Lagoon{
   petText.Font=Face(14,true);petText.Cursor=Cursors.Hand;
   petText.Click+=delegate{TogglePet();};petToggle.Click+=delegate{TogglePet();};
   Place(library,758,175,342,45);library.Font=Face(19,true);
-  int[] order={10,8,9,6,7,5,3,4,2,1,0};
+  int[] order={10,8,9,6,7,5,3,4,2,0,1,11};
   for(int n=0;n<order.Length;n++){
    int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
    Place(item,754+(1-n%2)*180,224+n/2*79,172,71);
    item.Font=Face(15,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
   Place(workshop,754,176,164,42);workshop.Quiet=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(14,true);workshop.Click+=delegate{OpenWorkshop();};
-  Place(exportQuick,754,619,172,71);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
+  Place(exportQuick,920,176,42,42);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
   exportQuick.Click+=delegate{OpenWorkshop(1);};
   Place(title,410,73,294,43);title.Font=Face(23,true);
   Place(play,23,73,44,44);play.Click+=delegate{paused=!paused;Labels();};
@@ -368,10 +368,10 @@ sealed partial class Lagoon{
  void Decorate(){
   for(int i=0;i<tiles.Length;i++){
    var b=tiles[i];b.Text=fa?Worlds.Fa[i]:Worlds.En[i];b.Selected=i==current;b.Invalidate();
-   int j=i==10||i==9||i==7||i==3||i==2||i==0?0:1;b.Left=U(754+(fa?1-j:j)*180);
+   int j=i==10||i==9||i==7||i==3||i==2||i==1?0:1;b.Left=U(754+(fa?1-j:j)*180);
   }
   workshop.Text=T("تنظیمات تم","Scene settings");workshop.Left=U(fa?754:942);workshop.Visible=page==0;
-  exportQuick.Text=T("عکس و ویدیو","Photo & video");exportQuick.Left=U(fa?754:934);exportQuick.Visible=page==0;
+  NameButton(exportQuick,T("عکس و ویدیو","Photo & video"),Mark.Photo,true);exportQuick.Left=U(fa?920:898);exportQuick.Visible=page==0;
   PetLabel();
   foreach(Control c in Controls)if(c is Chip||c is Label){
    if(c==resources||c==version||c==tag)continue;
@@ -381,7 +381,7 @@ sealed partial class Lagoon{
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
   petText.TextAlign=startupText.TextAlign=fa?ContentAlignment.MiddleRight:ContentAlignment.MiddleLeft;
-  if(page==0)library.SetBounds(U(fa?933:758),U(175),U(167),U(45));
+  if(page==0)library.SetBounds(U(fa?966:758),U(175),U(135),U(45));
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(appearance,Palette.Dark?T("فعال کردن تم روشن","Switch to light mode"):T("فعال کردن تم تیره","Switch to dark mode"),Palette.Dark?Mark.Sun:Mark.Moon,true);
@@ -391,7 +391,7 @@ sealed partial class Lagoon{
   tag.Text=paused?T("مکث","Paused"):T("پیش‌نمایش زنده","Live preview");
   DisplayLabels();RugLabels();
   tip.Visible=!glass;
-  tip.Text=faces?T("برای لبخند مکث کن.","Pause for a smile."):
+  tip.Text=chosen==14?T("ماوس رو حرکت بده و برای یک جرعه مکث کن.","Move the pointer, then pause for a sip."):faces?T("برای لبخند مکث کن.","Pause for a smile."):
    cat?T("کاموا را به سمت پیشی پرت کن.","Flick the yarn to the kitten."):
    snow?T("پنجره را تکان بده تا برف بریزد.","Shake the window to shed snow."):
    chosen==21?T("کنار گل‌ها مکث کن.","Hover over a flower."):
@@ -408,7 +408,7 @@ sealed partial class Lagoon{
   toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
   foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
   if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
-  if(chosen==13||chosen==25||cat){
+  if(chosen==13||chosen==14||chosen==25||cat){
    tip.SetBounds(U(201),U(522),U(503),U(68));
   }else tip.SetBounds(U(28),U(517),U(676),U(40));
   bend.Visible=curve.Visible=bendText.Visible=curveText.Visible=gap.Visible=glassGap.Visible=blurText.Visible=blur.Visible=tintText.Visible=tint.Visible=windows.Visible=choose.Visible=glass;

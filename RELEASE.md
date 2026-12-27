@@ -1,21 +1,17 @@
-## DeskAlive 0.8.0 · Interface and motion update
+## DeskAlive 0.9.0 for Windows · هفت همراه برای ماوس
 
-**[Installer · نصاب](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.msi)  |  [Portable · پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.8.0/DeskAlive-0.8.0-win-x64.zip)  |  [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.8.0/SHA256SUMS.txt)**
+[Installer](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi) · [Portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.9.0/SHA256SUMS.txt) · [Watch the pets](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/cursor-pets.mp4)
 
-Already on 0.8.0? Download again for this rebuild. Quit the old copy before switching. Windows 10 / 11 x64 and .NET Framework 4.8 required. Both packages are unsigned.
+- Open **Cursor pets** and choose one of seven animals. Click, scroll, drag or start typing. Your companion can run without a wallpaper. It starts off. Typing reactions use local input timing without reading what you type.
+- Move the pointer across **Berry Bear** and pause for a sip. **Snow Puff** hugs a beating heart. Milo and Miro have new expressions and outfits.
+- **Snowfall** keeps falling at reduced density during quiet hours or CPU limits. Balanced mode keeps moving when the pointer rests. An automatic plow clears the bank. Eco and battery limits remain in place. See [issue #2](https://github.com/sajadp/deskalive/issues/2).
 
-![DeskAlive 0.8.0](https://raw.githubusercontent.com/sajadp/deskalive/main/media/light-fa-080.webp)
+Windows 10 or 11 x64, .NET Framework 4.8. Quit the old tray app before replacing it. The installer and app are unsigned. Compare the published SHA-256 values before running. [Test scope](https://github.com/sajadp/deskalive/blob/v0.9.0/TEST-0.9.0.md) · [Privacy and settings](https://github.com/sajadp/deskalive/blob/v0.9.0/README.md#sound-and-privacy)
 
-- Use **Scene settings** above the wallpaper list for the current scene. The gallery and rug controls have more space.
-- Moving an icon now redraws the terrain once. The island animates into place.
-- Turn on **Window kitten** in the top bar and activate a wallpaper. The kitten varies its activity and climbs when there is room.
+### فارسی
 
-اگر قبلاً ۰٫۸٫۰ را گرفته‌ای، برای دریافت اصلاحات دوباره دانلود کن. «تنظیمات تم» بالای فهرست است. برای دیدن پیشی، کلید «پیشی پنجره‌ها» را روشن و والپیپر را فعال کن.
+در «همراه ماوس» از بین هفت حیوان یکی رو انتخاب کن. با اسکرول پشتک می‌زنه و وقتی تایپ می‌کنی، می‌ره گوشهٔ صفحه تا با کیبورد کوچیکش همراهیت کنه. این قابلیت مستقل از والپیپر کار می‌کنه و متن تایپ‌شده رو نمی‌خونه.
 
-## [Videos · ویدیوهای همهٔ تم‌ها](https://github.com/sajadp/deskalive#video-gallery)
+«خرس و آبمیوه» رو امتحان کن و برای یک جرعه مکث کن. غول برفی قلب تپنده‌اش رو بغل می‌کنه و میلو و میرو لباس تازه پوشیدن. توی «شب برفی» برف‌روب خودکار راه می‌افته و موقع تمرکز یا فشار روی سیستم بارش سبک‌تر می‌شه. محدودیت باتری و حالت کم‌مصرف حفظ شدن.
 
-[Persian Gulf · خلیج فارس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-gulf.mp4) · [Northern Lights · شفق شمالی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/northern-lights.mp4) · [Glow Lagoon · تالاب شب‌تاب](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/glow-lagoon.mp4) · [Persian Rug · فرش ایرانی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-rug.mp4) · [Liquid Glass · شیشهٔ زلال](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/liquid-glass.mp4) · [Polar Light · فانوس قطبی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/polar-light.mp4) · [Firefly Garden · باغ شب‌تاب](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/firefly-garden.mp4) · [Snowfall · شب برفی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snowfall.mp4) · [Snow Puff · غول برفی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snow-puff.mp4) · [Kitten & Yarn · پیشی و کاموا](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/kitten-yarn.mp4) · [Milo · میلو](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/milo.mp4) · [Miro · میرو](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/miro.mp4) · [Window kitten · پیشی پنجره‌ها](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/window-kitten.mp4)
-
-[Current source](https://github.com/sajadp/deskalive/tree/main) · [Test report](https://github.com/sajadp/deskalive/blob/main/TEST-0.8.0.md) · [Audio and weekly reporting](https://github.com/sajadp/deskalive#sound-and-privacy)
-
-The automatic source archives below refer to the original tag. Use the current source link for the rebuild.
+قبل از به‌روزرسانی، نسخهٔ قبلی رو از کنار ساعت ببند. نصاب و برنامه امضای دیجیتال ندارن. برای بررسی فایل‌ها از SHA-256 همین صفحه استفاده کن.

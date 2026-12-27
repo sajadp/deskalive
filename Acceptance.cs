@@ -48,7 +48,7 @@ class Acceptance {
    app.Opacity=0;app.Show();Wait(300);
    Check(!(bool)Get("active")&&Get("scene")==null,"preview");
    using(var snap=new Bitmap(app.Width,app.Height)){app.DrawToBitmap(snap,new Rectangle(Point.Empty,app.Size));snap.Save("settings.png");}
-   var tiles=(Array)Get("tiles");Check(tiles.Length==11,"Gallery");
+   var tiles=(Array)Get("tiles");Check(tiles.Length==12,"Gallery");
    Check(!(bool)Get("login"),"startup default off");
    using(var b=new Bitmap(950,540))using(var g=Graphics.FromImage(b)){
     g.Clear(Color.Navy);for(int i=0;i<18;i++)g.FillEllipse(i%2==0?Brushes.DarkTurquoise:Brushes.DarkOrchid,i*84-180,156-i*22,177,177);

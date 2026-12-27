@@ -886,6 +886,8 @@ sealed partial class PetRig : IDisposable {
   if(octo||bird){yaw=orient*S(yaw);neck=orient*S(neck);}
   else neck-=.37f*S(neck);
   sn=S(yaw);co=C(yaw);look=S(neck);front=C(neck);
+  // Keep the tail behind the body when the roll locks to exact profile.
+  if(!headOn&&tuck>.995f&&!bird&&!octo){sn=axis>0?1f:-1f;co=0;}
   float sway=S(phase)*walk,bounce=.5f*(1-C(2*phase-.65f))*walk,bound=.5f*(1-C(phase-1.6f))*walk;
   ht=.8f*S(3*time)+3*m.Landing-2*wind+(bird?2:1)*attack-2*m.Flight*(1-grip);
   ht-=octo?2*S(3.4f*time):rabbit?bound*13:bird?bounce*2:Blend(2*bounce,bound*7,run);

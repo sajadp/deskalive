@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Collections.Generic;
 
 sealed class Studio {
- public static bool Faces(int id){return id==10||id==13||id==20;}
+ public static bool Faces(int id){return id==10||id==13||id==14||id==20;}
  static Color C(int rgb,int a=255){return Habitat.C(rgb,a);}
  public static GraphicsPath Round(RectangleF r,float k){
   float d=Math.Min(Math.Min(r.Width,r.Height),k*2);var path=new GraphicsPath();
@@ -21,10 +21,11 @@ sealed class Studio {
   else Glass.Surface(canvas);
  }
  readonly Gaze gaze=new Gaze();
+ public void Release(){gaze.Release();garden.Dispose();}
  public readonly Garden garden=new Garden();
  public readonly Glass Lens=new Glass();
  public Rectangle Update(Bitmap frame,Bitmap land,int id,Point cursor,float dt,bool force,bool eco){
-  if(Faces(id))return gaze.Update(frame,land,id,cursor,dt,force);
+  if(Faces(id))return gaze.Update(frame,land,id,cursor,dt,force,eco);
   if(id==21)return garden.Render(frame,land,cursor,dt,force,eco);
   return Lens.Glint(frame,land,cursor,dt,force);
  }
