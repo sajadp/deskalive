@@ -1,0 +1,82 @@
+name: Publish DeskAlive Windows 0.9.0 and macOS 0.1.2 Preview
+on:
+  push:
+    branches: [release/pack-0.9.0]
+    paths: ['.github/workflows/ship-090.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch tested installer and portable ZIP
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52033007347
+          name: DeskAlive-Windows-x64-090
+          path: windows
+      - name: Fetch the exact Universal archive tested on both architectures
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52032643649
+          name: DeskAlive-macOS-Universal-Preview
+          path: mac
+      - name: Check both runs and compare artifacts to pinned SHA-256 values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          check() {
+            gh api "repos/$GH_REPO/actions/runs/$1" | jq -e --arg rev "$2" '.conclusion=="success" and .head_sha==$rev'
+          }
+          check 52033007347 cdd0a59d737d2b5910b714211b415db91678c9ff
+          check 52032643649 43622c67d020934df799542e72d66f95a33104b4
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/windows-0.9.0" --jq .object.sha)" = 42081b9837acd2273db5fecf875569eca9fdf768
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/macos/0.1.2" --jq .object.sha)" = 70acebf45e9bc5fb66f059b178e89863d01e5d05
+          (cd windows && sha256sum -c SHA256SUMS.txt && unzip -t DeskAlive-0.9.0-win-x64.zip)
+          (cd mac && sha256sum -c SHA256SUMS.txt && unzip -tq DeskAlive-macOS-Preview.zip)
+          echo '7b0e89b4181a56eaf63723a92a54123d51fca311fb1fcebea6954ec29ed628e9  windows/DeskAlive-0.9.0-win-x64.msi' | sha256sum -c -
+          echo 'c19b4231f1fee0ba9ae44cdc0607c43265a5d59330b65117b52659070cb93f08  windows/DeskAlive-0.9.0-win-x64.zip' | sha256sum -c -
+          echo 'dccc51ccf2108ed345da89dac0bdd6e83391db1208cca9571f576cce5deace59  mac/DeskAlive-macOS-Preview.zip' | sha256sum -c -
+          gh api "repos/$GH_REPO/contents/RELEASE.md?ref=42081b9837acd2273db5fecf875569eca9fdf768" --jq .content | base64 -d > win.md
+          grep -q '0.9.0 for Windows' win.md
+          cat > mac.md <<'END'
+          **[Download the Universal ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/DeskAlive-macOS-Preview.zip)** · [SHA-256](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/SHA256SUMS.txt) · [Mac guide](https://github.com/sajadp/deskalive/blob/macos-v0.1.2-preview.1/macOS/README.md)
+
+          Open **Desk Pals**. Click the bear in the lower-right corner for a big sip, or drag the capybara, chick or coffee cat to your favorite spot. Each display remembers where you put them. Desk Pals replaces Snow Puff. Milo and Miro have new outfits, and an automatic snowplow clears the bank in Snowfall.
+
+          Choose one of **seven cursor pets**. Scroll, drag, click or start typing. The pet is off by default and can run on its own. Its typing reaction uses time since key activity. It never reads your text.
+
+          **Before installing** · Targets macOS 13 or later. This preview has an ad hoc test signature. It has no Developer ID or Apple notarization. Gatekeeper may block it. Keep macOS security protections enabled. Download the named ZIP above for the app. The source archives below include the repository.
+
+          [Intel and Apple silicon checks](https://github.com/sajadp/deskalive/actions/runs/52032643649) ran the same Universal ZIP on hosted Macs. Physical multi-monitor setups and Finder dragging need hands-on testing. [Mac source](https://github.com/sajadp/deskalive/tree/macos-v0.1.2-preview.1/macOS)
+
+          All wallpapers work offline. A visible, active wallpaper automatically reports macOS, a first-report flag and a random weekly receipt. Preview alone sends nothing. [Privacy details](https://github.com/sajadp/deskalive/blob/macos-v0.1.2-preview.1/macOS/README.md#privacy-and-weekly-activity)
+
+          ### فارسی
+
+          توی «رفقای میز» خرس گوشهٔ پایین راست می‌مونه. روش کلیک کن تا یه جرعه آبمیوه بخوره. کاپیبارا، جوجه و گربهٔ قهوه‌خور رو با ماوس بگیر و جایی که دوست داری رها کن. جای هر کدوم برای هر نمایشگر جدا ذخیره می‌شه. هفت همراه ماوس، لباس‌های تازهٔ میلو و میرو و برف‌روب خودکار هم به این نسخه اومدن.
+
+          برای مک اینتل و اپل سیلیکون، فایل DeskAlive-macOS-Preview.zip رو بگیر. این نسخهٔ آزمایشی هنوز امضای رسمی توسعه‌دهنده و تأیید اپل رو نداره و ممکنه مک جلوی اجراش رو بگیره. برنامه آفلاین کار می‌کنه. وقتی والپیپر فعال و قابل دیدنه، نام پلتفرم، وضعیت اولین گزارش و یک کد تصادفی هفتگی خودکار ارسال می‌شه. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرسته.
+          END
+      - name: Publish two independent releases and keep Windows Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          if ! gh release view macos-v0.1.2-preview.1 >/dev/null 2>&1; then
+            gh release create macos-v0.1.2-preview.1 mac/DeskAlive-macOS-Preview.zip mac/SHA256SUMS.txt --target 70acebf45e9bc5fb66f059b178e89863d01e5d05 --prerelease --latest=false --title 'DeskAlive for Mac 0.1.2 Preview · Desk Pals and cursor pets' --notes-file mac.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/macos-v0.1.2-preview.1" | jq -e '.prerelease and (.draft|not) and (.assets|length==2) and any(.assets[]; .digest == "sha256:dccc51ccf2108ed345da89dac0bdd6e83391db1208cca9571f576cce5deace59")'
+          if ! gh release view v0.9.0 >/dev/null 2>&1; then
+            gh release create v0.9.0 windows/DeskAlive-0.9.0-win-x64.zip windows/DeskAlive-0.9.0-win-x64.msi windows/SHA256SUMS.txt --target 42081b9837acd2273db5fecf875569eca9fdf768 --latest --title 'DeskAlive 0.9.0 for Windows · Desk Pals, cursor pets and Snowfall' --notes-file win.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/v0.9.0" | jq -e '(.prerelease|not) and (.draft|not) and (.assets|length==3) and any(.assets[]; .digest == "sha256:c19b4231f1fee0ba9ae44cdc0607c43265a5d59330b65117b52659070cb93f08") and any(.assets[]; .digest == "sha256:7b0e89b4181a56eaf63723a92a54123d51fca311fb1fcebea6954ec29ed628e9")'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.9.0
