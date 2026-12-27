@@ -1,0 +1,83 @@
+name: Publish DeskAlive Windows 0.9.1 and macOS 0.1.3 Preview
+on:
+  push:
+    branches: [release/pack-0.9.1]
+    paths: ['.github/workflows/ship-091.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch tested installer and portable ZIP
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52172236661
+          name: DeskAlive-Windows-x64-091
+          path: windows
+      - name: Fetch the exact Universal archive tested on both architectures
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52171990345
+          name: DeskAlive-macOS-Universal-Preview
+          path: mac
+      - name: Check both runs and compare artifacts to pinned SHA-256 values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          check() {
+            gh api "repos/$GH_REPO/actions/runs/$1" | jq -e --arg rev "$2" '.conclusion=="success" and .head_sha==$rev'
+          }
+          check 52172236661 c802a653147ffc3ba74beb18784bc2db126c2497
+          check 52171990345 ef1eaa8e70a73e7a0c1c6b27683c938b40a5ec50
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/windows-0.9.1" --jq .object.sha)" = cb4b67d6de203b5934303f8e4db80b376fc8d884
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/macos/0.1.3" --jq .object.sha)" = ef1eaa8e70a73e7a0c1c6b27683c938b40a5ec50
+          (cd windows && sha256sum -c SHA256SUMS.txt && unzip -t DeskAlive-0.9.1-win-x64.zip)
+          (cd mac && sha256sum -c SHA256SUMS.txt && unzip -tq DeskAlive-macOS-Preview.zip)
+          echo '840e2aefe3c971773b79d67ad6b052883de4f181c7cc89d37cd20e2219f33b31  windows/DeskAlive-0.9.1-win-x64.msi' | sha256sum -c -
+          echo '71e4040d283f79b67c8c1ce73a90d9f220e609dffbc942eb5a8df7c6a29c89d2  windows/DeskAlive-0.9.1-win-x64.zip' | sha256sum -c -
+          echo 'b5dbdc32f5400ef3bd5f5f4b2ef2ad762d01de624818d96b0e202ced5b37500f  mac/DeskAlive-macOS-Preview.zip' | sha256sum -c -
+          gh api "repos/$GH_REPO/contents/RELEASE.md?ref=cb4b67d6de203b5934303f8e4db80b376fc8d884" --jq .content | base64 -d > win.md
+          grep -q '0.9.1 for Windows' win.md
+          printf '\n\n[Windows x64 build and tests](https://github.com/sajadp/deskalive/actions/runs/52172236661)\n' >> win.md
+          cat > mac.md <<'END'
+          **[Download the Universal ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/DeskAlive-macOS-Preview.zip)** · [SHA-256](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.3-preview.1/SHA256SUMS.txt) · [Mac guide](https://github.com/sajadp/deskalive/blob/macos-v0.1.3-preview.1/macOS/README.md)
+
+          Click the black cat in **Desk Pals** and watch the coffee fly. Drag to move the cat without spilling.
+
+          Try the chicken or duck as a **cursor pet**. Left-click for a peck, drag to grip with the beak, right-click for a wing tap or move quickly to make the bird flap. Draw a quick circle to send any of the seven pets tumbling onto its back with stars overhead. With effects enabled, double-click in the preview to send hearts.
+
+          **Before installing** · Targets macOS 13 or later. This preview has an ad hoc test signature. It has no Developer ID or Apple notarization. Gatekeeper may block it. Keep macOS security protections enabled. Download the named ZIP above for the app. The source archives below include the repository.
+
+          [Intel and Apple silicon checks](https://github.com/sajadp/deskalive/actions/runs/52171990345) ran the same Universal ZIP on hosted Macs. Physical multi-monitor setups and Finder dragging need hands-on testing. [Mac source](https://github.com/sajadp/deskalive/tree/macos-v0.1.3-preview.1/macOS)
+
+          All wallpapers work offline. A visible, active wallpaper automatically reports macOS, a first-report flag and a random weekly receipt. Preview alone sends nothing. [Privacy details](https://github.com/sajadp/deskalive/blob/macos-v0.1.3-preview.1/macOS/README.md#privacy-and-weekly-activity)
+
+          ### فارسی
+
+          توی «رفقای میز» روی گربهٔ سیاه کلیک کن تا قهوه‌اش بریزه. برای جابه‌جایی بگیر و بکش. مرغ و اردک با کلیک چپ به زمین نوک می‌زنن، موقع کشیدن پنجره با نوکشون می‌گیرنش، با راست‌کلیک بال می‌زنن و با حرکت تند به پرواز درمی‌آن. توی پیش‌نمایش یه دایرهٔ سریع بکش تا هر کدوم از هفت همراه به پشت بیفته و دور سرش ستاره بچرخه. با افکت روشن، دوبار کلیک کن تا برات قلب بفرسته.
+
+          برای مک اینتل و اپل سیلیکون، فایل DeskAlive-macOS-Preview.zip رو بگیر. این نسخهٔ آزمایشی هنوز امضای رسمی توسعه‌دهنده و تأیید اپل رو نداره و ممکنه مک جلوی اجراش رو بگیره. برنامه آفلاین کار می‌کنه. وقتی والپیپر فعال و قابل دیدنه، نام پلتفرم، وضعیت اولین گزارش و یک کد تصادفی هفتگی خودکار ارسال می‌شه. پیش‌نمایش به‌تنهایی گزارشی نمی‌فرسته.
+          END
+      - name: Publish two independent releases and keep Windows Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          if ! gh release view macos-v0.1.3-preview.1 >/dev/null 2>&1; then
+            gh release create macos-v0.1.3-preview.1 mac/DeskAlive-macOS-Preview.zip mac/SHA256SUMS.txt --target ef1eaa8e70a73e7a0c1c6b27683c938b40a5ec50 --prerelease --latest=false --title 'DeskAlive for Mac 0.1.3 Preview · Coffee spills and cursor pets' --notes-file mac.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/macos-v0.1.3-preview.1" | jq -e '.prerelease and (.draft|not) and (.assets|length==2) and any(.assets[]; .digest == "sha256:b5dbdc32f5400ef3bd5f5f4b2ef2ad762d01de624818d96b0e202ced5b37500f")'
+          if ! gh release view v0.9.1 >/dev/null 2>&1; then
+            gh release create v0.9.1 windows/DeskAlive-0.9.1-win-x64.zip windows/DeskAlive-0.9.1-win-x64.msi windows/SHA256SUMS.txt --target cb4b67d6de203b5934303f8e4db80b376fc8d884 --latest --title 'DeskAlive 0.9.1 for Windows · Coffee spills and cursor pets' --notes-file win.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/v0.9.1" | jq -e '(.prerelease|not) and (.draft|not) and (.assets|length==3) and any(.assets[]; .digest == "sha256:71e4040d283f79b67c8c1ce73a90d9f220e609dffbc942eb5a8df7c6a29c89d2") and any(.assets[]; .digest == "sha256:840e2aefe3c971773b79d67ad6b052883de4f181c7cc89d37cd20e2219f33b31")'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.9.1
