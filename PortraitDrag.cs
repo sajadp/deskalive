@@ -11,6 +11,7 @@ sealed class PortraitDrag {
  Gaze actor;
  WorldPreset look;
  Point press,initial;
+ PointF origin;
  Size size;
  public bool Active {get{return actor!=null;}}
  public bool Start(Scene scene,Point local){
@@ -18,6 +19,9 @@ sealed class PortraitDrag {
   Finish(false);
   actor=scene.Portrait;look=actor.Look;
   if(look==null){actor=null;return false;}
+  // Pick up where the body is now. Its feet may be a stride away from home.
+  var grip=actor.Grip;
+  origin=new PointF(grip.X+grip.Width/2,grip.Y+grip.Height/2);
   press=local;initial=new Point(look.AnchorX,look.AnchorY);size=scene.Frame.Size;
   return true;
  }
@@ -25,14 +29,15 @@ sealed class PortraitDrag {
   if(!Active||look.Theme==13||actor.Look!=look)return;
   if(!actor.Held&&Math.Abs(local.X-press.X)+Math.Abs(local.Y-press.Y)<4)return;
   actor.Held=true;
-  var p=actor.CaptureAnchor(press,local,initial.X,initial.Y,look.Theme,size);
+  var p=actor.CaptureAnchor(press,local,origin,size);
   look.AnchorX=p.X;look.AnchorY=p.Y;
  }
  public bool Finish(bool commit){
   if(!Active)return false;
   bool moved=actor.Held;
   if(!commit){look.AnchorX=initial.X;look.AnchorY=initial.Y;}
-  else if(!moved)actor.Tap();
+  else if(moved)actor.Land();
+  else actor.Tap();
   actor.Held=false;actor=null;look=null;
   return moved&&commit;
  }

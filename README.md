@@ -69,7 +69,7 @@ Open **Desk Pals** and choose one character. The thirsty bear stays in the lower
 
 [![The bear takes a sip in the lower-right corner](media/previews/berry-bear.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4)
 
-[Watch the bear · تماشای خرس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4) · [See the four choices side by side · چهار انتخاب کنار هم](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/desk-pals.mp4)
+[Watch the bear · تماشای خرس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4) · [Watch a drag and drop · جابه‌جایی رفقای میز با ماوس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/desk-pals.mp4)
 
 <div dir="rtl">
 
