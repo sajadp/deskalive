@@ -13,13 +13,13 @@ struct PuffPose {
         x = 3*u; y = 2.5*breath
         headX = 5*u; headY = y+v*4+smile*2
         tilt = (2.6*u-1.5*smile) * Double.pi / 180
-        heartX = -14+6*u; heartY = 97+y*1.2-4*smile-2.7*beat
+        heartX = -14+6*u; heartY = 106+y*1.2-4*smile-2.7*beat
         scale = 1.018+0.042*beat+0.006*breath
-        roll = (-12+u*2.7+0.83*breath) * Double.pi / 180
+        roll = (-9+u*2.7+0.83*breath) * Double.pi / 180
     }
     func wrist(_ side: Double) -> CGPoint {
-        let u = side*(side>0 ? 147.0 : 134.0)*scale
-        let v = (side>0 ? 109.0 : 88.0)*scale
+        let u = side*(side>0 ? 104.0 : 148.0)*scale
+        let v = (side>0 ? 91.0 : 28.0)*scale
         return CGPoint(x:heartX+u*cos(roll)-v*sin(roll),y:heartY+u*sin(roll)+v*cos(roll))
     }
 }
@@ -42,12 +42,12 @@ extension Canvas {
         for side in [-1.0,1.0] {
             let wrist = p.wrist(side)
             let reach = abs(p.x+side*221-wrist.x)
-            let length = max(0.79,min(0.935,reach/106+0.1))
-            let angle = p.roll*0.34+(side<0 ? -3.0 : 7.0) * Double.pi / 180
-            bone("paw\(side)",side<0 ? 4 : 2,wrist.x,wrist.y,angle,side*length,0.94)
+            let length = max(0.87,min(1.05,0.95+(reach-76)*0.002))
+            let angle = p.roll*0.34+(side<0 ? 12.0 : -9.0) * Double.pi / 180
+            bone("paw\(side)",side<0 ? 4 : 2,wrist.x,wrist.y,angle,side*length,0.92)
         }
         func face(_ x:Double,_ y:Double) -> CGPoint {
-            let xx = u*16+x, yy = v*12+y-1
+            let xx = u*18+x, yy = v*13+y-4
             let dx = p.headX+xx*cos(p.tilt)-yy*sin(p.tilt)
             let dy = p.headY-78+xx*sin(p.tilt)+yy*cos(p.tilt)
             return CGPoint(x:mid+dx*s,y:base+dy*s)
@@ -55,24 +55,33 @@ extension Canvas {
         let smile = motion.smile
         for sign in [-1.0,1.0] {
             let key = sign>0 ? "R" : "L"
-            let q = face(sign*25.4,sign*0.8)
-            let r = 22.3*s, h = max(1.7*s,(22.4-smile*1.6)*(1-motion.blink)*s)
+            let q = face(sign*24.5,-sign*3.1)
+            let radius = sign<0 ? 22.0 : 23.6
+            let r = radius*s, h = max(1.7*s,(radius+1.4-smile*2.7)*(1-motion.blink)*s)
             disc("pink\(key)",q.x+sign*s*27,q.y+18*s,45*s,19*s,0xf981a0,0.17+0.13*smile)
             let brow = CGMutablePath()
-            brow.move(to:face(sign*31.4,-27))
-            brow.addQuadCurve(to:face(sign*48.4,-26),control:face(40*sign,-35-smile*2))
-            stroke("brow\(key)",brow,0xcf9259,4.7*s)
+            brow.move(to:face(sign*29.5,-28))
+            brow.addQuadCurve(to:face(sign*45.5,-30),control:face(37*sign,-38-smile*3))
+            stroke("brow\(key)",brow,0xd69852,5.3*s)
             let eye = disc("eye\(key)",q.x,q.y,r*2,h*2,h<2*s ? 0x443650 : 0xfffcfa)
             eye.masksToBounds = true
-            let dx = r+s*(motion.eyeX*6.2-sign*2.7), dy = h+s*(motion.eyeY*5.7-0.6)
-            let pupil = disc("pupil\(key)",dx,dy,30.4*s,31.5*s,0x120f20,parent:eye)
+            let dx = r+s*(motion.eyeX*6.8-sign*3.6), dy = h+s*(motion.eyeY*6+0.5)
+            let pupil = disc("pupil\(key)",dx,dy,27.8*s,28.8*s,0x120f20,parent:eye)
             pupil.isHidden = h<2*s
-            disc("shine\(key)",11*s,10*s,5.4*s,5.8*s,0xfff8fa,parent:pupil)
+            disc("shine\(key)",10*s,8*s,4.6*s,4.8*s,0xfff8fa,parent:pupil)
         }
         let mouth = CGMutablePath()
-        let y = 31-smile*2
-        mouth.move(to:face(9,y))
-        mouth.addCurve(to:face(30,y-4-smile*3),control1:face(14,y+5+3*smile),control2:face(25,y+3))
-        stroke("smile",mouth,0xb6734d,5.5*s)
+        let y = 35-smile*2
+        mouth.move(to:face(-10,y))
+        mouth.addCurve(to:face(15+smile*4,y-4),control1:face(-4,y+2),control2:face(7,y+1))
+        mouth.addCurve(to:face(-10,y),control1:face(10,y+13+smile*4),control2:face(-5,y+16+smile*4))
+        let lips = item("mouth",shape:true) as! CAShapeLayer
+        lips.anchorPoint = .zero; lips.position = .zero; lips.bounds = layer.bounds
+        lips.path = mouth; lips.fillColor = color(0x633246)
+        let clip = (lips.mask as? CAShapeLayer) ?? CAShapeLayer()
+        clip.frame = lips.bounds; clip.path = mouth; lips.mask = clip
+        let tongue = face(3,y+12+smile*3), tooth = face(-2,y)
+        disc("tongue",tongue.x,tongue.y,18*s,12*s,0xff94a4,parent:lips)
+        disc("tooth",tooth.x,tooth.y,7.6*s,10.8*s,0xfff8ea,parent:lips)
     }
 }

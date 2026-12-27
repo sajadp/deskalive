@@ -40,7 +40,7 @@ final class Poses {
             guard length > 0, length <= bytes.count - index else { return nil }
             table.append(index..<(index+length)); index += length
         }
-        guard index == bytes.count, table.count == (id == 13 ? 5 : 590) else { return nil }
+        guard index == bytes.count, table.count == (id == 13 ? 5 : id == 14 ? 7 : 590) else { return nil }
         data = bytes; offsets = table
     }
     func frame(_ i: Int) -> CGImage? {
@@ -129,7 +129,7 @@ final class Canvas {
         defer { CATransaction.commit() }
         if scene != p.scene {
             clear(); scene = p.scene
-            if [10,13,20].contains(scene) {
+            if [10,13,14,20].contains(scene) {
                 pose = Poses(scene); backdrop = pose?.frame(0)
             } else {
                 let tiles = icons != nil && [0,9,16].contains(scene)

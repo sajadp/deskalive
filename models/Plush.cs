@@ -26,35 +26,34 @@ class Plush {
      return w*(1-Sq(x/w)-Sq(cap)-Sq(Math.Max(0,h-185)/310));
    }
    if(part==2||part==4){
-     double a=part==2?1:0;
-     double side=Oval(x-74,y-10,74,108);
-     double arm=Oval(x+15*a,y-51,133+26*a,79);
-     double mass=Join(side,arm,82);
-     double l=x+(part==2?102:51);
-     double fingers=Oval(l,y+6,63,54);
-     for(int i=-1;i<=1;i++){
-       double ripple=8*(i==0?1:0);
-       fingers=Join(fingers,Oval(l-36*i+6,y+34+ripple-i*4,24,39),18);
-     }
-     return Join(mass,fingers,52);
+     // Two broad paws curl under the cushion. The thumb and the top
+     // of the paw grow out of a single padded surface.
+     double back=Oval(x-69,y+3,57,78);
+     double elbow=Oval(x-41,y-42,74,60);
+     double arm=Oval(x+15,y-42-.105*x,103,54);
+     double palm=Oval(x+72,y-9+.28*(x+62),69,49);
+     double tip=Oval(x+106,y+16,26,36);
+     double thumb=Oval(x+56,y+20,27,37);
+     return Join(Join(back,elbow,66),Join(arm,Join(palm,Join(tip,thumb,22),30),40),37);
    }
    if(part==3){
       // Two softly inflated lobes meet at a slightly sunken centre seam.
-      double u=x/114.0;
-      double d=Math.Sqrt(u*u+.0054);
-      double top=54-97*Math.Sqrt(d);
-      double v=(y-top)/(87+4*d);
-      return 89*(1-u*u-v*v);
+      double u=x/131.0,d=Math.Sqrt(u*u+.003);
+      double mid=-26+3*u;
+      double top=38+67*(1-Math.Exp(-d*6));
+      double low=132-107*d+78*d*d;
+      double v=(y-mid)/(y<mid?top:low);
+      return 116*(1-d*d-v*v);
    }
    return Oval(x,y,10,8);
  }
  static double Z(int k,double x,double y){
    double d=Field(k,x,y);
    if(k==3){
-    double inflate=.90+.19*Math.Exp(-Sq((Math.Sqrt(x*x+90)-51)/41)-Sq((y+33)/55));
-    // Ease the seam into a single cushion between the two lobes.
-    double belly=Math.Sqrt(Math.Max(0,1-Sq(x/141)-Sq(y/143)));
-    return 57*inflate*(1-Math.Exp(-Math.Max(0,d)/22))*belly;
+    double center=Math.Sqrt(x*x+100);
+    double lobe=1+.28*Math.Exp(-Sq((center-60)/41)-Sq((y+54)/55));
+    double seam=1-.18*Math.Exp(-Sq(x/23)-Sq((y+60)/45));
+    return 7.7*Math.Sqrt(Math.Max(0,d))*lobe*seam;
    }
    return Math.Sqrt(Math.Max(0,d)*(k==1?130:k==2||k==4?58:32));
  }
@@ -69,18 +68,18 @@ class Plush {
    }
    if(k==2||k==4){
      ao=21*Unit((y+6)/70)+9*Unit(x/56)+12*Unit((-x-62)/58);
-     rose=Unit((-x+41)/132)*Unit((-y+46)/76);
+     rose=Unit((-x+41)/142)*Unit((-y+46)/76)*.61;
    }
    double v=64*key+52*rim+variation-ao+10*nz;
    if(k==3){
-     double a=50*key+20*rim+variation-20*Unit((y+28)/114);
-     double knit=7*Math.Sin(x*1.52)+4*Math.Sin(y*1.96+Math.Abs(Math.Sin(x*.74))*3);
-     return Color.FromArgb(alpha,Clip(201+a+knit),Clip(69+a*1.32+knit),Clip(117+a*1.6+knit));
+     double a=54*key+23*rim+variation-16*Unit((y+28)/114);
+     double knit=6*Math.Cos(x*1.82+Math.Sin(y*.93)) + 6*Math.Cos(y*1.85+1.8*Math.Cos(x*.91));
+     return Color.FromArgb(alpha,Clip(197+a+knit),Clip(74+a*1.38+knit),Clip(116+a*1.73+knit));
    }
-   double a0=k==1?-2:-3;
+   double a0=k==1?-2:1;
    double wool=3*Math.Sin(.34*x-.08*y+Math.Sin(x*.11+y*.15));
-   return Color.FromArgb(alpha,Clip(166+v+a0+23*rose+wool),Clip(146+v+a0-10*rose+wool),
-      Clip(203+v*.78+a0-12*rose+wool));
+   return Color.FromArgb(alpha,Clip(166+v+a0+15*rose+wool),Clip(146+v+a0-6*rose+wool),
+      Clip(203+v*.78+a0-4*rose+wool));
  }
  static Bitmap Make(int part,int w,int h){
    const int ss=2;
@@ -112,7 +111,7 @@ class Plush {
       if(z<=0)continue;
       double nx=Z(part,x-.5,y)-Z(part,x+.5,y),ny=Z(part,x,y-.5)-Z(part,x,y+.5);
       double n=1/Math.Sqrt(1+nx*nx+ny*ny);nx*=n;ny*=n;
-      double fluff=part==3?1.7:part==1?8.7:8.6;
+      double fluff=part==3?3.7:part==1?7.2:7.9;
       double length=(.24+.95*Noise())*fluff;
       double side=.14*Math.Sin(x*.32+y*.13)+.18*Math.Cos(y*.184+x*.09)+.72*(Noise()-.5);
       double dx=length*(nx*.83+side-.12),dy=length*(ny*.73+.47+.71*(Noise()-.5));
@@ -133,7 +132,7 @@ class Plush {
  public static void Main(){
   byte[] sky;
   using(var r=new BinaryReader(File.OpenRead("13.bin")))sky=r.ReadBytes(r.ReadInt32());
-  int[] w={0,608,396,290,354},h={0,556,306,274,306};
+  int[] w={0,608,324,316,324},h={0,556,306,274,306};
   using(var stream=new MemoryStream())using(var writer=new BinaryWriter(stream)){
     writer.Write(sky.Length);writer.Write(sky);
     for(int k=1;k<=4;k++)using(var part=Make(k,w[k],h[k]))using(var data=new MemoryStream()){

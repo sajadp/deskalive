@@ -154,6 +154,7 @@ struct StudioView: View {
         if store.selection.schedule {return t("Following this display’s day and night schedule.","طبق برنامهٔ روز و شب این نمایشگر")}
         switch id {
         case 0,9,16: return store.hint.isEmpty ? t("Optional. Reads icon positions once, without moving files.","اختیاری است. فقط جای آیکن‌ها را یک بار می‌خواند.") : store.hint
+        case 14: return t("Move the pointer, then pause for a sip.","ماوس را حرکت بده و برای یک جرعه مکث کن.")
         case 10,13,20: return t("Move the pointer, then pause for a smile.","ماوس را حرکت بده و برای لبخند مکث کن.")
         case 23:return t("Stroke the kitten or flick the ball.","پیشی را نوازش کن یا به توپ ضربه بزن.")
         case 24:return t("Drag in the preview to place the rug. Hover near the corner to fold it.","فرش را در پیش‌نمایش جابه‌جا کن. برای تا زدن به گوشه نزدیک شو.")

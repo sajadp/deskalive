@@ -3,7 +3,7 @@ import QuartzCore
 
 extension Canvas {
     func face() {
-        let puff = id == 13
+        let puff = id == 13 || id == 14
         let s = min(height/540,width/412)
         let mid = width*0.5, base = height-270*s
         let paper = item("paper")
@@ -26,6 +26,10 @@ extension Canvas {
         let v = min(9,max(-9,Int(((motion.y-0.5)*19.8).rounded())))
         let a = puff ? max(-1,min(1,(motion.x-0.5)*2.2)) : Double(u)/15
         let b = puff ? max(-1,min(1,(motion.y-0.5)*2.2)) : Double(v)/9
+        if id == 14 {
+            bear(SipPose(motion.time,a,b,motion.smile),mid,base,s)
+            return
+        }
         if puff {
             plush(PuffPose(motion.time,a,b,motion.smile),mid,base,s,a,b)
             return

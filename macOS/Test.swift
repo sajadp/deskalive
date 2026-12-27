@@ -25,7 +25,7 @@ func runTests() {
     let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")
     try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
     checkPets(folder)
-    check(World.library.count == 11,"11 worlds")
+    check(World.library.count == 12,"12 worlds")
     for n in [1,2,3,4,8] {
         var b = Budget(); b.screens = n
         check(b.fps*n <= 60,"display budget \(n)")
@@ -51,10 +51,10 @@ func runTests() {
     check(copy == p && copy.safe,"local preset")
     p.scene = -42;check(!p.safe,"invalid theme")
     p = Profile();p.zoom = 999; check(!p.safe,"invalid zoom")
-    for id in [10,13,20] {
+    for id in [10,13,14,20] {
         let pack = Poses(id)!
         check(pack.frame(0)?.width == 960 && pack.frame(pack.offsets.count) == nil,"pose bounds \(id)")
-        if id != 13 {check(pack.frame(589)?.height == 416,"pose crop")}
+        if id != 13 && id != 14 {check(pack.frame(589)?.height == 416,"pose crop")}
     }
     var motion = Motion()
     motion.toss(1.3)
@@ -63,6 +63,8 @@ func runTests() {
         if motion.ball < 0 || motion.ball > 1 || motion.high < 0 {fatalError("ball")}
     }
     check(motion.nap>0.9 && motion.smile>0.9,"sleep, smile and ball bounds")
+    let sip = SipPose(1.6,1,0,1)
+    check(sip.cupY < -15 && sip.lean > 2 && SipPose(1.6,-1,0,1).lean < -2,"bear lifts cup and leans towards pointer")
     let hug = PuffPose(0.32,0,0,0), quiet = PuffPose(0.86,0,0,0)
     check(hug.scale>quiet.scale+0.03 && hug.scale<1.07,"subtle plush heartbeat")
     for sign in [-1.0,1.0] {

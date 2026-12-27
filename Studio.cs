@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Collections.Generic;
 
 sealed class Studio {
- public static bool Faces(int id){return id==10||id==13||id==20;}
+ public static bool Faces(int id){return id==10||id==13||id==14||id==20;}
  static Color C(int rgb,int a=255){return Habitat.C(rgb,a);}
  public static GraphicsPath Round(RectangleF r,float k){
   float d=Math.Min(Math.Min(r.Width,r.Height),k*2);var path=new GraphicsPath();

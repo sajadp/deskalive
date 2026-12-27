@@ -30,7 +30,8 @@ struct World: Identifiable {
         World(24,"Persian Rug","فرش ایرانی","square.grid.3x3"),
         World(11,"Liquid Glass","شیشهٔ زلال","square.on.square"),
         World(10,"Milo & Miro","میلو و میرو","face.smiling"),
-        World(13,"Snow Puff","غول برفی","heart")
+        World(13,"Snow Puff","غول برفی","heart"),
+        World(14,"Berry Bear","خرس و آبمیوه","cup.and.saucer")
     ]
     static func lookup(_ id: Int) -> World {
         library.first { $0.id == (id == 20 ? 10 : id) } ?? library[0]
