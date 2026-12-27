@@ -42,11 +42,12 @@ struct Profile: Codable, Equatable {
     var positions: [String:CGPoint]?
     var home: CGPoint {
         get { positions?[String(scene)] ?? CGPoint(x:0.5,y:0.5) }
-        set {
-            if scene == 13 || !World.pals.contains(scene) { return }
-            if positions == nil {positions = [:]}
-            positions?[String(scene)] = CGPoint(x:min(1,max(0,newValue.x)),y:min(1,max(0,newValue.y)))
-        }
+        set {setHome(for:scene,at:newValue)}
+    }
+    mutating func setHome(for kind:Int,at point:CGPoint) {
+        guard kind != 13, World.pals.contains(kind) else {return}
+        if positions == nil {positions = [:]}
+        positions?[String(kind)] = CGPoint(x:min(1,max(0,point.x)),y:min(1,max(0,point.y)))
     }
     var scene = 25
     var style = 0

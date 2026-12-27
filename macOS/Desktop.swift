@@ -32,7 +32,8 @@ final class Surface: NSView {
     func cancelPal() {start=nil;world.pal.held=nil;grab?.orderOut(nil);grab=nil}
     func begin(_ p:CGPoint) {
         guard World.pals.contains(profile.scene),world.pal.hitTest(p) else {return}
-        start=p;from=world.pal.home
+        // Grab the current pose, including any step away from the resting spot.
+        start=p;from=CGPoint(x:world.pal.grip.midX,y:world.pal.grip.midY)
     }
     func move(_ p:CGPoint) {
         guard let a=start,profile.scene != 13,hypot(p.x-a.x,p.y-a.y)>3 || world.pal.held != nil else {return}
@@ -44,6 +45,7 @@ final class Surface: NSView {
         start=nil
         if let position=world.pal.held {
             world.pal.held=nil
+            world.pal.walkFrom=world.motion.time
             place?(profile.scene,position)
         } else {world.pal.hit=world.motion.time}
         changed=true
@@ -92,21 +94,22 @@ final class Surface: NSView {
         plan.preview = preview
         plan.idle = world.motion.rest > 2
         saving = plan.eco || plan.battery || plan.lowPower || plan.warm || plan.reducedMotion
-        let fps = plan.fps
-        if rate != fps {
-            stop()
-            if fps > 0 {
-                rate = fps
-                let clock = Timer(timeInterval:1/Double(fps),repeats:true) { [weak self] _ in
-                    self?.paint(force:false)
-                }
-                clock.tolerance = 0.12/Double(fps)
-                RunLoop.main.add(clock,forMode:.common)
-                tick = clock
-                changed = true
-            }
-        }
+        setFrameRate(plan.fps)
         if changed && plan.visible { paint(force:true) }
+    }
+    func setFrameRate(_ fps: Int) {
+        guard fps != rate else {return}
+        guard fps > 0 else {stop();return}
+        // Retiming the renderer must not release a captured drag.
+        tick?.invalidate()
+        rate = fps
+        let clock = Timer(timeInterval:1/Double(fps),repeats:true) { [weak self] _ in
+            self?.paint(force:false)
+        }
+        clock.tolerance = 0.12/Double(fps)
+        RunLoop.main.add(clock,forMode:.common)
+        tick = clock
+        changed = true
     }
     func paint(force:Bool) {
         guard bounds.width > 1, bounds.height > 1, window != nil else { return }
@@ -210,8 +213,10 @@ final class Store: ObservableObject {
         eco = defaults.bool(forKey:"eco"); fa = defaults.bool(forKey:"fa")
         preview.preview = true
         preview.place = { [weak self] kind,anchor in
-            guard let self=self,self.selection.scene == kind else {return}
-            var p=self.selection;p.home=anchor;self.selection=p
+            guard let self=self else {return}
+            var p=self.selection
+            p.setHome(for:kind,at:anchor)
+            self.selection=p
         }
         preview.drag = { [weak self] point in
             guard let self = self else {return}
@@ -249,8 +254,7 @@ final class Store: ObservableObject {
                     window.surface.place = { [weak self] kind,anchor in
                         guard let self=self else {return}
                         var profile=self.profiles[key] ?? Profile()
-                        let original=profile.scene
-                        profile.scene=kind;profile.home=anchor;profile.scene=original
+                        profile.setHome(for:kind,at:anchor)
                         if self.target == key {self.selection=profile}
                         else if profile.safe {
                             self.profiles[key]=profile

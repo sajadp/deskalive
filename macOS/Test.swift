@@ -20,6 +20,45 @@ private func screenshot(_ world:Canvas,_ dest:URL) -> Data {
     check(CGImageDestinationFinalize(png) && Set(samples).count > 10,"image \(dest.lastPathComponent)")
     return data
 }
+// Run from the AppKit smoke test without injecting system input.
+func checkPalDrag() {
+    let size = CGSize(width:960,height:540)
+    var saved = Profile(scene:25)
+    for id in World.pals {
+        let v = Surface(frame:CGRect(origin:.zero,size:size))
+        v.profile.scene = id
+        v.world.motion.time = 3.2
+        v.world.pal.update(v.profile,size,3.2,0.04)
+        let grip = v.world.pal.grip
+        let p = CGPoint(x:grip.midX-8,y:grip.midY+9)
+        let target = CGPoint(x:p.x+108,y:p.y-20)
+        var commits = 0
+        v.place = { kind,at in
+            commits += 1
+            saved.setHome(for:kind,at:at)
+        }
+        v.setFrameRate(8)
+        v.begin(p)
+        v.move(target)
+        v.setFrameRate(30)
+        v.setFrameRate(12)
+        v.finish()
+        v.stop()
+        check(commits == (id == 13 ? 0 : 1),"retimed drag or pinned bear \(id)")
+        if id == 13 {continue}
+        var loaded = try! JSONDecoder().decode(Profile.self,from:JSONEncoder().encode(saved))
+        check(loaded.scene == 25 && loaded.safe,"scheduled scene unchanged \(id)")
+        loaded.scene = id
+        v.world.pal.update(loaded,size,3.24,0.04)
+        let dx = v.world.pal.grip.midX-grip.midX
+        let dy = v.world.pal.grip.midY-grip.midY
+        check(abs(dx-108)<0.1 && abs(dy+20)<0.1,"no jump after mid-step drop \(id)")
+        let q = CGPoint(x:v.world.pal.grip.midX,y:v.world.pal.grip.midY)
+        v.setFrameRate(12);v.begin(q);v.move(p);v.setFrameRate(0);v.finish()
+        check(commits == 1 && v.world.pal.held == nil,"pause cancels pending drag \(id)")
+    }
+    check(saved.positions?.count == 3,"independent saved placements")
+}
 func runTests() {
     testWeeklyReport()
     let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")

@@ -6,6 +6,7 @@ struct PalState {
     var grip = CGRect.zero
     var held: CGPoint?
     var hit = -80.0
+    var walkFrom = 0.0
     var unit = 1.0, left = 0.0, right = 0.0, upL = 0.0, upR = 0.0
     var jump = 0.0, drink = 0.0, level = 0.0
     var travel: Double { (left+right)*0.5 }
@@ -37,7 +38,7 @@ struct PalState {
         home = CGPoint(x:min(w-hw,max(hw,w*aim.x)), y:min(h-hh,max(hh,h*aim.y)))
         let bound = max(0,min(1,min(home.x-hw,w-hw-home.x)/(40*unit)))
         let scale = held == nil ? bound : 0
-        let phase = t.truncatingRemainder(dividingBy:12)
+        let phase = max(0,t-walkFrom).truncatingRemainder(dividingBy:12)
         let stops = [0.0,-1.0,0.0,1.0,0.0]
         let n = min(3,Int(phase/3))
         let step = (stops[n+1]-stops[n])*0.5

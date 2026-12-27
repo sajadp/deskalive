@@ -60,6 +60,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         precondition(test.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)))
         test.close()
         checkPetPanel(screen)
+        checkPalDrag()
         let rep = v.bitmapImageRepForCachingDisplay(in:v.bounds)!
         v.cacheDisplay(in:v.bounds,to:rep)
         try! rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Evidence/Studio.png"))
