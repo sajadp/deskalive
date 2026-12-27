@@ -26,7 +26,7 @@ class Smoke {
   Check(Gaze.Active(size,10).Top>0&&Gaze.Active(size,20).Top>0,"headroom "+size);
   var points=new List<Point>{new Point(38,32),new Point(size.Width-83,size.Height-70),new Point(size.Width-7,size.Height-70)};
   using(var scene=new Scene(size,scale,13)){
-   foreach(int id in new[]{13,14,10,20,11,16,0,21,22,23,24,25,9}){
+   foreach(int id in new[]{13,14,15,17,10,20,11,16,0,21,22,23,24,25,9}){
     scene.Change(id);
     scene.Set(Studio.Free(id)?new List<Point>():points,true);
     var first=scene.Tick(Point.Empty,.04f);
@@ -37,12 +37,12 @@ class Smoke {
   }
  }
  static void Main(){
-  var atBeat=PuffRig.At(.32f,0,0,0);
-  var quiet=PuffRig.At(.86f,0,0,0);
-  Check(atBeat.Scale>quiet.Scale+.03f && atBeat.Scale<1.07f,"pulse amplitude");
-  foreach(int side in new[]{-1,1}){
-   float follow=Math.Abs(atBeat.Wrist(side).X-quiet.Wrist(side).X);
-   Check(follow>2&&follow<10,"wrist follows pillow "+side);
+  foreach(int id in Worlds.Pals){
+   var area=new Rectangle(0,0,960,540);
+   var p=CornerRig.Layout.At(area,id,5000,5000);
+   Check(id==13?p.Origin.X>750:p.Origin==new PointF(480,270),"correct home "+id);
+   for(int f=0;f<500;f++)if(Math.Abs(CornerRig.Motion.At(f*.03f,90,p.Travel).X)>38.001)throw new Exception("long stride");
+   Check(area.Contains(p.Dirty),"bounded updates "+id);
   }
   using(var scene=new Scene(new Size(960,540),1,13)){
    scene.Set(new List<Point>(),true);
@@ -50,11 +50,9 @@ class Smoke {
    for(int j=0;j<90;j++)scene.Tick(mouse,.04f);
    int updates=0;
    for(int j=0;j<36;j++)if(!scene.Tick(mouse,.04f).IsEmpty)updates++;
-   Check(updates>3&&updates<36,"resting hug renders on bounded cadence");
+   Check(updates>3&&updates<36,"resting sip renders on bounded cadence");
   }
-  Check(Worlds.Ids.Length==12&&new HashSet<int>(Worlds.Ids).Count==12,"twelve themes");
-  var sip=SipRig.At(1.6f,1,0,1);
-  Check(sip.CupY<-15&&sip.Lean>2&&SipRig.At(1.6f,-1,0,1).Lean<-2,"bear lifts cup and leans towards pointer");
+  Check(Worlds.Ids.Length==11&&new HashSet<int>(Worlds.Ids).Count==11,"eleven tiles");
   Crop();
   LargeDisplay(new Size(800,600),1);
   LargeDisplay(new Size(1366,768),1.25f);
@@ -69,7 +67,7 @@ class Smoke {
   LargeDisplay(new Size(3840,2160),1.5f);
   var sz=new Size(960,540);var target=new Point(732,315);
   var pts=new List<Point>{new Point(150,205),new Point(226,205),new Point(150,289),new Point(226,289),new Point(771,355)};
-  foreach(int id in new[]{10,13,20,14}){
+  foreach(int id in new[]{10,13,20,14,15,17}){
    var gaze=new Gaze();
    using(var frame=New(sz))using(var land=New(sz)){
     Gaze.Draw(land,id);

@@ -10,7 +10,7 @@ sealed class Preferences {
  public bool Persian=true,Eco,Manual,Wallpaper;
  public string Photo;
  public bool Valid(){
-  return (Theme==20||Array.IndexOf(Worlds.Ids,Theme)>=0)&&Radius>=54&&Radius<=78&&
+  return (Worlds.Tile(Theme)>=0)&&Radius>=54&&Radius<=78&&
    Gap>=0&&Gap<=34&&Blur>=1&&Blur<=34&&Tint>=0&&Tint<=160&&Bend>=0&&Bend<=100&&Curve>=5&&Curve<=44;
  }
 }
@@ -83,7 +83,7 @@ sealed partial class Lagoon {
    login=startup!=null&&startup.Enabled();
    if(!login)return;
    var p=startup.Read();if(p==null)return;
-   chosen=p.Theme;current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);
+   chosen=p.Theme;current=Worlds.Tile(chosen);
    radius=padding.Value=p.Radius;gap.Value=p.Gap;blur.Value=p.Blur;tint.Value=p.Tint;bend.Value=p.Bend;curve.Value=p.Curve;
    photo=p.Photo;fa=p.Persian;manual=p.Manual;low=p.Eco;restore=argument&&p.Wallpaper;
   }catch{restore=false;saveError=true;}

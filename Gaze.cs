@@ -12,10 +12,9 @@ class Gaze{
  static float Center(Size size){return size.Height-270*Scale(size);}
  public static Rectangle Active(Size size,int id){
   float k=Scale(size);
-  if(id==14) return Rectangle.Intersect(new Rectangle(size.Width/2-(int)Math.Ceiling(k*232),size.Height-(int)Math.Ceiling(k*520),(int)Math.Ceiling(k*464),(int)Math.Ceiling(k*520)),new Rectangle(Point.Empty,size));
-  int half=(int)Math.Ceiling(k*(id==13?310:167));
-  int top=(int)(Center(size)-(id==13?260:248)*k);
-  int end=(int)Math.Ceiling(Center(size)+(id==13?270:145)*k);
+  int half=(int)Math.Ceiling(k*(167));
+  int top=(int)(Center(size)-(248)*k);
+  int end=(int)Math.Ceiling(Center(size)+(145)*k);
   return Rectangle.Intersect(new Rectangle(size.Width/2-half,top,2*half,end-top),new Rectangle(Point.Empty,size));
  }
  // Linear RGB-channel interpolation over a bounded 32-bit bitmap section.
@@ -77,7 +76,7 @@ class Gaze{
   using(Stream raw=Assembly.GetExecutingAssembly().GetManifestResourceStream("m"+id))
   using(BinaryReader reader=new BinaryReader(raw)){
    if(offsets[id]==null){
-    int[] idx=new int[id==13||id==14?2:591];
+    int[] idx=new int[Worlds.Cast(id)?2:591];
     for(int i=0;i<idx.Length-1;i++){int len=reader.ReadInt32();raw.Position+=len;idx[i+1]=(int)raw.Position;}
     offsets[id]=idx;
    }
@@ -86,10 +85,23 @@ class Gaze{
    using(var image=new Bitmap(stream))Stretch(image,canvas,full?new Rectangle(Point.Empty,canvas.Size):Active(canvas.Size,id));
   }
  }
- PuffRig plush;
- SipRig bear;
- float nextHug;
- public void Release(){if(plush!=null){plush.Dispose();plush=null;}if(bear!=null){bear.Dispose();bear=null;}}
+ CornerRig animal;
+ public Rectangle Display;
+ public WorldPreset Look;
+ public RectangleF Grip;
+ public bool Contains(Point p){if(Grip.IsEmpty)return false;float x=2*(p.X-Grip.X)/Grip.Width-1,y=2*(p.Y-Grip.Y)/Grip.Height-1;return x*x+y*y<=1;}
+ public Point CaptureAnchor(Point start,Point end,int px,int py,int id,Size size){
+  var area=Display.IsEmpty?new Rectangle(Point.Empty,size):Display;
+  var origin=CornerRig.Layout.At(area,id,px,py).Origin;
+  int x=(int)Math.Round(10000*(origin.X+end.X-start.X-area.X)/area.Width);
+  int y=(int)Math.Round(10000*(origin.Y+end.Y-start.Y-area.Y)/area.Height);
+  return new Point(Math.Max(0,Math.Min(10000,x)),Math.Max(0,Math.Min(10000,y)));
+ }
+ Rectangle old;
+ float nextAct,hit=-80,level;
+ public bool Held;
+ public void Tap(){hit=clock;nextAct=0;}
+ public void Release(){if(animal!=null){animal.Dispose();animal=null;}Grip=RectangleF.Empty;Held=false;old=Rectangle.Empty;}
  float hx,hy,vx,vy,ex,ey,rest,clock,nextBlink=2.35f,grin;
  Point last;
  int pose=-1;
@@ -117,44 +129,7 @@ class Gaze{
   return new PointF((float)(96*(xx*Math.Cos(c)+(z*Math.Cos(b)+yy*Math.Sin(b))*Math.Sin(c))),
    (float)(-96*(yy*Math.Cos(b)-z*Math.Sin(b)+(id==10?.37:.315))));
  }
- void PuffFace(Graphics g,float u,float v,float lid){
-  g.TranslateTransform(u*18,-82+v*13);
-  for(int side=-1;side<=1;side+=2){
-   var state=g.Save();
-   g.TranslateTransform(24.5f*side,-side*3.1f);
-   for(int ring=4;ring>0;ring--)Dot(g,0xff85a0,side*27,18,8+ring*3,3+ring*1.9f,16+(int)(grin*15));
-   Stroke(g,0xd69852,5.3f,new PointF(side*5,-28),new PointF(side*8,-33-grin*3),new PointF(side*15,-35-grin*3),new PointF(side*21,-30));
-   float r=side<0?22:23.6f, h=(r+1.4f-grin*2.7f)*(1-lid);
-   if(h<2)Stroke(g,0x443650,3.8f,new PointF(-14,1),new PointF(-7,-8),new PointF(7,-8),new PointF(14,1));
-   else using(var shape=new GraphicsPath()){
-    shape.AddEllipse(-r,-h,2*r,2*h);
-    Dot(g,0x553657,0,2,r+1,h+1,36);
-    using(var brush=new PathGradientBrush(shape)){
-     brush.CenterColor=Color.White;brush.SurroundColors=new[]{C(0xe4dfee)};
-     brush.CenterPoint=new PointF(-2,-h*.23f);brush.FocusScales=new PointF(.54f,.51f);g.FillPath(brush,shape);
-    }
-    var clip=g.Save();g.SetClip(shape,CombineMode.Intersect);
-    float dx=ex*6.8f-side*3.6f,dy=ey*6+.5f;
-    Dot(g,0x241933,dx,dy,13.9f,14.4f);
-    Dot(g,0x120f20,dx,dy-1,13.1f,13.4f);
-    Dot(g,0xfff8fa,dx-4,dy-6,2.3f,2.4f,244);
-    g.Restore(clip);
-   }
-   g.Restore(state);
-  }
-  float y=35-grin*2;
-  using(var mouth=new GraphicsPath()){
-   mouth.AddBezier(-10,y,-4,y+2,7,y+1,15+grin*4,y-4);
-   mouth.AddBezier(15+grin*4,y-4,10,y+13+grin*4,-5,y+16+grin*4,-10,y);
-   using(var ink=new SolidBrush(C(0x633246)))g.FillPath(ink,mouth);
-   var save=g.Save();g.SetClip(mouth,CombineMode.Intersect);
-   Dot(g,0xff94a4,3,y+12+grin*3,9,6);
-   Dot(g,0xfff8ea,-2,y,3.8f,5.4f);
-   g.Restore(save);
-  }
- }
  void Portrait(Graphics g,int id,float u,float v,float lid){
-  if(id==13){PuffFace(g,u,v,lid);return;}
   float tilt=(id==10?-.051f:.054f)-.07f*u;
   for(int side=-1;side<=1;side+=2){
    PointF location=Project(id,side*(.446f),-.094f,.967f,u,v);
@@ -202,13 +177,16 @@ class Gaze{
  }
  public Rectangle Update(Bitmap frame,Bitmap land,int id,Point target,float dt,bool force,bool eco=false){
   float tx=Clamp(2.2f*target.X/frame.Width-1.1f),ty=Clamp(2.2f*target.Y/frame.Height-1.1f);
-  if(id==13||id==14){
-   // Aim from eye height. Saturate smoothly at the edges of an ultrawide.
-   float unit=Scale(frame.Size);
-   tx=(float)Math.Tanh((target.X-frame.Width*.5f)/(unit*215));
-   ty=(float)Math.Tanh((target.Y-Center(frame.Size)+(id==14?105:81)*unit)/(unit*178));
+  bool cast=Worlds.Cast(id);
+  var area=Display.IsEmpty?new Rectangle(Point.Empty,frame.Size):Display;
+  int ax=Look==null?5000:Look.AnchorX,ay=Look==null?5000:Look.AnchorY;
+  var layout=CornerRig.Layout.At(area,id,ax,ay);
+  if(cast){
+   float unit=layout.Unit;
+   tx=(float)Math.Tanh((target.X-layout.Origin.X)/(unit*173));
+   ty=(float)Math.Tanh((target.Y-layout.Origin.Y+(id==13?248:85)*unit)/(unit*132));
   }
-  if(force){pose=-1;nextHug=0;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
+  if(force){pose=-1;nextAct=0;hit=-80;level=0;hx=hy=vx=vy=ex=ey=grin=rest=0;clock=0;nextBlink=2.2f;}
   clock+=dt;rest=target==last?rest+dt:0;last=target;
   float blink=clock-nextBlink,lid=0;
   if(blink>=0){
@@ -221,110 +199,43 @@ class Gaze{
   ex+=(tx-ex)*k;ey+=(ty-ey)*k;
   Spring(ref hx,ref vx,tx,dt);Spring(ref hy,ref vy,ty,dt);
   grin+=((rest>.55f?1:0)-grin)*(1-(float)Math.Exp(-dt*(rest>.55f?6:11)));
-  int col=(int)Math.Round(Clamp(hx)*15),row=(int)Math.Round(Clamp(hy)*9),index=id==13||id==14?0:295+col+31*row;
+  int col=(int)Math.Round(Clamp(hx)*15),row=(int)Math.Round(Clamp(hy)*9),index=cast?0:295+col+31*row;
   bool head=index!=pose;
-  bool hug=(id==13||id==14)&&clock>=nextHug;
+  if(id==13&&(clock-hit<1.32f||clock%6<2))level=(level+dt*(clock-hit<1.32f?.29f:.095f))%1;
+  bool hug=cast&&(clock>=nextAct||old!=layout.Dirty||Held);
   if(!force&&!head&&!hug&&Math.Abs(lid-previousLid)<.002f&&Math.Abs(grin-previousSmile)<.006f&&Math.Abs(ex-oldX)+Math.Abs(ey-oldY)<.001f&&Math.Abs(hx-oldU)+Math.Abs(hy-oldV)<.001f)return Rectangle.Empty;
-  if(head&&id!=13&&id!=14)Draw(land,id,index,false);
+  if(head&&!cast)Draw(land,id,index,false);
   previousLid=lid;previousSmile=grin;pose=index;
   float z=Scale(frame.Size),cy=Center(frame.Size);
-  Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):head||id==13||id==14?Active(frame.Size,id):
+  Rectangle dirty=force?new Rectangle(Point.Empty,frame.Size):cast?(old.IsEmpty?layout.Dirty:Rectangle.Union(old,layout.Dirty)):head?Active(frame.Size,id):
    Rectangle.Intersect(new Rectangle(Point.Empty,frame.Size),new Rectangle(frame.Width/2-(int)(144*z),(int)cy-(int)(177*z),(int)(288*z),(int)(298*z)));
   using(var g=Graphics.FromImage(frame)){
    g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);g.SmoothingMode=SmoothingMode.AntiAlias;
-   g.TranslateTransform(frame.Width*.5f,cy);g.ScaleTransform(z,z);
-   if(id==13){
-    if(plush==null)plush=new PuffRig();
-    nextHug=clock+(eco?.20f:rest>2?.084f:.039f);
-    plush.Draw(g,PuffRig.At(clock,hx,hy,grin));
+   if(cast){
+    if(animal==null||animal.Id!=id){Release();animal=new CornerRig(id);}
+    nextAct=clock+(eco?.17f:rest>2&&clock-hit>1.5f?.062f:.033f);
+    animal.Draw(g,layout,clock,hx,hy,ex,ey,lid,clock-hit,level,Held);
+    old=layout.Dirty;
+    var c=animal.Handle;var r=animal.Grip;
+    Grip=new RectangleF(c.X-r.Width,c.Y-r.Height,2*r.Width,2*r.Height);
+   }else{
+    g.TranslateTransform(frame.Width*.5f,cy);g.ScaleTransform(z,z);
+    Portrait(g,id,hx,hy,lid);
    }
-   if(id==14){
-    if(bear==null)bear=new SipRig();
-    nextHug=clock+(eco?.20f:rest>2?.084f:.039f);
-    bear.Draw(g,SipRig.At(clock,hx,hy,grin),ex,ey,lid);
-   }else Portrait(g,id,hx,hy,lid);
   }
   return dirty;
  }
 }
-// Original articulated plush. The local-space pivots are in 960 x 540 design
-// units. A paw gets its contact target from the inflated heart, and an arm
-// spans the distance from that contact to its shoulder. Fur is baked offline.
-sealed class PuffRig : IDisposable {
- readonly Bitmap[] parts=new Bitmap[5];
- public struct Pose {
-  public float X,Y,HeadX,HeadY,Tilt,HeartX,HeartY,Scale,Roll;
-  public PointF Wrist(int side){
-   float r=Roll*.017453293f,x=side*(side>0?104:148)*Scale,y=(side>0?91:28)*Scale;
-   return new PointF(HeartX+x*(float)Math.Cos(r)-y*(float)Math.Sin(r),HeartY+x*(float)Math.Sin(r)+y*(float)Math.Cos(r));
-  }
- }
- public static Pose At(float time,float u,float v,float smile){
-  float breath=(float)Math.Sin(time*1.93f),t=time%1.38f;
-  double a=(t-.32)*10.8,b=(t-.56)*12.2;
-  float beat=(float)(Math.Exp(-a*a)+.46*Math.Exp(-b*b));
-  var p=new Pose();
-  p.X=3*u;p.Y=2.5f*breath;
-  p.HeadX=5*u;p.HeadY=p.Y+v*4+smile*2;
-  p.Tilt=2.6f*u-1.5f*smile;
-  p.HeartX=-14+6*u;p.HeartY=106+p.Y*1.2f-4*smile-2.7f*beat;
-  p.Scale=1.018f+.042f*beat+.006f*breath;
-  p.Roll=-9+u*2.7f+.83f*breath;
-  return p;
- }
- public PuffRig(){
-  using(var r=new BinaryReader(typeof(PuffRig).Assembly.GetManifestResourceStream("m13"))){
-   int length=r.ReadInt32();r.BaseStream.Position+=length;
-   for(int i=1;i<parts.Length;i++){
-    using(var bytes=new MemoryStream(r.ReadBytes(r.ReadInt32())))
-    using(var src=Image.FromStream(bytes)){
-     var b=parts[i]=new Bitmap(src.Width,src.Height,PixelFormat.Format32bppPArgb);
-     using(var g=Graphics.FromImage(b))g.DrawImageUnscaled(src,0,0);
-    }
-   }
-  }
- }
- public void Dispose(){foreach(var b in parts)if(b!=null)b.Dispose();}
- void Layer(Graphics g,int index,float x,float y,float angle,float sx,float sy){
-  var state=g.Save();
-  var b=parts[index];g.TranslateTransform(x,y);g.RotateTransform(angle);g.ScaleTransform(sx,sy);
-  g.DrawImage(b,-b.Width*.25f,-b.Height*.25f,b.Width*.5f,b.Height*.5f);
-  g.Restore(state);
- }
- public void Draw(Graphics g,Pose p){
-  g.InterpolationMode=InterpolationMode.Bilinear;
-  // A low pivot lets the whole upper body lean, without a neck seam.
-  Layer(g,1,p.X,87+p.Y,p.Tilt,1,1);
-  Layer(g,3,p.HeartX,p.HeartY,p.Roll,p.Scale,p.Scale);
-  for(int side=-1;side<=1;side+=2){
-   var wrist=p.Wrist(side);
-   float shoulder=p.X+side*221;
-   float reach=Math.Abs(shoulder-wrist.X);
-   float scale=Math.Max(.87f,Math.Min(1.05f,.95f+(reach-76)*.002f));
-   Layer(g,side<0?4:2,wrist.X,wrist.Y,p.Roll*.34f+(side<0?12:-9),side*scale,.92f);
-  }
-  g.TranslateTransform(p.HeadX,p.HeadY-78);g.RotateTransform(p.Tilt);g.TranslateTransform(0,78);
- }
-}
-// The mouth lives on the torso. The grip has an independent elbow pivot.
-// A flexible quadratic straw joins the two anchors in torso coordinates.
-sealed class SipRig : IDisposable {
+// Each avatar is built from a small set of premultiplied layers. Only the
+// selected animal is decoded. The walk stays within 38 design pixels of home.
+sealed class CornerRig : IDisposable {
+ public readonly int Id;
  readonly Bitmap[] parts=new Bitmap[7];
- public struct Pose{
-  public float Lean,Breath,CupX,CupY,Twist;
- }
- public static Pose At(float time,float u,float v,float pause){
-  float t=time%5.8f;
-  double a=(t-1.6f)*2.1,b=(t-2.22f)*3.1;
-  float sip=(float)((Math.Exp(-a*a)+.57*Math.Exp(-b*b))*(.5+.5*pause));
-  float breath=(float)Math.Sin(time*1.83f);
-  return new Pose{Lean=3.45f*u-.74f*sip+.18f*breath,Breath=12*v+3*breath-4*sip,
-   CupX=-8*u+4*sip,CupY=3*breath-22*sip-6*v,Twist=-1.3f*u-3*sip};
- }
- public SipRig(){
-  using(var r=new BinaryReader(typeof(SipRig).Assembly.GetManifestResourceStream("m14"))){
+ public CornerRig(int id){
+  Id=id;
+  using(var r=new BinaryReader(typeof(CornerRig).Assembly.GetManifestResourceStream("m"+id))){
    int skip=r.ReadInt32();r.BaseStream.Position+=skip;
-   for(int i=1;i<parts.Length;i++){
+   for(int i=1;i<(id==13?7:5);i++){
     using(var bytes=new MemoryStream(r.ReadBytes(r.ReadInt32())))
     using(var src=Image.FromStream(bytes)){
      var b=parts[i]=new Bitmap(src.Width,src.Height,PixelFormat.Format32bppPArgb);
@@ -334,13 +245,175 @@ sealed class SipRig : IDisposable {
   }
  }
  public void Dispose(){foreach(var b in parts)if(b!=null)b.Dispose();}
+ static float S(double a){return (float)Math.Sin(a);}
+ static float C(double a){return (float)Math.Cos(a);}
+ static float Limit(float x){return Math.Min(1,Math.Max(0,x));}
+ static float Smooth(float x){x=Limit(x);return x*x*(3-2*x);}
+ static void Circle(Graphics g,int col,float x,float y,float w,float h,int a=255){
+  using(var brush=new SolidBrush(Habitat.C(col,a)))g.FillEllipse(brush,x-w,y-h,w*2,h*2);
+ }
+ static void Curve(Graphics g,int col,int alpha,float size,float x,float y,float a,float b,float c,float d,float u,float v){
+  using(var p=new Pen(Habitat.C(col,alpha),size)){p.StartCap=p.EndCap=LineCap.Round;g.DrawBezier(p,x,y,a,b,c,d,u,v);}
+ }
+ public struct Motion {
+  public float X,F0,F1,H0,H1,Bob,Roll,Hit,Drink;
+  public static Motion At(float t,float hit,float scale){
+   var p=new Motion();
+   // Step in pairs, holding the supporting foot still during each swing.
+   float phase=t%12,from=phase<3?0:phase<6?-1:phase<9?0:1,to=phase<3?-1:phase<6?0:phase<9?1:0;
+   float progress=Math.Max(0,Math.Min(2,(phase%3-.93f)/.92f));
+   int pair=progress<1?0:1;
+   float walk=(progress-pair)*2;
+   float step=(to-from)*.5f;
+   from+=step*pair;to=from+step;
+   float a=Limit(walk),b=Limit(walk-1);
+   float first=from+(to-from)*Smooth(a),last=from+(to-from)*Smooth(b);
+   bool left=to<from;
+   p.F0=38*(left?first:last)*scale;p.F1=38*(left?last:first)*scale;
+   p.X=(p.F0+p.F1)*.5f;
+   p.H0=5*S((left?a:b)*Math.PI)*scale;p.H1=5*S((left?b:a)*Math.PI)*scale;
+   p.Roll=(p.H0-p.H1)*.215f;
+   p.Bob=(p.H0+p.H1)*.36f;
+   p.Hit=hit>=0&&hit<.76f?S(Math.PI*hit/.76f):0;
+   p.Drink=Smooth(Math.Min(t%6,2-t%6)*2.5f);
+   return p;
+  }
+ }
+ public struct Layout{
+  public PointF Origin;
+  public float Unit,Travel;
+  public Rectangle Area,Dirty;
+  public static Layout At(Rectangle area,int id,int x,int y){
+   var p=new Layout();p.Area=area;
+   p.Unit=Math.Min(area.Width/464f,area.Height/540f);
+   var k=p.Unit;
+   p.Origin=new PointF(area.Left+area.Width*.5f,area.Top+area.Height*.5f);
+   if(id==13){
+    p.Origin=new PointF(area.Right-156*k,area.Bottom);
+    p.Dirty=Rectangle.Intersect(area,Rectangle.Ceiling(new RectangleF(area.Right-314*k,area.Bottom-390*k,315*k,391*k)));
+   }else{
+    float half=id==17?159:id==14?131:147,high=id==17?197:id==14?194:200;
+    float xmin=area.Left+half*k,xmax=area.Right-half*k;
+    float ymin=area.Top+high*k,ymax=area.Bottom-high*k;
+    float cx=Math.Max(xmin,Math.Min(xmax,area.X+area.Width*x*.0001f));
+    float cy=Math.Max(ymin,Math.Min(ymax,area.Y+area.Height*y*.0001f));
+    p.Origin=new PointF(cx,cy);
+    p.Travel=Limit(Math.Min(cx-xmin,xmax-cx)/(40*k));
+    p.Dirty=Rectangle.Intersect(area,Rectangle.FromLTRB((int)(cx-213*k),(int)(cy-217*k),(int)Math.Ceiling(cx+213*k),(int)Math.Ceiling(cy+217*k)));
+   }
+   return p;
+  }
+ }
+ public PointF Handle;
+ public SizeF Grip;
+ public void Draw(Graphics g,Layout layout,float time,float u,float v,float ex,float ey,float blink,float hit,float level,bool held){
+   g.SetClip(layout.Area,CombineMode.Intersect);
+   g.TranslateTransform(layout.Origin.X,layout.Origin.Y);g.ScaleTransform(layout.Unit,layout.Unit);
+   g.InterpolationMode=InterpolationMode.Bilinear;
+   var p=Motion.At(time,hit,held?0:layout.Travel);
+   Handle=new PointF(layout.Origin.X+layout.Unit*(Id==13?-10:p.X),layout.Origin.Y+layout.Unit*(Id==13?-175:0));
+   Grip=Id==13?new SizeF(66*layout.Unit,110*layout.Unit):new SizeF((Id==17?66:Id==14?69:80)*layout.Unit,(Id==17?119:118)*layout.Unit);
+   if(Id==13){
+    float on=Math.Max(p.Drink,hit>=0&&hit<1.32f?S(Math.PI*hit/1.32)*1.33f:0);
+    float gulp=on*(.82f+.18f*S(time*11));
+    DrawBear(g,new Pose{Lean=3.45f*u-.74f*gulp,Breath=16*v+4*S(time*1.7)-9*gulp,
+     CupX=-9*u+5*gulp,CupY=3*S(time*1.83)-49*gulp-6*v,Twist=-1.3f*u-4*gulp},ex,ey,blink,level,time,gulp);
+    return;
+   }
+   if(Id==17){Cat(g,p,ex,ey,time,blink);return;}
+   bool capy=Id==14;
+   float z=capy?.337f:.286f;
+   float footY=capy?1045:1228,px=capy?375:368,py=capy?985:1125;
+   float sigh=S(time*1.66)*3+p.Hit*13;
+   float shake=p.Hit*S(hit*26)*8;
+   float pivotY=(footY-py)*z;
+   float ground=capy?167:161;
+   float bottom=ground-pivotY-p.Bob;
+   float tilt=p.Roll+1.85f*u+shake*.34f;
+   Circle(g,0x243d32,p.X,ground+6,113,10,26);
+   for(int i=0;i<2;i++){
+    bool left=i==0;
+    float xf=capy?(left?293:458):(left?248:435);
+    float yf=capy?1045:(left?1225:1230);
+    float xh=capy?(left?300:450):(left?260:437);
+    float yh=capy?986:1122;
+    float foot=left?p.F0:p.F1,lift=left?p.H0:p.H1;
+    float topX=capy?(left?211:375):(left?160:340),topY=capy?931:1083;
+    float length=yf-yh,dx=(foot-p.X)/length,sy=z+(p.Bob-lift)/length;
+    var state=g.Save();
+    Circle(g,0x203d2c,(xf-px)*z+foot,ground+5,25,4,(int)(45-lift*3));
+    g.TranslateTransform((xh-px)*z+p.X,bottom+(yh-py)*z);
+    using(var mat=new Matrix(z,0,dx,sy,0,0))g.MultiplyTransform(mat);
+    var leg=parts[i+2];g.DrawImage(leg,topX-xh,topY-yh,leg.Width,leg.Height);
+    g.Restore(state);
+   }
+   g.TranslateTransform(p.X,bottom);g.RotateTransform(tilt);
+   g.ScaleTransform(z,z*(1+(sigh-11*v)*.0014f));g.TranslateTransform(-px,-py);
+   g.DrawImage(parts[1],0,0,736,capy?1104:1308);
+   for(int n=0;n<2;n++){
+    bool left=n==0;
+    float x=capy?(left?336:394):(left?225:408),y=capy?(left?278:273):(left?474:466);
+    float dx=ex*(capy?12:left?26:40),dy=ey*(capy?8:19);
+    float r=capy?13:17;
+    Circle(g,capy?0x653215:0x131310,x+dx,y+dy,r,r);
+    if(capy)Circle(g,0x171008,x+dx,y+dy,9,9);
+    Circle(g,0xffffff,x+dx+4,y+dy-4,2.8f,2.8f);
+    var state=g.Save();
+    int ox=capy?278:128,oy=capy?244:397;
+    int edge=capy?368:290;
+    float lid=(capy?(left?270:262):(left?462:451))+blink*(capy?57:90)+p.Hit*11;
+    g.SetClip(RectangleF.FromLTRB(left?ox:edge,oy,left?edge:ox+parts[4].Width,lid),CombineMode.Intersect);
+    g.DrawImage(parts[4],ox,oy,parts[4].Width,parts[4].Height);
+    g.Restore(state);
+   }
+   if(capy){
+    for(int i=0;i<3;i++){
+     double a=time*15+i*2*Math.PI/3;
+     Curve(g,0xdbfbff,104,23,184+37*C(a),612+37*S(a),184+59*C(a),612+59*S(a),184+59*C(a+.4),612+59*S(a+.4),184+62*C(a+.5),612+62*S(a+.5));
+    }
+    for(int i=0;i<4;i++){
+     float a=(time*1.35f+i*.25f)%1,x=250+78*a,y=550+24*i;
+     Curve(g,0xffffff,(int)(181*S(Math.PI*a)),5,x,y,x+16,y-12,x+33,y-16,x+50,y-10-i*5);
+    }
+   }
+ }
+ void Cat(Graphics g,Motion p,float x,float y,float t,float blink){
+  float jump=p.Hit*47;
+  float footY=146;
+  Circle(g,0x1f3833,p.X,footY+4,103-jump*.55f,9,48);
+  g.TranslateTransform(p.X,footY);g.ScaleTransform(.825f,.825f);g.TranslateTransform(-364,-826);
+  for(int n=0;n<2;n++){
+   float dx=(n==0?p.F0:p.F1)-p.X,dy=n==0?p.H0:p.H1;
+   g.DrawImage(parts[n+2],(n==0?290:376)+dx/.825f,797-(dy+jump)/.825f,55,50);
+  }
+  g.TranslateTransform(364,812-(p.Bob+jump)/.825f);g.RotateTransform(p.Roll+x*2);g.ScaleTransform(1,1+.009f*S(t*2.2));g.TranslateTransform(-364,-812);
+  float end=516+18*S(t*2.6)+10*p.Hit*S(t*14);
+  Curve(g,0x0b0b0d,255,29,440,798,480,806,501,768,end,726-p.Hit*25);
+  Curve(g,0xffffff,246,2.6f,440,798,480,806,501,768,end,726-p.Hit*25);
+  g.DrawImage(parts[1],250,465,220,366);
+  float up=p.Drink*(1-p.Hit);
+  for(int i=0;i<2;i++){
+   float cx=i==0?308:395,r=32+5*p.Hit;
+   var state=g.Save();g.TranslateTransform(cx,578);
+   g.ScaleTransform(1,Math.Max(.04f,1-Math.Max(blink,.63f*up)));
+   Circle(g,0xffffff,0,0,r,r);
+   Circle(g,0x08080b,x*17,(y*(1-up)+.72f*up)*17,5-p.Hit*2,5-p.Hit*2);
+   g.Restore(state);
+  }
+  g.TranslateTransform(321+22*up,690-48*up+3*p.Hit*S(t*50));g.RotateTransform(-16*up);g.TranslateTransform(-321,-690);
+  g.DrawImage(parts[4],248,632,178,119);
+  for(int i=0;i<3;i++){
+   float a=(t*.45f+i/3f)%1,sx=300-a*55+i*8,sy=636-a*95,z=S(t*3+i*2)*9;
+   Curve(g,0xffffff,(int)(220*S(Math.PI*a)*(1-up)),2.6f,sx,sy,sx+z,sy-11,sx-z,sy-18,sx,sy-30);
+  }
+ }
+ public struct Pose{public float Lean,Breath,CupX,CupY,Twist;}
  static readonly float[] offsets={0,0,-1,-3,-4},widths={20,17,13,7,2};
  static readonly int[] straw={0x642c12,0xb45820,0xd87933,0xea924e,0xffbb77};
- public void Draw(Graphics g,Pose p,float x,float y,float lid){
+ void DrawBear(Graphics g,Pose p,float x,float y,float lid,float level,float time,float sip){
   // Head, paw and gaze travel at different speeds, all measured in portrait pixels.
   g.InterpolationMode=InterpolationMode.Bilinear;
-  g.TranslateTransform(0,270);
-  g.ScaleTransform(.427f,.427f);
+  g.ScaleTransform(.308f,.308f);
   using(var lean=new Matrix(1,0,-p.Lean*.017453293f,1-p.Breath/1314,0,0))g.MultiplyTransform(lean);
   g.TranslateTransform(-395,-1314);
   g.DrawImage(parts[1],0,0,960,1378);
@@ -369,8 +442,17 @@ sealed class SipRig : IDisposable {
     g.DrawBezier(pen,323+d,772,311+d,805,301+d+p.CupX,850+p.CupY,298+d+p.CupX,895+p.CupY);
    }
   }
+  for(int j=0;j<3;j++){
+   float z=(time*1.83f+j*.3333f)%1;
+   Circle(g,0xffedac,298+(1-z)*p.CupX+24*z*z,882-102*z+(1-z)*p.CupY,3,7,(int)(sip*152));
+  }
   g.TranslateTransform(298+p.CupX,895+p.CupY);g.RotateTransform(p.Twist);
   g.DrawImage(parts[2],-288,-25,400,400);
+  float q=42+level*177,rim=82-level*20;
+  using(var b=new SolidBrush(Color.FromArgb(153,244,190,135))){
+   if(q>44)g.FillPolygon(b,new[]{new PointF(-6,42),new PointF(80,42),new PointF(rim,q),new PointF(-6,q)},FillMode.Winding);
+  }
+  Curve(g,0xffcd79,180,4,-4,q,21,q+6*S(time*5),rim*.75f,q-5*S(time*5),rim,q);
  }
 }
 static class Backdrop {

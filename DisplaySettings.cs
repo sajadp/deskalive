@@ -52,7 +52,7 @@ sealed class DisplaySettings {
   if(Photos==null||Photos.Length!=Themes.Length||RugPhotos==null||RugPhotos.Length!=Themes.Length)return false;
   if(BeaconDisplay<0||BeaconDisplay>=Themes.Length-1||!Range(BeaconX,0,10000)||!Range(BeaconY,0,10000))return false;
   if(!Range(RugStyle,0,2)||!Range(RugSize,25,95)||!Range(RugX,0,10000)||!Range(RugY,0,10000))return false;
-  foreach(int theme in Themes)if(theme!=20&&Array.IndexOf(Worlds.Ids,theme)<0)return false;
+  foreach(int theme in Themes)if(Worlds.Tile(theme)<0)return false;
   return true;
  }
  public static DisplaySettings Load(string file,int theme,string photo,out bool failed){
@@ -165,7 +165,7 @@ sealed partial class Lagoon {
   // A saved Span can become too large after docking. Keep its settings for later.
   if(selected==DisplayRole.Span&&!DisplayPlan.WithinBudget(DisplayPlan.Desktop(displays).Size))selected=DisplayRole.Primary;
   chosen=profiles.Themes[(int)selected];photo=(chosen==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
-  current=chosen==20?0:Array.IndexOf(Worlds.Ids,chosen);drag=-1;Recall();
+  current=Worlds.Tile(chosen);drag=-1;Recall();
  }
  void SaveRole(){
   profiles.Themes[(int)selected]=chosen;

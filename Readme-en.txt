@@ -2,7 +2,7 @@ DeskAlive 0.9.0 • Interactive wallpapers for Windows • x64
 
 New in 0.9.0
 Open Cursor pets, choose one of seven animals, adjust its size and choose Save and enable. The optional pet runs independently of the wallpaper. Click to see a paw tap, scroll to roll, or drag an object. When you type, the pet heads to the corner with a small keyboard. The reaction uses local input timing without reading what you type. Reopen Cursor pets to turn it off.
-In Berry Bear, move your pointer and pause for a sip. Snow Puff hugs a softly beating heart. Milo and Miro share one tile. For photo and video export use the camera beside Scene settings.
+Open Desk Pals and choose one character. The thirsty bear stays in the lower-right corner. Click the bear for a big sip. The capybara, chick and coffee cat start in the middle. Drag the body to place it, then watch it take a few small steps near that spot. Each display remembers your placement. Windows Span uses the primary display for the character to keep it clear of the seam. A previous Snow Puff selection now opens the bear.
 
 Choose either the per-user MSI or the portable ZIP. Quit the old copy before installing. If you move from a portable folder, turn off its Launch at sign-in before enabling the installed copy. The MSI creates a Start menu shortcut. Uninstall through Installed apps. Your profile is kept.
 

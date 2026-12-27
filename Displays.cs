@@ -81,6 +81,7 @@ sealed class DisplayPlan {
  public readonly float Scale;
  public readonly int Factor;
  public readonly Size Canvas;
+ public Rectangle Stage {get; private set;}
  public const long BufferLimit=96L*1024*1024;
  // Keep the aggregate main bitmap budget within the previous two-display
  // worst case. Auxiliary textures, window surfaces and the preview are extra.
@@ -89,6 +90,7 @@ sealed class DisplayPlan {
  DisplayPlan(DisplayRole role,Rectangle area,float scale,int factor){
   Role=role;Area=area;Factor=factor;
   Canvas=new Size((area.Width+factor-1)/factor,(area.Height+factor-1)/factor);
+  Stage=new Rectangle(Point.Empty,Canvas);
   Scale=scale/factor;
  }
  public Point Local(Point screen){return new Point((screen.X-Area.X)/Factor,(screen.Y-Area.Y)/Factor);}
@@ -118,6 +120,8 @@ sealed class DisplayPlan {
   if(role==DisplayRole.Span&&devices.Length>1){
    if(!WithinBudget(area.Size))return AttachmentIssue.SpanBudget;
    plans=new[]{new DisplayPlan(DisplayRole.Span,area,devices[0].Scale,1)};
+   var primary=devices[0].Bounds;primary.Offset(-area.X,-area.Y);
+   plans[0].Stage=primary;
    return AttachmentIssue.None;
   }
   var independent=new DisplayPlan[devices.Length];
@@ -190,6 +194,18 @@ sealed class DisplaySurface:IDisposable {
  public long RefreshAt;
  public Layer Window;
  public RugWindow Rug;
+ PortraitGrip grab;
+ int grabId=-1;
+ public void SyncPal(bool enabled,Action save){
+  int id=Scene.ThemeId;
+  if(!enabled||!Worlds.Cast(id)||id!=grabId){
+   if(grab!=null){grab.Dispose();grab=null;}
+   grabId=id;
+  }
+  if(!enabled||!Worlds.Cast(id)||Scene.Portrait.Grip.IsEmpty||Host.def==H.Zero)return;
+  if(grab==null)grab=new PortraitGrip(this,save);
+  grab.Sync();
+ }
  public void ClearRug(){if(Rug!=null){Rug.Dispose();Rug=null;}}
  public List<Lip> Ledges;
  public bool Exposed;
@@ -199,6 +215,7 @@ sealed class DisplaySurface:IDisposable {
   Plan=plan;
   last=new Point(plan.Canvas.Width/2,plan.Canvas.Height/2);
   Scene=new Scene(plan.Canvas,plan.Scale,theme,radius);
+  Scene.Portrait.Display=plan.Stage;
   Scene.Eco=eco;
  }
  public Point Pointer(Point screen){
@@ -248,7 +265,7 @@ sealed class DisplaySurface:IDisposable {
   if(Scene.SurfChanged&&dirty.Size!=Scene.Frame.Size)Window.BlitShore(Scene.ShoreBoxes);
  }
  public void Dispose(){
-  ClearFade();ClearRug();
+  SyncPal(false,null);ClearFade();ClearRug();
   if(Window!=null){Window.Frame=null;Window.Dispose();Window=null;}
   Scene.Dispose();
  }
