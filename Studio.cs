@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Collections.Generic;
 
 sealed class Studio {
- public static bool Faces(int id){return id==10||id==13||id==14||id==20;}
+ public static bool Faces(int id){return id==10||Worlds.Cast(id)||id==20;}
  static Color C(int rgb,int a=255){return Habitat.C(rgb,a);}
  public static GraphicsPath Round(RectangleF r,float k){
   float d=Math.Min(Math.Min(r.Width,r.Height),k*2);var path=new GraphicsPath();
@@ -20,7 +20,7 @@ sealed class Studio {
   else if(id==24||id==25)Aurora.Backdrop(canvas);
   else Glass.Surface(canvas);
  }
- readonly Gaze gaze=new Gaze();
+ public readonly Gaze gaze=new Gaze();
  public void Release(){gaze.Release();garden.Dispose();}
  public readonly Garden garden=new Garden();
  public readonly Glass Lens=new Glass();

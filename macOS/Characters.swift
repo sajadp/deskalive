@@ -3,7 +3,6 @@ import QuartzCore
 
 extension Canvas {
     func face() {
-        let puff = id == 13 || id == 14
         let s = min(height/540,width/412)
         let mid = width*0.5, base = height-270*s
         let paper = item("paper")
@@ -24,16 +23,7 @@ extension Canvas {
         top.contentsRect = CGRect(x:max(0,0.5-width/(1920*s)),y:0,width:min(1,width/(960*s)),height:0.002)
         let u = min(15,max(-15,Int(((motion.x-0.5)*33).rounded())))
         let v = min(9,max(-9,Int(((motion.y-0.5)*19.8).rounded())))
-        let a = puff ? max(-1,min(1,(motion.x-0.5)*2.2)) : Double(u)/15
-        let b = puff ? max(-1,min(1,(motion.y-0.5)*2.2)) : Double(v)/9
-        if id == 14 {
-            bear(SipPose(motion.time,a,b,motion.smile),mid,base,s)
-            return
-        }
-        if puff {
-            plush(PuffPose(motion.time,a,b,motion.smile),mid,base,s,a,b)
-            return
-        }
+        let a = Double(u)/15, b = Double(v)/9
         updatePose(295+u+31*v,mid,base,s)
         let tilt = (id == 10 ? -0.051 : 0.054)-0.07*a
         let pitch = b*(0.211), yaw = a*(0.435)

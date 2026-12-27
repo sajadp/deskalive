@@ -40,7 +40,7 @@ final class Poses {
             guard length > 0, length <= bytes.count - index else { return nil }
             table.append(index..<(index+length)); index += length
         }
-        guard index == bytes.count, table.count == (id == 13 ? 5 : id == 14 ? 7 : 590) else { return nil }
+        guard index == bytes.count, table.count == (id == 13 ? 7 : World.pals.contains(id) ? 5 : 590) else { return nil }
         data = bytes; offsets = table
     }
     func frame(_ i: Int) -> CGImage? {
@@ -56,6 +56,7 @@ final class Canvas {
     var nodes = [String:CALayer]()
     var motion = Motion()
     var snow = Snowfall()
+    var pal = PalState()
     private(set) var pose: Poses?
     private var lastPose = -1
     private var scene = -1
@@ -77,7 +78,7 @@ final class Canvas {
     func clear() {
         layer.sublayers = nil; nodes.removeAll()
         pose = nil; backdrop = nil; photo = nil; blurred = nil; lastPhoto = nil
-        motion = Motion(); snow = Snowfall(); scene = -1; lastPose = -1
+        motion = Motion(); snow = Snowfall(); pal = PalState(); scene = -1; lastPose = -1
         swimmer = .zero; heading = 0; lastSwim = 0
         lastMouse = nil; ripple = 0
     }
@@ -129,7 +130,7 @@ final class Canvas {
         defer { CATransaction.commit() }
         if scene != p.scene {
             clear(); scene = p.scene
-            if [10,13,14,20].contains(scene) {
+            if [10,13,14,15,17,20].contains(scene) {
                 pose = Poses(scene); backdrop = pose?.frame(0)
             } else {
                 let tiles = icons != nil && [0,9,16].contains(scene)
@@ -170,6 +171,11 @@ final class Canvas {
         let paper = put("paper",width/2,height/2,width,height)
         paper.contents = photo ?? backdrop
         paper.contentsGravity = .resizeAspectFill
+        if World.pals.contains(id) {
+            pal.update(p,size,motion.time,dt)
+            drawPal()
+            return
+        }
         if pose != nil { face(); return }
         switch scene {
         case 0,9,16: water(p)

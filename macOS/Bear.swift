@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 
 struct SipPose {
-    let lean, breath, cupX, cupY, twist: Double
+    var lean, breath, cupX, cupY, twist: Double
     init(_ time: Double,_ x: Double,_ y: Double,_ pause: Double) {
         let t = time.truncatingRemainder(dividingBy:5.8)
         let a = (t-1.6)*2.1, b = (t-2.22)*3.1
@@ -17,7 +17,7 @@ struct SipPose {
 }
 extension Canvas {
     func bear(_ p:SipPose,_ mid:Double,_ base:Double,_ scale:Double) {
-        let unit = scale*0.427
+        let unit = scale*0.308
         let torso = item("bear")
         torso.anchorPoint = .zero
         torso.position = CGPoint(x:mid,y:base+270*scale)
@@ -64,5 +64,24 @@ extension Canvas {
         let paw = art(2,torso,298+x,895+y)
         paw.anchorPoint = CGPoint(x:0.72,y:0.0625)
         paw.setAffineTransform(CGAffineTransform(rotationAngle:p.twist))
+        let top = 42.0 + 177*pal.level
+        let rim = 82.0 - 20*pal.level
+        let empty = item("juice",paw,shape:true) as! CAShapeLayer
+        let mask = CGMutablePath()
+        mask.move(to:CGPoint(x:282,y:67))
+        mask.addLine(to:CGPoint(x:368,y:67))
+        mask.addLine(to:CGPoint(x:288+rim,y:25+top))
+        mask.addLine(to:CGPoint(x:282,y:25+top))
+        mask.closeSubpath()
+        empty.anchorPoint = .zero;empty.position = .zero
+        empty.path = mask;empty.fillColor = color(0xf4be87,0.6)
+        let h=top+25, wave = sin(motion.time*5)*5
+        palLine("liquid",paw,CGPoint(x:284,y:h),CGPoint(x:310,y:h+wave),CGPoint(x:340,y:h-wave),CGPoint(x:288+rim,y:h),4,0xffcd79,0.74)
+        for i in 0..<3 {
+            let z=(motion.time*1.83+Double(i)/3).truncatingRemainder(dividingBy:1)
+            let x=298+(1-z)*p.cupX+24*z*z
+            let y=882-102*z+(1-z)*p.cupY
+            disc("bubble\(i)",x,y,6,14,0xffedac,pal.drink*0.57,parent:torso)
+        }
     }
 }

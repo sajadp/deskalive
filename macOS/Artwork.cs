@@ -95,7 +95,7 @@ class Artwork {
    }
    Save(icon,"logo.png");
   }
-  foreach(int id in Worlds.Ids.Concat(new[]{20})){
+  foreach(int id in Worlds.Ids.Concat(new[]{14,15,17,20})){
    int w=1600,h=900;
    using(var s=new Scene(new Size(w,h),1.45f,id,69)){
     var points=new List<Point>{new Point(296,255),new Point(398,255),new Point(296,358),new Point(398,358),
@@ -110,21 +110,21 @@ class Artwork {
     Console.WriteLine("Rendered scene "+id);
    }
   }
-  foreach(int id in new[]{10,13,14,20}){
+  foreach(int id in new[]{10,13,14,15,17,20}){
    using(var r=new BinaryReader(File.OpenRead("models/"+id+".bin"))){
     int n=0;
     while(r.BaseStream.Position<r.BaseStream.Length){
      int length=r.ReadInt32();
      using(var bytes=new MemoryStream(r.ReadBytes(length)))using(var image=Image.FromStream(bytes)){
-       if(id==14&&n>0){
+       if(id==13&&n>0){
         if(image.Width>960||image.Height>1378||image.Width<42)throw new InvalidDataException("bear");
-       }else if(id==13&&n>0){
-        if(image.Width>1250||image.Height>1150||image.Width<200)throw new InvalidDataException("plush");
+       }else if(Worlds.Cast(id)&&n>0){
+        if(image.Width>960||image.Height>1310||image.Width<80)throw new InvalidDataException("plush");
        }else if(image.Width!=(n==0?960:352)||image.Height!=(n==0?540:416))throw new InvalidDataException("pose");
      }
      n++;
     }
-    if(n!=(id==13?5:id==14?7:590))throw new InvalidDataException("pose count");
+    if(n!=(id==13?7:Worlds.Cast(id)?5:590))throw new InvalidDataException("pose count");
    }
   }
   for(int style=0;style<3;style++){
@@ -156,6 +156,6 @@ class Artwork {
     if(sample.Count<5)throw new InvalidDataException(file);
    }
   }
-  Console.WriteLine("PASS 12 worlds, alternate character, four plush and six bear layers, "+Directory.GetFiles(dir).Length+" textures");
+  Console.WriteLine("PASS 11 worlds, four desk pals and both human portraits, "+Directory.GetFiles(dir).Length+" textures");
  }
 }

@@ -21,6 +21,34 @@ final class Surface: NSView {
     private(set) var updates = 0
     var synthetic: Bool?
     var drag: ((CGPoint)->Void)?
+    var place: ((Int,CGPoint)->Void)?
+    private var start: CGPoint?
+    private var from = CGPoint.zero
+    private var grab: PalPanel?
+    private func local(_ event:NSEvent) -> CGPoint {
+        let q = convert(event.locationInWindow,from:nil)
+        return CGPoint(x:q.x,y:bounds.height-q.y)
+    }
+    func cancelPal() {start=nil;world.pal.held=nil;grab?.orderOut(nil);grab=nil}
+    func begin(_ p:CGPoint) {
+        guard World.pals.contains(profile.scene),world.pal.hitTest(p) else {return}
+        start=p;from=world.pal.home
+    }
+    func move(_ p:CGPoint) {
+        guard let a=start,profile.scene != 13,hypot(p.x-a.x,p.y-a.y)>3 || world.pal.held != nil else {return}
+        world.pal.held=CGPoint(x:(from.x+p.x-a.x)/max(1,bounds.width),y:(from.y+p.y-a.y)/max(1,bounds.height))
+        changed=true
+    }
+    func finish() {
+        guard start != nil else {return}
+        start=nil
+        if let position=world.pal.held {
+            world.pal.held=nil
+            place?(profile.scene,position)
+        } else {world.pal.hit=world.motion.time}
+        changed=true
+    }
+    override func mouseUp(with event:NSEvent) {if preview && start != nil {move(local(event));finish()}}
     var changed = true
     private var tick: Timer?
     private var last = 0.0
@@ -38,6 +66,7 @@ final class Surface: NSView {
         paint(force:true)
     }
     override func mouseDragged(with event: NSEvent) {
+        if preview && start != nil {move(local(event));return}
         if preview && profile.scene == 24 {
             let pt = convert(event.locationInWindow,from:nil)
             drag?(CGPoint(x:min(1,max(0,pt.x/max(1,bounds.width))),
@@ -45,6 +74,7 @@ final class Surface: NSView {
         }
     }
     override func mouseDown(with event:NSEvent) {
+        if preview {begin(local(event))}
         if preview && profile.scene == 23 { world.motion.toss(0.76) }
     }
     private var mouse: CGPoint? {
@@ -90,11 +120,16 @@ final class Surface: NSView {
         lastCursor = cursor
         world.unitForIcons = referenceWidth > 0 ? bounds.width/referenceWidth : 1
         world.draw(bounds.size,profile,cursor,dt,eco:saving,background:photo)
+        if !preview && synthetic == nil && place != nil && World.pals.contains(profile.scene) && window?.isVisible == true {
+            if grab == nil {grab=PalPanel(self)}
+            if start == nil {grab?.sync(world.pal.grip)}
+        } else if let handle=grab {handle.orderOut(nil);grab=nil;start=nil}
         updates += 1
         changed = false
     }
     private var lastCursor: CGPoint?
     func stop() {
+        grab?.orderOut(nil);grab=nil;start=nil;world.pal.held=nil
         tick?.invalidate();tick = nil;rate = 0;last = 0
     }
     deinit { tick?.invalidate() }
@@ -174,6 +209,10 @@ final class Store: ObservableObject {
         photos = defaults.dictionary(forKey:"photos") as? [String:String] ?? [:]
         eco = defaults.bool(forKey:"eco"); fa = defaults.bool(forKey:"fa")
         preview.preview = true
+        preview.place = { [weak self] kind,anchor in
+            guard let self=self,self.selection.scene == kind else {return}
+            var p=self.selection;p.home=anchor;self.selection=p
+        }
         preview.drag = { [weak self] point in
             guard let self = self else {return}
             var next = self.selection
@@ -206,6 +245,20 @@ final class Store: ObservableObject {
             else {
                 let window = DesktopWindow(s)
                 desktops[key] = window
+                if !CommandLine.arguments.contains("--smoke-test") {
+                    window.surface.place = { [weak self] kind,anchor in
+                        guard let self=self else {return}
+                        var profile=self.profiles[key] ?? Profile()
+                        let original=profile.scene
+                        profile.scene=kind;profile.home=anchor;profile.scene=original
+                        if self.target == key {self.selection=profile}
+                        else if profile.safe {
+                            self.profiles[key]=profile
+                            self.defaults.set(try? JSONEncoder().encode(self.profiles),forKey:"profiles")
+                            self.apply()
+                        }
+                    }
+                }
                 assign(window.surface,key)
                 window.orderFrontRegardless()
                 window.surface.paint(force:true)
@@ -253,6 +306,7 @@ final class Store: ObservableObject {
         view.referenceWidth = Double(screenWidth)
         let file = [11,24].contains(p.scene) ? photos[key].map { URL(fileURLWithPath:$0) } : nil
         if p != view.profile || file != view.photo {
+            if view.profile.scene != p.scene {view.cancelPal()}
             view.profile = p; view.photo = file;view.changed = true
         }
     }

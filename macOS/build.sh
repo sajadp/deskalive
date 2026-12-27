@@ -8,7 +8,7 @@ mkdir -p "$bundle/MacOS" "$bundle/Resources/Art"
 cp macOS/Info.plist "$bundle/"
 plutil -lint "$bundle/Info.plist"
 test -s mac-art/world25.jpg
-cp mac-art/*.jpg mac-art/*.png models/{10,13,14,20}.bin "$bundle/Resources/Art/"
+cp mac-art/*.jpg mac-art/*.png models/{10,13,14,15,17,20}.bin "$bundle/Resources/Art/"
 cp COPYRIGHT.md "$bundle/Resources/"
 xcrun clang++ -std=c++17 -O2 -Wall -Wextra -UNDEBUG macOS/CheckRig.cpp -o "$dest/CheckRig"
 "$dest/CheckRig"

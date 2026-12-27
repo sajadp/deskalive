@@ -117,7 +117,14 @@ struct StudioView: View {
     }
     @ViewBuilder var controls: some View {
         VStack(alignment:.leading) {
-            if id == 10 || id == 20 {
+            if World.pals.contains(id) {
+                Picker(t("Character","شخصیت"),selection:Binding(get:{id},set:choose)) {
+                    Text(t("Bear","خرس")).tag(13)
+                    Text(t("Capybara","کاپیبارا")).tag(14)
+                    Text(t("Chick","جوجه")).tag(15)
+                    Text(t("Coffee cat","گربهٔ قهوه‌خور")).tag(17)
+                }.pickerStyle(.segmented).labelsHidden().frame(maxWidth:430)
+            } else if id == 10 || id == 20 {
                 Picker("",selection:Binding(get:{id},set:choose)) {
                     Text(t("Milo","میلو")).tag(10);Text(t("Miro","میرو")).tag(20)
                 }.pickerStyle(.segmented).labelsHidden().frame(width:190)
@@ -154,8 +161,9 @@ struct StudioView: View {
         if store.selection.schedule {return t("Following this display’s day and night schedule.","طبق برنامهٔ روز و شب این نمایشگر")}
         switch id {
         case 0,9,16: return store.hint.isEmpty ? t("Optional. Reads icon positions once, without moving files.","اختیاری است. فقط جای آیکن‌ها را یک بار می‌خواند.") : store.hint
-        case 14: return t("Move the pointer, then pause for a sip.","ماوس را حرکت بده و برای یک جرعه مکث کن.")
-        case 10,13,20: return t("Move the pointer, then pause for a smile.","ماوس را حرکت بده و برای لبخند مکث کن.")
+        case 13: return t("Click the bear for a big sip.","روی خرس کلیک کن تا یک جرعه بنوشد.")
+        case 14,15,17: return t("Drag to place. Click for a reaction.","برای جابه‌جایی بکش و برای واکنش کلیک کن.")
+        case 10,20: return t("Move the pointer, then pause for a smile.","ماوس را حرکت بده و برای لبخند مکث کن.")
         case 23:return t("Stroke the kitten or flick the ball.","پیشی را نوازش کن یا به توپ ضربه بزن.")
         case 24:return t("Drag in the preview to place the rug. Hover near the corner to fold it.","فرش را در پیش‌نمایش جابه‌جا کن. برای تا زدن به گوشه نزدیک شو.")
         case 25:return t("Trace the sky or skim the lake.","ماوس را روی آسمان یا سطح دریاچه حرکت بده.")

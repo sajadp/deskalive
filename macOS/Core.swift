@@ -30,15 +30,24 @@ struct World: Identifiable {
         World(24,"Persian Rug","فرش ایرانی","square.grid.3x3"),
         World(11,"Liquid Glass","شیشهٔ زلال","square.on.square"),
         World(10,"Milo & Miro","میلو و میرو","face.smiling"),
-        World(13,"Snow Puff","غول برفی","heart"),
-        World(14,"Berry Bear","خرس و آبمیوه","cup.and.saucer")
+        World(13,"Desk Pals","رفقای میز","pawprint.fill")
     ]
+    static let pals = [13,14,15,17]
     static func lookup(_ id: Int) -> World {
-        library.first { $0.id == (id == 20 ? 10 : id) } ?? library[0]
+        library.first { $0.id == (id == 20 ? 10 : pals.contains(id) ? 13 : id) } ?? library[0]
     }
 }
 
 struct Profile: Codable, Equatable {
+    var positions: [String:CGPoint]?
+    var home: CGPoint {
+        get { positions?[String(scene)] ?? CGPoint(x:0.5,y:0.5) }
+        set {
+            if scene == 13 || !World.pals.contains(scene) { return }
+            if positions == nil {positions = [:]}
+            positions?[String(scene)] = CGPoint(x:min(1,max(0,newValue.x)),y:min(1,max(0,newValue.y)))
+        }
+    }
     var scene = 25
     var style = 0
     var zoom = 0.68
@@ -58,7 +67,10 @@ struct Profile: Codable, Equatable {
         return lit ? day : night
     }
     var safe: Bool {
-        let ids = Set(World.library.map { $0.id } + [20])
+        let ids = Set(World.library.map { $0.id } + [14,15,17,20])
+        if let places = positions {
+            guard places.count <= 3, places.values.allSatisfy({ (0...1).contains($0.x) && (0...1).contains($0.y) }) else {return false}
+        }
         return [scene,day,night].allSatisfy { ids.contains($0) }
             && (0...2).contains(style) && (0.25...0.95).contains(zoom)
             && [rugX,rugY,strength].allSatisfy { (0...1).contains($0) }
