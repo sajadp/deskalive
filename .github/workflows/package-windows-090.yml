@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: acecb0dc806e8743dc4a2a58431e5afd58a8e3f7
+          ref: 42081b9837acd2273db5fecf875569eca9fdf768
           persist-credentials: false
       - name: Build and verify Windows x64
         shell: powershell
