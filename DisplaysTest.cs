@@ -31,6 +31,15 @@ class DisplayTest {
   Check(p.Count==2&&p[0]==new Point(136,85)&&p[1]==new Point(16,25),"primary icon and seam");
   Check(q.Count==2&&q[0]==new Point(128,81)&&q[1]==new Point(959,221),"left icon and boundary ownership");
   Check(plans[1].Local(new Point(-800,100))==new Point(160,100),"negative X pointer");
+  for(int n=2;n<=4;n++){
+   var monitors=new[]{a,b,ScreenAt(0,-540,144,false,"Top"),ScreenAt(960,0,96,false,"Right")};
+   Array.Resize(ref monitors,n);
+   var plan=Plan(monitors,DisplayRole.Span)[0];
+   var originOnPrimary=plan.Local(monitors[0].Bounds.Location);
+   Check(plan.Stage==new Rectangle(originOnPrimary,monitors[0].Bounds.Size),"span actor stays on one screen "+n);
+   foreach(int id in Worlds.Pals)foreach(int x in new[]{0,5000,10000})
+    Check(plan.Stage.Contains(CornerRig.Layout.At(plan.Stage,id,x,10000-x).Dirty),"bounded anchor "+n+" / "+id);
+  }
   var span=Plan(left,DisplayRole.Span);
   var joined=span[0].Icons(left,icons,origin,76);
   Check(span.Length==1&&span[0].Area==new Rectangle(-960,0,1920,540)&&joined.Count==4&&

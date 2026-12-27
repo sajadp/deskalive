@@ -1,5 +1,10 @@
 ﻿static class Worlds {
- public static readonly int[] Ids={10,13,11,16,0,21,22,23,24,25,9,14};
- public static readonly string[] Fa={"میلو و میرو","غول برفی","شیشهٔ زلال","فانوس قطبی","تالاب شب‌تاب","باغ شب‌تاب","شب برفی","پیشی و کاموا","فرش ایرانی","شفق شمالی","خلیج فارس","خرس و آبمیوه"};
- public static readonly string[] En={"Milo & Miro","Snow Puff","Liquid Glass","Polar Light","Glow Lagoon","Firefly Garden","Snowfall","Kitten & Yarn","Persian Rug","Northern Lights","Persian Gulf","Berry Bear"};
+ public static readonly int[] Pals={13,14,15,17};
+ public static readonly string[] PalsEn={"Bear","Capybara","Chick","Coffee cat"};
+ public static readonly string[] PalsFa={"خرس","کاپیبارا","جوجه","گربهٔ قهوه‌خور"};
+ public static bool Cast(int id){return id==13||id==14||id==15||id==17;}
+ public static int Tile(int id){return id==20?0:Cast(id)?1:System.Array.IndexOf(Ids,id);}
+ public static readonly int[] Ids={10,13,11,16,0,21,22,23,24,25,9};
+ public static readonly string[] Fa={"میلو و میرو","رفقای میز","شیشهٔ زلال","فانوس قطبی","تالاب شب‌تاب","باغ شب‌تاب","شب برفی","پیشی و کاموا","فرش ایرانی","شفق شمالی","خلیج فارس"};
+ public static readonly string[] En={"Milo & Miro","Desk Pals","Liquid Glass","Polar Light","Glow Lagoon","Firefly Garden","Snowfall","Kitten & Yarn","Persian Rug","Northern Lights","Persian Gulf"};
 }

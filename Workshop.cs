@@ -32,7 +32,7 @@ sealed partial class Lagoon {
   string cache;
   string L(string f,string e){return host.T(f,e);}
   int D(int a){return host.U(a);}
-  string NameOf(int id){return id==20?L("میرو","Miro"):(host.fa?Worlds.Fa:Worlds.En)[Array.IndexOf(Worlds.Ids,id)];}
+  string NameOf(int id){if(Worlds.Cast(id))return (host.fa?Worlds.PalsFa:Worlds.PalsEn)[Array.IndexOf(Worlds.Pals,id)];return id==20?L("میرو","Miro"):(host.fa?Worlds.Fa:Worlds.En)[Array.IndexOf(Worlds.Ids,id)];}
   TControl Put<TControl>(Control parent,TControl c,int x,int y,int w,int h) where TControl:Control{
    c.Bounds=new Rectangle(D(x),D(y),D(w),D(h));
    c.RightToLeft=host.fa&&!(c is EntryBox)?RightToLeft.Yes:RightToLeft.No;
@@ -270,7 +270,7 @@ sealed partial class Lagoon {
     using(var bg=new SolidBrush(Palette.Panel))g.FillRectangle(bg,r);
     using(var path=Studio.Round(Rectangle.Inflate(r,-D(2),-D(3)),D(12)))
     using(var fill=new SolidBrush(active?Palette.Active:Palette.Field))g.FillPath(fill,path);
-    int tile=item.Look.Theme==20?0:Array.IndexOf(Worlds.Ids,item.Look.Theme);
+    int tile=Worlds.Tile(item.Look.Theme);
     var image=new Rectangle(host.fa?r.Right-D(103):D(11),r.Top+D(11),D(92),D(50));
     var state=g.Save();
     using(var clip=Studio.Round(image,D(8)))g.SetClip(clip);

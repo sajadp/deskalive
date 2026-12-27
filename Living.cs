@@ -10,6 +10,7 @@ sealed class WorldPreset {
  public int Motion=100,WindFlow=45,Clouds=60,Boats=2,Birds=4,CatSize=100,Sleep=9;
  public int RugDesign=0,RugScale=78,Fold=100,FlakeSize=100,FlakeSpeed=100,Swarm=5;
  public int RugLeft=5000,RugTop=5000,BeaconLeft=5000,BeaconTop=5000;
+ public int AnchorX=5000,AnchorY=5000;
  public int Wind=-14,SnowDensity=60;
  // Birds, meteors, butterflies, drifting leaves, glints. 0 off, 1 ambient,
  // 2 follows pointer, 3 triggered by sound.
@@ -19,9 +20,9 @@ sealed class WorldPreset {
    Boats<0||Boats>5||Birds<0||Birds>9||CatSize<55||CatSize>115||Sleep<3||Sleep>40||
    RugDesign<0||RugDesign>2||RugScale<25||RugScale>95||Fold<40||Fold>160||Swarm<1||Swarm>5||
    FlakeSize<50||FlakeSize>140||FlakeSpeed<50||FlakeSpeed>150)return false;
-  foreach(int v in new[]{RugLeft,RugTop,BeaconLeft,BeaconTop})if(v<0||v>10000)return false;
+  foreach(int v in new[]{RugLeft,RugTop,BeaconLeft,BeaconTop,AnchorX,AnchorY})if(v<0||v>10000)return false;
   if(Wind< -100||Wind>100||SnowDensity<5||SnowDensity>100)return false;
-  if(Schema!=1||(Theme!=20&&Array.IndexOf(Worlds.Ids,Theme)<0)||Behavior==null||Behavior.Length!=5||
+  if(Schema!=1||(Worlds.Tile(Theme)<0)||Behavior==null||Behavior.Length!=5||
      Clock<0||Clock>5||Season<0||Season>4||Weather<0||Weather>5||Strength<0||Strength>100||
      Palette<0||Palette>3||Frequency<0||Frequency>3)return false;
   if(Snow<0||Snow>2||Radius<54||Radius>78||Blur<1||Blur>34||Tint<0||Tint>160||Gap<0||Gap>34||Bend<0||Bend>100||Curve<5||Curve>44)return false;

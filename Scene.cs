@@ -39,6 +39,7 @@ sealed class Scene:IDisposable {
  bool changing,first=true;
  Rectangle last;
  internal readonly Polar polar=new Polar();
+ public Gaze Portrait{get{return studio.gaze;}}
  readonly Studio studio=new Studio();
  readonly Habitat theme;
  internal int ThemeId { get{return theme.Id;} }
@@ -324,6 +325,7 @@ sealed class Scene:IDisposable {
   }
   if(theme.Id>=10){
    if(changing)DrawLand(1);
+   studio.gaze.Look=preset;
    Rectangle region=studio.Update(Frame,Land,theme.Id,target,dt,redraw,Eco);
    first=false;if(!region.IsEmpty)Renders++;return region;
   }

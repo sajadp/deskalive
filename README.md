@@ -10,7 +10,7 @@
 
 **[Growth dashboard · داشبورد دانلود، ستاره‌ها و فعالیت هفتگی](STATS.md)**
 
-**12 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
+**11 interactive wallpapers for Windows 10 & 11 x64** · English + فارسی
 
 **[Download installer · نسخهٔ نصبی](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi)** &nbsp; &nbsp; **[Download portable ZIP · نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip)**
 
@@ -24,7 +24,7 @@ Move a folder and watch the shoreline change. Pull back a Persian rug to find th
 
 **[Explore the Mac preview](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md)** &nbsp; · &nbsp; **[Download for Mac · 0.1.2 ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.2-preview.1/DeskAlive-macOS-Preview.zip)** &nbsp; · &nbsp; [Release notes & SHA-256](https://github.com/sajadp/deskalive/releases/tag/macos-v0.1.2-preview.1)
 
-Toss yarn to a kitten, trace ripples under the northern lights, or place islands under your Finder icons. The native Mac preview includes **12 offline wallpapers** in one download for Apple silicon and Intel. It targets macOS 13 and later. This build has a test signature and hasn’t been notarized by Apple, so macOS may block it.
+Toss yarn to a kitten, trace ripples under the northern lights, or place islands under your Finder icons. The native Mac preview includes **11 offline wallpapers** in one download for Apple silicon and Intel. It targets macOS 13 and later. This build has a test signature and hasn’t been notarized by Apple, so macOS may block it.
 
 Mac 0.1.2 explains automatic weekly reporting before activation. A visible wallpaper reports macOS, a first-report flag and a rotating weekly code. [Details](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#privacy-and-weekly-activity)
 
@@ -32,19 +32,19 @@ Windows remains the stable release. We’re working on bringing DeskAlive to mor
 
 <div dir="rtl">
 
-**[راهنمای فارسی مک](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#فارسی)** · نسخهٔ آزمایشی مک با ۱۲ والپیپر آفلاین برای اینتل و اپل سیلیکون آماده است. نسخهٔ مک ۰٫۱٫۲ قبل از فعال‌سازی، گزارش خودکار هفتگی را توضیح می‌دهد. گزارش شامل نام سیستم‌عامل، اولین گزارش بودن و کد تصادفی هفتگی است. این نسخه هنوز امضای رسمی و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. نسخهٔ پایدار ویندوز از بالای صفحه در دسترس است. روی نسخه‌های پلتفرم‌های دیگر هم کار می‌کنیم.
+**[راهنمای فارسی مک](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#فارسی)** · نسخهٔ آزمایشی مک با ۱۱ والپیپر آفلاین برای اینتل و اپل سیلیکون آماده است. نسخهٔ مک ۰٫۱٫۲ قبل از فعال‌سازی، گزارش خودکار هفتگی را توضیح می‌دهد. گزارش شامل نام سیستم‌عامل، اولین گزارش بودن و کد تصادفی هفتگی است. این نسخه هنوز امضای رسمی و تأیید اپل را ندارد و ممکن است مک جلوی اجرا را بگیرد. نسخهٔ پایدار ویندوز از بالای صفحه در دسترس است. روی نسخه‌های پلتفرم‌های دیگر هم کار می‌کنیم.
 
 </div>
 
 ## Video gallery
 
-**[فیلم هر تم را جدا ببین](media/previews/)** · Select a preview for its 8-second MP4. Milo and Miro share one tile in the app.
+**[فیلم هر تم را جدا ببین](media/previews/)** · Select a preview for its 8-second MP4. Milo and Miro share one tile. Desk Pals has four choices in one tile.
 
 | Preview · ۱ | Preview · ۲ | Preview · ۳ |
 |:---:|:---:|:---:|
 | [![Persian Gulf · خلیج فارس](media/previews/persian-gulf.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-gulf.mp4)<br>[▶ Persian Gulf · خلیج فارس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-gulf.mp4) | [![Northern Lights · شفق شمالی](media/previews/northern-lights.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/northern-lights.mp4)<br>[▶ Northern Lights · شفق شمالی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/northern-lights.mp4) | [![Glow Lagoon · تالاب شب‌تاب](media/previews/glow-lagoon.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/glow-lagoon.mp4)<br>[▶ Glow Lagoon · تالاب شب‌تاب](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/glow-lagoon.mp4) |
 | [![Persian Rug · فرش ایرانی](media/previews/persian-rug.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-rug.mp4)<br>[▶ Persian Rug · فرش ایرانی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/persian-rug.mp4) | [![Liquid Glass · شیشهٔ زلال](media/previews/liquid-glass.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/liquid-glass.mp4)<br>[▶ Liquid Glass · شیشهٔ زلال](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/liquid-glass.mp4) | [![Polar Light · فانوس قطبی](media/previews/polar-light.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/polar-light.mp4)<br>[▶ Polar Light · فانوس قطبی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/polar-light.mp4) |
-| [![Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/firefly-garden.mp4)<br>[▶ Firefly Garden · باغ شب‌تاب](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/firefly-garden.mp4) | [![Snowfall · شب برفی](media/previews/snowfall.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snowfall.mp4)<br>[▶ Snowfall · شب برفی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snowfall.mp4) | [![Snow Puff · غول برفی](media/previews/snow-puff.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snow-puff.mp4)<br>[▶ Snow Puff · غول برفی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snow-puff.mp4) |
+| [![Firefly Garden · باغ شب‌تاب](media/previews/firefly-garden.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/firefly-garden.mp4)<br>[▶ Firefly Garden · باغ شب‌تاب](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/firefly-garden.mp4) | [![Snowfall · شب برفی](media/previews/snowfall.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snowfall.mp4)<br>[▶ Snowfall · شب برفی](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/snowfall.mp4) | [![Desk Pals · رفقای میز](media/previews/desk-pals.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/desk-pals.mp4)<br>[▶ Desk Pals · رفقای میز](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/desk-pals.mp4) |
 | [![Kitten & Yarn · پیشی و کاموا](media/previews/kitten-yarn.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/kitten-yarn.mp4)<br>[▶ Kitten & Yarn · پیشی و کاموا](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/kitten-yarn.mp4) | [![Milo · میلو](media/previews/milo.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/milo.mp4)<br>[▶ Milo · میلو](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/milo.mp4) | [![Miro · میرو](media/previews/miro.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/miro.mp4)<br>[▶ Miro · میرو](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/miro.mp4) |
 
 ### Cursor pets · همراه ماوس
@@ -63,11 +63,19 @@ Open **Cursor pets** on Windows or **Cursor pet** on Mac. Choose a cat, dog, rab
 
 </div>
 
-### Berry Bear · خرس و آبمیوه
+### Desk Pals · رفقای میز
 
-[![Berry Bear follows the pointer, then lifts a cup](media/previews/berry-bear.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4)
+Open **Desk Pals** and choose one character. The thirsty bear stays in the lower-right corner. Click the bear for a big sip. The capybara, chick and coffee cat start in the middle. Drag the body to place it, then watch it take a few small steps near that spot. Each display remembers your placement. Windows Span uses the primary display for the character to keep it clear of the seam.
 
-Move the pointer from one side to the other, then pause for a sip. [Watch the bear · تماشای خرس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4)
+[![The bear takes a sip in the lower-right corner](media/previews/berry-bear.webp)](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4)
+
+[Watch the bear · تماشای خرس](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/berry-bear.mp4) · [See the four choices side by side · چهار انتخاب کنار هم](https://raw.githubusercontent.com/sajadp/deskalive/main/media/previews/desk-pals.mp4)
+
+<div dir="rtl">
+
+در «رفقای میز» یکی از چهار شخصیت را انتخاب کن. خرس پایینِ سمت راست می‌ماند و با کلیک یک جرعهٔ بزرگ می‌نوشد. کاپیبارا، جوجه و گربهٔ قهوه‌خور از وسط صفحه شروع می‌کنند. بدن هرکدام را با ماوس بکش و جای دلخواهت رها کن. جای آن‌ها برای هر نمایشگر جدا ذخیره می‌شود.
+
+</div>
 
 ### Window kitten · پیشی پنجره‌ها
 
@@ -85,7 +93,7 @@ Turn on **Window kitten** in the title bar and activate a wallpaper. The kitten 
 
 ## What's new
 
-**0.9.0** adds seven cursor pets and Berry Bear, gives Milo and Miro new outfits, and lets Snow Puff hug a gently beating heart. In Snowfall, the plow clears the bank automatically. Focus hours and the resource guard keep a lighter snowfall. Battery and Eco limits still apply.
+**0.9.0** adds seven cursor pets and a four-character Desk Pals wallpaper. Milo and Miro have new expressions and outfits. Previous Snow Puff settings now open the bear. In Snowfall, the plow clears the bank automatically. Focus hours and the resource guard keep a lighter snowfall. Battery and Eco limits still apply.
 
 **0.8.1** fixed a problem that prevented wallpaper activation with three or more displays in Extend mode. Choose a display above the preview to set its wallpaper.
 
@@ -160,7 +168,7 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 **[دانلود نصاب ویندوز ۶۴ بیتی](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.msi)** · **[دانلود نسخهٔ پرتابل](https://github.com/sajadp/deskalive/releases/download/v0.9.0/DeskAlive-0.9.0-win-x64.zip)** · [راهنمای کامل](Readme-fa.txt) · [بررسی فایل‌ها](https://github.com/sajadp/deskalive/releases/download/v0.9.0/SHA256SUMS.txt)
 
-در **نسخهٔ ۰٫۹٫۰** هفت حیوان به همراه ماوس اضافه شدن. خرس با حرکت ماوس می‌چرخه و با مکث ماوس آبمیوه می‌خوره. غول برفی قلب تپنده‌اش رو بغل می‌کنه و میلو و میرو لباس تازه پوشیدن. توی «شب برفی» برف‌روب خودکار راه می‌افته و موقع تمرکز یا فشار روی سیستم، بارش سبک‌تر می‌شه. محدودیت‌های باتری و حالت کم‌مصرف همچنان فعالن.
+در **نسخهٔ ۰٫۹٫۰** هفت حیوان به همراه ماوس اضافه شدن. کارت «رفقای میز» جای غول برفی رو گرفته. اگر قبلاً غول رو انتخاب کرده بودی، حالا خرس رو می‌بینی. میلو و میرو هم لباس تازه پوشیدن. توی «شب برفی» برف‌روب خودکار راه می‌افته و موقع تمرکز یا فشار روی سیستم، بارش سبک‌تر می‌شه. محدودیت‌های باتری و حالت کم‌مصرف همچنان فعالن.
 
 **نسخهٔ ۰٫۸٫۱** مشکل فعال‌سازی والپیپر روی سه نمایشگر یا بیشتر را در حالت Extend برطرف می‌کند. برای انتخاب تم هر نمایشگر، از فهرست بالای پیش‌نمایش استفاده کن.
 
@@ -174,7 +182,7 @@ Measurements from the initial 0.8.0 build on one Windows 11 machine with 24 logi
 
 ۲. نمایش آیکن‌های دسکتاپ را روشن بگذار، نمایشگر و تم را انتخاب کن و «فعال‌کردن والپیپر» را بزن. برای بازگشت به تنظیمات روی آیکن بنفش کنار ساعت دو بار کلیک کن.
 
-۳. «تنظیمات تم» بالای فهرست است. برای خروجی گرفتن نماد دوربین کنار «تنظیمات تم» را بزن. برای دیدن پیشی، کلید «پیشی پنجره‌ها» را بالای برنامه روشن کن و والپیپر را فعال کن.
+۳. «تنظیمات تم» بالای فهرست است. برای خروجی گرفتن «عکس و ویدیو» را بزن. برای دیدن پیشی، کلید «پیشی پنجره‌ها» را بالای برنامه روشن کن و والپیپر را فعال کن.
 
 ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی و ‎.NET Framework 4.8 لازم است. نصاب و برنامه امضای دیجیتال ندارند. بعد از فعال‌سازی دستی و هنگام نمایش والپیپر، برنامه به‌صورت خودکار یک کد تصادفی هفتگی و وضعیت اولین گزارش را ارسال می‌کند. [جزئیات آمار](STATS.md) · [گزارش تغییرات و آزمون‌ها](REVIEW-FA.md)
 

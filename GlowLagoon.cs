@@ -43,6 +43,7 @@ sealed partial class Lagoon:Form {
  Rectangle desktop;
  bool fa=true,paused,locked,sleep,saver,manual,low,active,visible,recover,done,error;
  long check,scan,last,draw,powerCheck,retry,fastScanUntil;
+ readonly PortraitDrag palDrag=new PortraitDrag();
  bool pointerDown,shorePending;
  void QueueShore(){
   radius=padding.Value;shorePending=true;
@@ -71,14 +72,17 @@ sealed partial class Lagoon:Form {
   go.Click+=delegate{if(active){Hide();DropDemo();}else{paused=false;Start(true);}};
   exit.Click+=delegate{Quit();};
   art.MouseDown+=delegate(object o,MouseEventArgs e){
+   if(e.Button==MouseButtons.Left&&palDrag.Start(demo,e.Location)){art.Capture=true;return;}
    if(chosen==16&&e.Button==MouseButtons.Right){PositionBeacon(e.Location);return;}
    if(chosen==22){SnowClick(e);return;}
    if(chosen==23&&demo!=null&&e.Button==MouseButtons.Left){demo.HoldYarn(true);demo.Tick(e.Location,.075f);return;}
    if(Studio.Free(chosen))return;
    for(int i=0;i<samples.Count;i++)if(Math.Abs(samples[i].X-e.X)<U(35)&&Math.Abs(samples[i].Y-e.Y)<U(35))drag=i;
   };
-  art.MouseMove+=delegate(object o,MouseEventArgs e){if(chosen==22)DragSample(e.Location);if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
+  art.MouseCaptureChanged+=delegate{if(!art.Capture)palDrag.Finish(false);};
+  art.MouseMove+=delegate(object o,MouseEventArgs e){if(palDrag.Active){palDrag.Move(e.Location);return;}if(chosen==22)DragSample(e.Location);if(drag>=0)samples[drag]=new Point(Math.Max(U(60),Math.Min(art.Width-U(60),e.X)),Math.Max(U(60),Math.Min(art.Height-U(60),e.Y)));};
   art.MouseUp+=delegate(object o,MouseEventArgs e){
+   if(palDrag.Active){palDrag.Move(e.Location);bool moved=palDrag.Finish(true);art.Capture=false;if(moved){SaveBook();QueueSave();}return;}
    if(chosen==22){ReleaseSnow();return;}
    if(chosen==23&&demo!=null){demo.HoldYarn(false);demo.Tick(e.Location,.075f);return;}
    drag=-1;if(demo!=null)demo.Set(samples,false);
@@ -140,7 +144,7 @@ sealed partial class Lagoon:Form {
   Samples();
   demo=new Scene(art.Size,unit,chosen,radius);ApplyWorld(demo);SetBeacon(demo,selected,true,true);PreparePreviewSnow(Point.Empty);demo.Set(samples,true);if(chosen==11||chosen==24)LoadGlass();demo.Tick(new Point(U(312),U(171)),.1f);art.Image=demo.Frame;SyncRugs();
  }
- void DropDemo(){ClearPreviewRug();previewLayer=null;art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
+ void DropDemo(){palDrag.Finish(false);ClearPreviewRug();previewLayer=null;art.Image=null;if(demo!=null)demo.Dispose();demo=null;}
  void Settings(){Preview();Show();WindowState=FormWindowState.Normal;Activate();Labels();}
  void Labels(){
   language.Text=fa?"English":"فارسی";
@@ -295,7 +299,7 @@ sealed partial class Lagoon:Form {
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
   bool preview=!editing&&Visible&&WindowState!=FormWindowState.Minimized&&demo!=null;
-  if(paused||saver||!preview&&(!active||!visible)){Rest();return;}
+  if(paused||saver||!preview&&(!active||!visible)){foreach(var s in surfaces)s.SyncPal(false,null);Rest();return;}
   Point mouse=Cursor.Position;
   ProcessWorld(now,dt);
   if(active&&visible&&usage.Enabled&&now>=usageAfter){usageAfter=now+60000;ReportUsage();}
@@ -328,7 +332,10 @@ sealed partial class Lagoon:Form {
   if(now+2<draw)return;
   draw=now+limit;
   UpdateLedges(now,mouse);
-  foreach(var s in surfaces)if(s.Exposed){ApplyWorld(s.Scene);s.Draw(mouse,dt,Throttle);}
+  foreach(var s in surfaces){
+   if(s.Exposed){ApplyWorld(s.Scene);s.Draw(mouse,dt,Throttle);}
+   s.SyncPal(s.Exposed&&!testMode,SaveBook);
+  }
   ShowPowder();
   renderMs+=(Math.Min(100,clock.ElapsedMilliseconds-now)-renderMs)*.14;
  }

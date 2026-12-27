@@ -135,6 +135,7 @@ sealed partial class Lagoon{
  void ToggleAppearance(){
   book.DarkMode=!book.DarkMode;ApplyAppearance();Labels();SaveBook();
  }
+ readonly Chip[] pals=new Chip[4];
  Chip[] tiles=new Chip[Worlds.Ids.Length];
  Chip autostart=new Chip(),checkBtn=new Chip(),credit=new Chip();
  Label startupText=new Label(),releaseInfo=new Label(),version=new Label(),bendText=new Label(),curveText=new Label();
@@ -186,14 +187,14 @@ sealed partial class Lagoon{
   petText.Font=Face(14,true);petText.Cursor=Cursors.Hand;
   petText.Click+=delegate{TogglePet();};petToggle.Click+=delegate{TogglePet();};
   Place(library,758,175,342,45);library.Font=Face(19,true);
-  int[] order={10,8,9,6,7,5,3,4,2,0,1,11};
+  int[] order={10,8,9,6,7,5,3,4,2,1,0};
   for(int n=0;n<order.Length;n++){
    int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
    Place(item,754+(1-n%2)*180,224+n/2*79,172,71);
    item.Font=Face(15,true);item.Click+=delegate{Pick(key,Worlds.Ids[key]);};
   }
   Place(workshop,754,176,164,42);workshop.Quiet=true;workshop.Glyph=Mark.Tune;workshop.Font=Face(14,true);workshop.Click+=delegate{OpenWorkshop();};
-  Place(exportQuick,920,176,42,42);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
+  Place(exportQuick,754,619,172,71);exportQuick.Glyph=Mark.Photo;exportQuick.Font=Face(15,true);
   exportQuick.Click+=delegate{OpenWorkshop(1);};
   Place(title,410,73,294,43);title.Font=Face(23,true);
   Place(play,23,73,44,44);play.Click+=delegate{paused=!paused;Labels();};
@@ -211,6 +212,10 @@ sealed partial class Lagoon{
   plowBtn.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.Sweep();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.Sweep();};
   clearSnow.Click+=delegate{if(demo!=null&&demo.Winter!=null)demo.Winter.ResetFigure();foreach(var s in surfaces)if(s.Scene.Winter!=null)s.Scene.Winter.ResetFigure();};
   Place(toss,26,566,162,44);toss.Click+=delegate{if(demo!=null)demo.Toss();foreach(var s in surfaces)s.Scene.Toss();};
+  for(int n=0;n<4;n++){
+   int i=n;var choice=pals[i]=new Chip();Place(choice,26+171*n,566,165,44);
+   choice.Font=Face(15,true);choice.Click+=delegate{Pick(1,Worlds.Pals[i]);};
+  }
   Place(option,321,566,383,44);option.Font=Face(14);
   Place(boy,153,566,121,44);Place(girl,26,566,121,44);
   Place(paddingTitle,399,566,305,44);Place(padding,26,566,337,44);
@@ -333,6 +338,7 @@ sealed partial class Lagoon{
    s.Scene.Glass(reload?photo:profiles.Photos[(int)s.Plan.Role],blur.Value,tint.Value,gap.Value,reload,bend.Value,curve.Value);
  }
  void Pick(int index,int id){
+  palDrag.Finish(false);
   if(id!=chosen&&active&&selected!=DisplayRole.Span&&!ConfirmTarget(false))return;
   Remember();
   photo=(id==24?profiles.RugPhotos:profiles.Photos)[(int)selected];
@@ -368,10 +374,10 @@ sealed partial class Lagoon{
  void Decorate(){
   for(int i=0;i<tiles.Length;i++){
    var b=tiles[i];b.Text=fa?Worlds.Fa[i]:Worlds.En[i];b.Selected=i==current;b.Invalidate();
-   int j=i==10||i==9||i==7||i==3||i==2||i==1?0:1;b.Left=U(754+(fa?1-j:j)*180);
+   int j=i==10||i==9||i==7||i==3||i==2||i==0?0:1;b.Left=U(754+(fa?1-j:j)*180);
   }
   workshop.Text=T("تنظیمات تم","Scene settings");workshop.Left=U(fa?754:942);workshop.Visible=page==0;
-  NameButton(exportQuick,T("عکس و ویدیو","Photo & video"),Mark.Photo,true);exportQuick.Left=U(fa?920:898);exportQuick.Visible=page==0;
+  NameButton(exportQuick,T("عکس و ویدیو","Photo & video"),Mark.Photo);exportQuick.Left=U(fa?754:934);exportQuick.Visible=page==0;
   PetLabel();
   foreach(Control c in Controls)if(c is Chip||c is Label){
    if(c==resources||c==version||c==tag)continue;
@@ -381,7 +387,7 @@ sealed partial class Lagoon{
   bool cast=chosen==10||chosen==20,glass=chosen==11,faces=Studio.Faces(chosen),snow=chosen==22,cat=chosen==23;
   title.Text=cast?(chosen==10?T("میلو","Milo"):T("میرو","Miro")):tiles[current].Text;
   petText.TextAlign=startupText.TextAlign=fa?ContentAlignment.MiddleRight:ContentAlignment.MiddleLeft;
-  if(page==0)library.SetBounds(U(fa?966:758),U(175),U(135),U(45));
+  if(page==0)library.SetBounds(U(fa?933:758),U(175),U(167),U(45));
   library.Text=page==0?T("والپیپرها","Wallpapers"):T("تنظیمات","Settings");
   NameButton(close,T("بستن","Close"),Mark.Close,true);NameButton(min,T("کوچک کردن","Minimize"),Mark.Minimize,true);
   NameButton(appearance,Palette.Dark?T("فعال کردن تم روشن","Switch to light mode"):T("فعال کردن تم تیره","Switch to dark mode"),Palette.Dark?Mark.Sun:Mark.Moon,true);
@@ -391,7 +397,12 @@ sealed partial class Lagoon{
   tag.Text=paused?T("مکث","Paused"):T("پیش‌نمایش زنده","Live preview");
   DisplayLabels();RugLabels();
   tip.Visible=!glass;
-  tip.Text=chosen==14?T("ماوس رو حرکت بده و برای یک جرعه مکث کن.","Move the pointer, then pause for a sip."):faces?T("برای لبخند مکث کن.","Pause for a smile."):
+  bool pal=Worlds.Cast(chosen);
+  for(int i=0;i<4;i++){
+   var button=pals[i];button.Text=button.AccessibleName=(fa?Worlds.PalsFa:Worlds.PalsEn)[i];
+   button.Left=U(26+171*(fa?3-i:i));button.Visible=pal;button.Selected=Worlds.Pals[i]==chosen;button.Invalidate();
+  }
+  tip.Text=chosen==13?T("روی خرس کلیک کن تا یک جرعه بنوشد.","Click the bear for a big sip."):pal?T("حیوان را بکش و جای دلخواهت رها کن. برای واکنش روی آن کلیک کن.","Drag your pal to place it. Click for a reaction."):faces?T("برای لبخند مکث کن.","Pause for a smile."):
    cat?T("کاموا را به سمت پیشی پرت کن.","Flick the yarn to the kitten."):
    snow?T("پنجره را تکان بده تا برف بریزد.","Shake the window to shed snow."):
    chosen==21?T("کنار گل‌ها مکث کن.","Hover over a flower."):
@@ -408,7 +419,7 @@ sealed partial class Lagoon{
   toss.Visible=cat;NameButton(toss,T("پرتاب کاموا","Toss yarn"),Mark.Ball);
   foreach(var control in new Control[]{sample,plowBtn,clearSnow,density,snowAmount,wind,windLabel})control.Visible=snow;
   if(snow){snowAmount.Value=options.Look.SnowDensity;wind.Value=options.Look.Wind;SnowLabels();}
-  if(chosen==13||chosen==14||chosen==25||cat){
+  if(chosen==25||cat){
    tip.SetBounds(U(201),U(522),U(503),U(68));
   }else tip.SetBounds(U(28),U(517),U(676),U(40));
   bend.Visible=curve.Visible=bendText.Visible=curveText.Visible=gap.Visible=glassGap.Visible=blurText.Visible=blur.Visible=tintText.Visible=tint.Visible=windows.Visible=choose.Visible=glass;
