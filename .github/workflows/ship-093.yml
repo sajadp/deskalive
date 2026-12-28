@@ -1,0 +1,45 @@
+name: Publish DeskAlive Windows 0.9.3
+on:
+  push:
+    branches: [release/pack-0.9.3]
+    paths: ['.github/workflows/ship-093.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch tested installer and portable ZIP
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52382771224
+          name: DeskAlive-Windows-x64-093
+          path: windows
+      - name: Check the Windows build and compare artifacts to pinned SHA-256 values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          check() {
+            gh api "repos/$GH_REPO/actions/runs/$1" | jq -e --arg rev "$2" '.conclusion=="success" and .head_sha==$rev'
+          }
+          check 52382771224 a98136512ce0faa7ada28c8f5292ac32a984b951
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/windows-0.9.3" --jq .object.sha)" = 52f0d19e8efd91dc86f36e2fb46457f86e0fd255
+          (cd windows && sha256sum -c SHA256SUMS.txt && unzip -t DeskAlive-0.9.3-win-x64.zip)
+          echo '40c104d4eb939e645c055591c6c01acfd41b90375873a51e48bc629b6af0d1e5  windows/DeskAlive-0.9.3-win-x64.msi' | sha256sum -c -
+          echo '0d94442ac9297df3843d990be60a400bc1eaae636deae034eb604c4b64b454db  windows/DeskAlive-0.9.3-win-x64.zip' | sha256sum -c -
+          gh api "repos/$GH_REPO/contents/RELEASE.md?ref=52f0d19e8efd91dc86f36e2fb46457f86e0fd255" --jq .content | base64 -d > win.md
+          grep -q '0.9.3 for Windows' win.md
+          printf '\n\n[Windows x64 build and tests](https://github.com/sajadp/deskalive/actions/runs/52382771224)\n' >> win.md
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = 3697fd709a3509c89fdee35dc5d40b5a62cc4dc5
+          case "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" in v0.9.1|v0.9.3) ;; *) exit 1 ;; esac
+          if ! gh release view v0.9.3 >/dev/null 2>&1; then
+            gh release create v0.9.3 windows/DeskAlive-0.9.3-win-x64.zip windows/DeskAlive-0.9.3-win-x64.msi windows/SHA256SUMS.txt --target 52f0d19e8efd91dc86f36e2fb46457f86e0fd255 --latest --title 'DeskAlive 0.9.3 for Windows · Northern Lights and Black kitten' --notes-file win.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/v0.9.3" | jq -e '(.prerelease|not) and (.draft|not) and (.assets|length==3) and any(.assets[]; .digest == "sha256:0d94442ac9297df3843d990be60a400bc1eaae636deae034eb604c4b64b454db") and any(.assets[]; .digest == "sha256:40c104d4eb939e645c055591c6c01acfd41b90375873a51e48bc629b6af0d1e5")'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.9.3
