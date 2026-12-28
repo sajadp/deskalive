@@ -1,4 +1,4 @@
-name: DeskAlive 0.1.4 ARM64 verification on macos-latest (attempt 5)
+name: DeskAlive 0.1.4 macOS 27 verification with Xcode 27
 on:
   push:
     branches: [release/pack-0.9.3]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     if: github.repository == 'sajadp/deskalive'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v7
@@ -27,12 +27,16 @@ jobs:
           shasum -a 256 -c SHA256SUMS.txt
           ditto -x -k DeskAlive-macOS-Preview.zip .
           codesign --verify --strict DeskAlive.app
-          xcrun lipo DeskAlive.app/Contents/MacOS/DeskAlive -verify_arch arm64 x86_64
+          slices="$(xcrun lipo -archs DeskAlive.app/Contents/MacOS/DeskAlive)"
+          printf '%s\n' "$slices"
+          for arch in arm64 x86_64; do
+            printf '%s\n' "$slices" | grep -qw "$arch"
+          done
           ./DeskAlive.app/Contents/MacOS/DeskAlive --self-test
           ./DeskAlive.app/Contents/MacOS/DeskAlive --smoke-test
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-evidence-Apple-5
+          name: Mac-evidence-Apple-27
           path: Evidence
           retention-days: 7
