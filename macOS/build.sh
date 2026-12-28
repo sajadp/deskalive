@@ -15,10 +15,12 @@ xcrun clang++ -std=c++17 -O2 -Wall -Wextra -UNDEBUG macOS/CheckRig.cpp -o "$dest
 for arch in arm64 x86_64; do
     xcrun clang++ -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
         -target "$arch-apple-macosx13.0" -c macOS/CursorBridge.cpp -o "$dest/pet-$arch.o"
+    xcrun clang++ -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
+        -target "$arch-apple-macosx13.0" -c macOS/WindowKitten.cpp -o "$dest/kitten-$arch.o"
     xcrun swiftc -swift-version 5 -O -whole-module-optimization \
         -target "$arch-apple-macosx13.0" macOS/*.swift \
-        -import-objc-header macOS/CursorBridge.h "$dest/pet-$arch.o" -lc++ -framework CoreGraphics \
-        -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement \
+        -import-objc-header macOS/CursorBridge.h "$dest/pet-$arch.o" "$dest/kitten-$arch.o" -lc++ -framework CoreGraphics \
+        -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement \
         -framework QuartzCore -framework ImageIO -framework CoreImage -o "$dest/$arch"
 done
 xcrun lipo -create "$dest/arm64" "$dest/x86_64" -output "$bundle/MacOS/DeskAlive"

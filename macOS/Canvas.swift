@@ -306,17 +306,26 @@ final class Canvas {
         } else { for i in 0...2 {nodes["glass\(i)"]?.isHidden = true} }
         glow("glint",motion.x*width,motion.y*height,240*unit,0xffffff,0.24)
     }
+    var sound = Spectrum()
+    var reactive = false
     func aurora(_ p: Profile) {
         let t = motion.time, x = motion.x - 0.5
         let paper = item("paper")
         let sx = 1.10 + 0.022*sin(t*0.34)
         paper.setAffineTransform(CGAffineTransform(scaleX:sx,y:1.11))
         paper.position = CGPoint(x:width*(0.5+0.035*x+0.018*sin(t*0.22)),y:height*(0.5+0.036*(motion.y-0.5)))
+        paper.opacity = reactive ? Float(0.52+0.48*sound.peak) : 1
         for i in 0..<5 {
             let a = Double(i), u = 0.12+0.18*a
             let v = 0.32+0.08*sin(t*0.54+a*1.7)
+            let band = i == 2 ? sound.low : (i%2 == 0 ? sound.high : sound.mid)
+            let power = reactive ? 0.045 + 0.27*sound.peak + 0.93*band : 0.3+0.13*sin(t+a)
             glow("light\(i)",width*(u+0.16*x),height*v,395*unit,
-                 i%2 == 0 ? 0x3afae8 : 0xaf73ff,p.strength*(0.3+0.13*sin(t+a)))
+                 i%2 == 0 ? 0x3afae8 : 0xaf73ff,min(1,p.strength*power))
+            if reactive {
+                let px = width*(u+0.16*x)
+                glow("reflection\(i)",px,height*0.88,212*unit,0x68cabd,p.strength*band*0.32)
+            } else {nodes["reflection\(i)"]?.opacity=0}
         }
         if origin.y < 0.7 { ripple = 0 }
         wave()

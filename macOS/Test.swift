@@ -67,6 +67,38 @@ func checkPalDrag() {
 }
 func runTests() {
     testWeeklyReport()
+    for (index,hz) in [70.0,800.0,7800.0].enumerated() {
+        let meter=BandMeter()
+        let samples=(0..<4096).map { Float(sin(2*Double.pi*hz*Double($0)/48000)*0.07) }
+        samples.withUnsafeBufferPointer{meter.feed($0.baseAddress!,$0.count,1,48000,1)}
+        let s=meter.read(1)
+        check([s.low,s.mid,s.high][index]==s.peak && s.peak>0.5 && meter.read(2).peak<0.001,"three-band response and silence")
+    }
+    let lights=Canvas(),size=CGSize(width:870,height:512)
+    lights.reactive=true
+    lights.draw(size,Profile(scene:25),nil,0.033,eco:false)
+    let dim=lights.nodes["light2"]!.opacity
+    lights.sound=Spectrum(low:1,mid:0,high:0)
+    lights.draw(size,Profile(scene:25),nil,0.033,eco:false)
+    check(lights.nodes["light2"]!.opacity>dim+0.45 && lights.nodes["light2"]!.opacity>lights.nodes["light0"]!.opacity,"bass raises central curtain")
+    for x in [80.0,550.0] {
+        let kitten=DAKittenCreate()!
+        var track=KittenPath()
+        var steps=0,air=0,sleep=0,play=0
+        for i in 0..<1740 {
+            let p=track.advance(width:1100,ledge:CGRect(x:x,y:-360,width:420,height:340),mouse:.zero,seconds:1/30)
+            if p.wall>0.9 {steps+=1}
+            if p.air>0.6 {air+=1}
+            if p.sleep>0.9 {sleep+=1}
+            if p.game>0.5 {play+=1}
+            do {
+                if !track.x.isFinite || !track.y.isFinite || track.x<0 || track.x>1100 || track.y>1 {fatalError("kitten outside work area")}
+            }
+            if i%6==0 && DAKittenFrame(kitten,p,0.033,208)==nil {fatalError("kitten image")}
+        }
+        DAKittenDestroy(kitten)
+        check(steps>80 && air>8 && sleep>30 && play>30,"kitten jumps, climbs, plays and rests")
+    }
     let folder = URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Evidence")
     try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
     checkPets(folder)

@@ -1,7 +1,7 @@
 name: DeskAlive macOS cursor companions
 on:
   push:
-    branches: [macos/0.1.3, macos/preview]
+    branches: [macos/0.1.4, macos/preview]
     paths: ['macOS/**', 'models/**', 'Gaze.cs', '.github/workflows/macos.yml']
 permissions:
   contents: read

@@ -87,12 +87,12 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func sleeping(_ n:Notification) { store.sleeping = true; store.refresh() }
     @objc func awake(_ n:Notification) { store.sleeping = false; store.topology() }
     @objc func changed(_ n:Notification) { store.topology() }
-    @objc func visibility(_ n:Notification) { if !(n.object is CompanionPanel) { store.refresh() } }
+    @objc func visibility(_ n:Notification) { if !(n.object is CompanionPanel) && !(n.object is KittenPanel) { store.refresh() } }
     @objc func open() { NSApp.activate(ignoringOtherApps:true); panel.makeKeyAndOrderFront(nil) }
     @objc func pause() { store.setPaused(!store.paused) }
     @objc func togglePet() { store.pet.enabled.toggle() }
     @objc func editPet() { open(); store.editingPet = true }
-    func applicationWillTerminate(_ notification: Notification) { store.companion.stop() }
+    func applicationWillTerminate(_ notification: Notification) { store.companion.stop();store.audio.configure(0);store.ledge.stop() }
     @objc func activate() { store.activate(!store.running) }
     @objc func quit() { NSApp.terminate(nil) }
     func menu() {

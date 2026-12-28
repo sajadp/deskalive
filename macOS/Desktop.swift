@@ -55,7 +55,9 @@ final class Surface: NSView {
     var changed = true
     private var tick: Timer?
     private var last = 0.0
-    private var rate = 0
+    private(set) var rate = 0
+    weak var audio:AuroraSound?
+    var followSound=false
     private var saving = false
     override init(frame: NSRect) {
         super.init(frame:frame)
@@ -93,7 +95,7 @@ final class Surface: NSView {
         plan.visible = plan.visible && window?.isVisible == true &&
             window?.occlusionState.contains(.visible) == true && !isHiddenOrHasHiddenAncestor
         plan.preview = preview
-        plan.idle = world.motion.rest > 2
+        plan.idle = world.motion.rest > 2 && !(profile.scene == 25 && followSound)
         saving = plan.eco || plan.battery || plan.lowPower || plan.warm || plan.reducedMotion
         setFrameRate(plan.fps)
         if changed && plan.visible { paint(force:true) }
@@ -123,6 +125,10 @@ final class Surface: NSView {
             && world.motion.rest > 2 && cursor == lastCursor { return }
         lastCursor = cursor
         world.unitForIcons = referenceWidth > 0 ? bounds.width/referenceWidth : 1
+        if profile.scene == 25 {
+            world.reactive = followSound && (audio?.system == .live || audio?.room == .live)
+            world.sound = world.reactive ? (audio?.level ?? Spectrum()) : Spectrum()
+        }
         world.draw(bounds.size,profile,cursor,dt,eco:saving,background:photo)
         if !preview && synthetic == nil && place != nil && World.pals.contains(profile.scene) && window?.isVisible == true {
             if grab == nil {grab=PalPanel(self)}
@@ -179,6 +185,18 @@ final class Store: ObservableObject {
     @Published var editingPet = false { didSet { refresh() } }
     @Published var petBudget = Budget()
     let companion = CompanionDriver()
+    let ledge = WindowKitten()
+    let audio = AuroraSound()
+    @Published var soundMode = 0 {
+        didSet {
+            // Microphone modes require explicit selection again after launch.
+            defaults.set(soundMode == 1 ? 1 : 0,forKey:"auroraSystem")
+            refresh()
+        }
+    }
+    @Published var ledgeOn = false {
+        didSet {defaults.set(ledgeOn,forKey:"ledgeKitten"); refresh()}
+    }
     @Published var eco = false {didSet{defaults.set(eco,forKey:"eco"); refresh()}}
     @Published var fa = false {didSet{defaults.set(fa,forKey:"fa")}}
     @Published var status = ""
@@ -207,6 +225,8 @@ final class Store: ObservableObject {
 
     init() {
         pet = PetSettings.read(from:defaults)
+        ledgeOn = defaults.bool(forKey:"ledgeKitten")
+        soundMode = defaults.integer(forKey:"auroraSystem")==1 ? 1 : 0
         if let d = defaults.data(forKey:"profiles"), let saved = try? JSONDecoder().decode([String:Profile].self,from:d) {
             profiles = saved.filter { $0.value.safe }
         }
@@ -345,8 +365,16 @@ final class Store: ObservableObject {
         if power != message { power = message }
         var previewPlan = b
         previewPlan.visible = !editingPet
-        preview.setBudget(previewPlan)
-        for w in desktops.values { w.surface.setBudget(b) }
+        let live = !CommandLine.arguments.contains("--smoke-test") && !CommandLine.arguments.contains("--self-test")
+        var audible = false
+        for surface in [preview] + desktops.values.map({$0.surface}) {
+            surface.audio = audio
+            surface.followSound = live && soundMode != 0
+            surface.setBudget(surface === preview ? previewPlan : b)
+            if surface.rate > 0 && surface.profile.scene == 25 {audible=true}
+        }
+        audio.configure(live && audible ? soundMode : 0)
+        ledge.apply(live && running && ledgeOn && !editingPet,b)
         if reporting && running && !paused && !sleeping && b.fps > 0 {
             weekly.tick(visible:desktops.values.contains {
                 $0.isVisible && $0.occlusionState.contains(.visible) && $0.surface.updates > 0

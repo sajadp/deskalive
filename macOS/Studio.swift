@@ -57,6 +57,9 @@ struct StudioView: View {
                             }.padding(9).background(accent.opacity(0.10))
                               .clipShape(RoundedRectangle(cornerRadius:12))
                         }.buttonStyle(.plain)
+                        Toggle(t("Window kitten","پیشی پنجره‌ها"),isOn:$store.ledgeOn)
+                            .toggleStyle(.switch).padding(.horizontal,9)
+                            .help(t("Activate a wallpaper to play on window edges.","بعد از فعال‌سازی روی لبهٔ پنجره‌ها بازی می‌کند."))
                         Divider().padding(.vertical,4)
                         ForEach(World.library) { world in
                             let selected = World.lookup(id).id == world.id
@@ -151,10 +154,12 @@ struct StudioView: View {
                         Text(t("Size","اندازه")); Slider(value:$store.selection.zoom,in:0.25...0.95)
                     }
                 }
-            } else if id == 21 || id == 25 {
+            } else if id == 25 {
+                SoundPicker(store:store,audio:store.audio)
+            } else if id == 21 {
                 HStack { Text(t("Intensity","شدت")); Slider(value:$store.selection.strength) }
             }
-            Text(hint).font(.callout).foregroundColor(.secondary)
+            if id != 25 {Text(hint).font(.callout).foregroundColor(.secondary)}
         }
     }
     var hint:String {

@@ -5,6 +5,14 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+typedef struct DAKitten DAKitten;
+typedef struct {
+    double x,speed,face,look,up,wall,sleep,tap,side,air,kick,load,wash,game,edge,top,hang,haul,step,pitch,gain;
+} DAClimb;
+DAKitten *_Nullable DAKittenCreate(void);
+void DAKittenDestroy(DAKitten *_Nonnull cat);
+CGImageRef _Nullable DAKittenFrame(DAKitten *_Nonnull cat,DAClimb pose,double dt,int32_t pixels) CF_RETURNS_RETAINED;
+
 typedef struct DAActor DAActor;
 typedef struct {
     float x, y, idle, grip, curl, hit, keyboard;
