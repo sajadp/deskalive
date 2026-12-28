@@ -224,8 +224,9 @@ sealed class DisplaySurface:IDisposable {
   return last;
  }
  public void Show(Point screen,Rectangle desktop){
+  Scene.DirectSky=true;
   Scene.Tick(Pointer(screen),.04f);
-  Window=new Layer(Host.back,Plan.Area.Size){Frame=Scene.Frame,Factor=Plan.Factor};
+  Window=new Layer(Host.back,Plan.Area.Size){Frame=Scene.Frame,Factor=Plan.Factor,SkyScene=Scene};
   Window.Attach(Plan.Area.Left-desktop.Left,Plan.Area.Top-desktop.Top);
   Window.Blit(new Rectangle(Point.Empty,Plan.Canvas));
  }
@@ -234,10 +235,14 @@ sealed class DisplaySurface:IDisposable {
  public void BeginFade(){
   ClearFade();
   float scale=Math.Min(1,960f/Math.Max(Scene.Frame.Width,Scene.Frame.Height));
-  prior=new Bitmap(Scene.Frame,Math.Max(1,(int)(Scene.Frame.Width*scale)),Math.Max(1,(int)(Scene.Frame.Height*scale)));
+  prior=new Bitmap(Scene.SkyFrame??Scene.Frame,Math.Max(1,(int)(Scene.Frame.Width*scale)),Math.Max(1,(int)(Scene.Frame.Height*scale)));
   fading=1;
  }
  void ClearFade(){if(prior!=null)prior.Dispose();prior=null;}
+ public void RestoreDesktop(){
+  if(Window!=null&&!Window.IsDisposed&&Window.IsHandleCreated)
+   Window.Blit(new Rectangle(Point.Empty,Plan.Canvas));
+ }
  public void Draw(Point screen,float dt,bool eco){
   if(!Exposed)return;
   Scene.Eco=eco;

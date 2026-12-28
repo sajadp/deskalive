@@ -79,11 +79,11 @@ sealed class PetDirector {
     break;
    case Activity.Pounce:{
     float f=Math.Max(0,Math.Min(1,(clock-.73f)/.58f));
-    pose.X=start+(end-start)*PetPose.Ease(f);
+    pose.X=start+(end-start)*f;
     pose.Rig.Air=4*f*(1-f);pose.Rig.Lean=Math.Sign(end-start);
-    pose.Y-=pose.Rig.Air*135*u;
-    pose.Rig.Crouch=PetPose.Ease(clock/.62f)*(1-PetPose.Ease(f*4))+
-     PetPose.Ease((f-.72f)/.28f)*PetPose.Ease((1.68f-clock)/.37f);
+    pose.Y-=pose.Rig.Air*(100*u+.14f*Math.Abs(end-start));
+    pose.Rig.Crouch=PetPose.Ease((clock-.34f)/.34f)*(1-PetPose.Ease(f*4))+
+     PetPose.Ease((f-.85f)/.15f)*(1-PetPose.Ease((clock-1.31f)/.29f));
     break;
    }
   }
@@ -116,8 +116,8 @@ sealed partial class PetWindow:Form {
   ShowInTaskbar=false;AutoScaleMode=AutoScaleMode.None;
  }
  Bitmap frame;
- Kitten kitten;
- float age,fall;
+ LedgeCat kitten;
+ float fall;
  readonly PetDirector director=new PetDirector(new Random());
  PetPose lastPose,landFrom;
  long last;
@@ -133,7 +133,7 @@ sealed partial class PetWindow:Form {
      Rectangle.FromLTRB(bounds.l,bounds.t,bounds.r,bounds.b).Contains(screen.Bounds)){Conceal();last=0;return;}
   int d=Math.Min(340,Math.Max(152,(int)(area.Height*.19)));
   if(frame==null||frame.Width!=d){
-   Free();frame=new Bitmap(d,d,PixelFormat.Format32bppPArgb);kitten=new Kitten(frame.Size);
+   Free();frame=new Bitmap(d,d,PixelFormat.Format32bppPArgb);kitten=new LedgeCat();
   }
   Rectangle r;H h=WindowEdges.Foreground(out r);
   int side=r.Left-area.Left>area.Right-r.Right?1:-1;
@@ -151,7 +151,7 @@ sealed partial class PetWindow:Form {
   previous=r;
   float dt=Math.Min(.15f,(now-last)/1000f);
   float startX=last==0?area.Left+area.Width*.68f:lastPose.X;
-  age+=dt;last=now;
+  last=now;
   float u=d/800f;
   var p=director.Advance(area,r,side,u,fall>0?0:dt,startX);
   if(fall>0){
@@ -163,9 +163,8 @@ sealed partial class PetWindow:Form {
   }
   lastPose=p;
   var mouse=Cursor.Position;
-  kitten.Rig=p.Rig;
-  kitten.Companion(frame,age,p.Nap,p.Grip,side,p.Walk,new PointF((mouse.X-p.X)/d,(mouse.Y-p.Y+d*.4f)/d));
-  var at=new Point((int)(p.X-d*.5f),(int)(p.Y-d*.82f-u*p.GroundOffset));
+  kitten.Render(frame,p,dt,new PointF((mouse.X-p.X)/d,(mouse.Y-p.Y+d*.23f)/d));
+  var at=new Point((int)Math.Round(p.X-d*.5f),(int)Math.Round(p.Y-d*LedgeCat.Floor/142f));
   Present(at);
  }
  void Present(Point at){

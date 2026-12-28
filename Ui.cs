@@ -105,11 +105,11 @@ sealed partial class Lagoon{
  readonly Chip appearance=new Chip(),petToggle=new Chip{Toggle=true},exportQuick=new Chip();
  readonly Label petText=new Label();
  void PetLabel(){
-  petText.Text=T("پیشی پنجره‌ها","Window kitten");
+  petText.Text=T("پیشی سیاه","Black kitten");
   petToggle.Selected=book!=null&&book.Companion;
   petToggle.Text=petToggle.Selected?T("روشن","On"):T("خاموش","Off");
   petToggle.AccessibleName=petText.Text+" "+petToggle.Text;
-  string hint=T("بعد از فعال‌سازی والپیپر، پیشی کنار پنجره‌ها و روی تسک‌بار ظاهر می‌شود.","Activate a wallpaper to see the kitten on windows and the taskbar.");
+  string hint=T("پیشی روی لبهٔ پنجره‌ها بازی می‌کند. ماوس را کنارش نگه دار تا قلب بفرستد.","Activate a wallpaper. Hover near the kitten on a ledge or the taskbar for hearts.");
   hints.SetToolTip(petText,hint);hints.SetToolTip(petToggle,hint);petToggle.Invalidate();
  }
  void TogglePet(){
@@ -187,7 +187,7 @@ sealed partial class Lagoon{
   petText.Font=Face(14,true);petText.Cursor=Cursors.Hand;
   petText.Click+=delegate{TogglePet();};petToggle.Click+=delegate{TogglePet();};
   Place(library,758,175,342,45);library.Font=Face(19,true);
-  int[] order={10,8,9,6,7,5,3,4,2,1,0};
+  int[] order=tileOrder;
   for(int n=0;n<order.Length;n++){
    int key=order[n];var item=tiles[key]=new Chip{Tile=key,Catalog=catalog};
    Place(item,754+(1-n%2)*180,224+n/2*79,172,71);
@@ -236,15 +236,40 @@ sealed partial class Lagoon{
   gap.Changed=blur.Changed=tint.Changed=bend.Changed=curve.Changed=delegate{Glass(false);QueueSave();saveWorldAt=clock.ElapsedMilliseconds+450;};
   MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.Y<U(62)){ReleaseCapture();SendMessage(Handle,161,(IntPtr)2,IntPtr.Zero);}};
  }
+ static readonly int[] tileOrder={9,7,8,6,5,3,4,2,1,0};
+ readonly Chip autoSeason=new Chip(),manualSeason=new Chip();
+ void ChooseSeason(int season){
+  if(chosen!=0||season<0||season>4)return;
+  options.Look.Season=season;ChangedWorld();SaveBook();ExtraLabels();
+ }
  readonly Chip beaconSide=new Chip(),beaconHome=new Chip(),audioMode=new Chip(),rugReset=new Chip();
  readonly Dial sensitivity=new Dial();
  readonly Label audioLevel=new Label();
+ sealed class SpectrumStrip:Control{
+  internal Bands Value;
+  internal SpectrumStrip(){DoubleBuffered=true;TabStop=false;}
+  protected override void OnPaint(PaintEventArgs e){
+   for(int i=0;i<3;i++){
+    float band=i==0?Value.Low:i==1?Value.Mid:Value.High;
+    int y=Height*i/3,h=Math.Max(2,Height/3-4);
+    using(var b=new SolidBrush(Color.FromArgb(48,132,126,180)))e.Graphics.FillRectangle(b,0,y,Width,h);
+    using(var b=new SolidBrush(i==0?Color.FromArgb(19,174,158):i==1?Color.FromArgb(79,142,232):Color.FromArgb(148,99,221)))
+     e.Graphics.FillRectangle(b,0,y,Math.Max(2,(int)(Width*band)),h);
+   }
+  }
+ }
+ readonly SpectrumStrip equalizer=new SpectrumStrip();
  void ExtraControls(){
+  Place(autoSeason,26,516,168,41);Place(manualSeason,201,516,116,41);
+  autoSeason.Click+=delegate{ChooseSeason(options.Look.Season==0?2:0);};
+  manualSeason.Click+=delegate{int season=options.Look.Season;ChooseSeason((season==0?daylight.Season:season)%4+1);};
   Place(beaconSide,26,566,141,44);Place(beaconHome,170,566,45,44);
   beaconSide.Click+=delegate{profiles.BeaconDisplay=(profiles.BeaconIndex(displays.Length)+1)%Math.Max(1,displays.Length);MoveBeacon();};
   beaconHome.Click+=delegate{PositionBeacon(new Point(art.Width/2,art.Height/2));};
   Place(audioMode,26,566,240,44);Place(sensitivity,282,566,245,44);Place(audioLevel,530,566,174,44);
-  audioMode.Click+=delegate{options.Audio=(options.Audio+1)%3;CloseMeters();ChangedWorld(false);Labels();};
+  Place(equalizer,28,522,140,31);
+  audioMode.Click+=delegate{options.Audio=(options.Audio+1)%4;options.MicSelected=options.Audio>=2;
+   CloseMeters();equalizer.Value=new Bands();equalizer.Invalidate();ChangedWorld(false);Labels();};
   sensitivity.Changed=delegate{options.Gain=sensitivity.Value;ChangedWorld(false);ExtraLabels();};
   Place(rugReset,281,517,118,40);
   rugReset.Click+=delegate{if(!ConfirmTarget(true))return;photo="";LoadGlass();SaveRole();QueueSave();};
@@ -265,6 +290,18 @@ sealed partial class Lagoon{
  }
  void ExtraLabels(){
   bool polar=chosen==16,aurora=chosen==25,rug=chosen==24;
+  autoSeason.Visible=manualSeason.Visible=chosen==0;
+  if(chosen==0){
+   int season=options.Look.Season;
+   bool automatic=season==0;
+   autoSeason.Selected=automatic;
+   autoSeason.Text=autoSeason.AccessibleName=automatic?T("فصل خودکار","Auto season"):T("فصل دستی","Manual season");
+   int selectedSeason=automatic?(daylight==null?2:daylight.Season):season;
+   manualSeason.Text=manualSeason.AccessibleName=(fa?new[]{"","بهار","تابستان","پاییز","زمستان"}:new[]{"","Spring","Summer","Autumn","Winter"})[selectedSeason];
+   hints.SetToolTip(manualSeason,T("برای انتخاب فصل بعد کلیک کن.","Click to pin the next season."));
+   tip.SetBounds(U(327),U(517),U(377),U(40));tip.Text=T("پوشه‌ها را به هم نزدیک کن.","Drag folders together.");
+   autoSeason.Invalidate();manualSeason.Invalidate();
+  }
   beaconSide.Visible=polar&&selected==DisplayRole.Span;beaconHome.Visible=polar;
   beaconHome.Left=U(beaconSide.Visible?170:26);
   int side=profiles.BeaconIndex(displays.Length);
@@ -291,9 +328,12 @@ sealed partial class Lagoon{
    choose.SetBounds(U(25),U(517),U(108),U(40));windows.SetBounds(U(138),U(517),U(108),U(40));
   }
   audioMode.Visible=sensitivity.Visible=audioLevel.Visible=aurora;
+  equalizer.Visible=aurora&&options.Audio!=0;
   if(aurora){
-   tip.Text=T("فقط سطح صدا خوانده می‌شود. ضبطی انجام نمی‌شود.","Only sound levels are read. Audio is never recorded.");
-   audioMode.Text=options.Audio==2?T("صدای ویندوز + محیط","Windows + microphone"):options.Audio==1?T("فقط صدای ویندوز","Windows audio only"):T("واکنش صوتی خاموش","Audio off");
+   if(options.Audio!=0)tip.SetBounds(U(180),U(516),U(524),U(40));
+   tip.Text=T("صدا روی دستگاه پردازش می‌شود. ذخیره یا ارسال نمی‌شود.","Local analysis only. No audio saved or sent.");
+   equalizer.AccessibleName=T("شدت بم، میانی و زیر","Bass, mid and treble levels");
+   audioMode.Text=options.Audio==3?T("فقط میکروفون","Microphone only"):options.Audio==2?T("صدای ویندوز + محیط","Windows + microphone"):options.Audio==1?T("فقط صدای ویندوز","Windows audio only"):T("واکنش صوتی خاموش","Audio off");
    audioMode.Selected=options.Audio>0;audioMode.Invalidate();
    sensitivity.Enabled=options.Audio>0;sensitivity.Value=options.Gain;sensitivity.Invalidate();
    sensitivity.AccessibleName=audioLevel.Text=T("حساسیت  ","Sensitivity  ")+options.Gain+"%";
@@ -374,7 +414,7 @@ sealed partial class Lagoon{
  void Decorate(){
   for(int i=0;i<tiles.Length;i++){
    var b=tiles[i];b.Text=fa?Worlds.Fa[i]:Worlds.En[i];b.Selected=i==current;b.Invalidate();
-   int j=i==10||i==9||i==7||i==3||i==2||i==0?0:1;b.Left=U(754+(fa?1-j:j)*180);
+   int j=Array.IndexOf(tileOrder,i)%2;b.Left=U(754+(fa?1-j:j)*180);
   }
   workshop.Text=T("تنظیمات تم","Scene settings");workshop.Left=U(fa?754:942);workshop.Visible=page==0;
   NameButton(exportQuick,T("عکس و ویدیو","Photo & video"),Mark.Photo);exportQuick.Left=U(fa?754:934);exportQuick.Visible=page==0;

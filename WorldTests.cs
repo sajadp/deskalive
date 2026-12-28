@@ -308,33 +308,14 @@ sealed class WorldTests {
 sealed partial class Lagoon {
  internal void TestWorld(WorldPreset p){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
-  WorldTests.Check(tiles.Length==11&&chosen==22&&!active,"eleven scenes and fresh Snowfall preview");
-  WorldTests.Check(demo.Winter!=null&&demo.Winter.Depth(1,200)>0,"sample ledge");
-  var r=SampleBounds;
-  SnowClick(new MouseEventArgs(MouseButtons.Left,1,r.Left+U(50),r.Top+U(42),0));
-  DragSample(new Point(r.Left+U(95),r.Top+U(32)));ReleaseSnow();
-  WorldTests.Check(SampleBounds.X>r.X&&demo.Winter.DustCount>0&&sampleVisible,"shake sample window");
-  r=SampleBounds;
-  wind.Value=76;wind.Changed();ApplyWorld(demo);demo.Tick(Point.Empty,.07f);
-  WorldTests.Check(demo.Winter.Wind>.74f,"wind slider");
-  int strength=options.Look.Strength;
-  snowAmount.Value=87;snowAmount.Changed();
-  WorldTests.Check(options.Look.SnowDensity==87&&options.Look.Strength==strength,"isolated snow density");
-  using(var dust=new PowderWindow()){
-   int flags=Host.Style(dust.Handle,-20);
-   WorldTests.Check((flags&0x08080020)==0x08080020&&!dust.Visible,"nonactivating click-through window flags");
-  }
-  for(int i=0;i<3;i++){
-   var m=new Point(r.Left+U(86+41*i),r.Top-U(7));
-   SnowClick(new MouseEventArgs(MouseButtons.Left,1,m.X,m.Y,0));
-   WorldTests.Check(demo.Winter.Holding,"preview pickup "+i);
-   var target=new Point(r.Left+U(86),m.Y-U(i*20));
-   ReleaseSnow();PreparePreviewSnow(target);demo.Tick(target,.04f);
-  }
-  WorldTests.Check(demo.Winter.Parts==3,"preview stack");
-  sample.PerformClick();WorldTests.Check(demo.Winter.Falling&&!sampleVisible,"preview minimize");
-  plowBtn.PerformClick();WorldTests.Check(demo.Winter.Plowing,"plow control");
-  clearSnow.PerformClick();WorldTests.Check(demo.Winter.Parts==0,"clear figure");
+  WorldTests.Check(tiles.Length==10&&chosen==0&&!active&&Worlds.Tile(22)<0,"ten scenes and fresh lagoon preview");
+  WorldTests.Check(autoSeason.Visible&&manualSeason.Visible&&demo.Winter==null,"lagoon calendar controls");
+  if(options.Look.Season!=0)autoSeason.PerformClick();
+  WorldTests.Check(options.Look.Season==0&&autoSeason.Selected,"automatic season");
+  autoSeason.PerformClick();
+  WorldTests.Check(options.Look.Season==2&&!autoSeason.Selected&&daylight.Season==2,"pin summer");
+  manualSeason.PerformClick();
+  WorldTests.Check(options.Look.Season==3&&daylight.Season==3,"cycle to autumn");
   play.PerformClick();WorldTests.Check(paused,"pause preview");play.PerformClick();
   gear.PerformClick();WorldTests.Check(page==1&&autostart.Visible&&!tiles[0].Visible,"settings");
   focus.PerformClick();WorldTests.Check(options.Focus,"quiet hours switch");
@@ -370,11 +351,11 @@ sealed partial class Lagoon {
    var pos=savedPals.Looks[(int)selected][id];
    WorldTests.Check(pos!=null&&pos.AnchorX>5000&&pos.AnchorY<5000,"desktop position survives reload "+id);
   }
-  tiles[7].PerformClick();toss.PerformClick();WorldTests.Check(chosen==23&&toss.Visible&&!plowBtn.Visible,"kitten actions");
-  tiles[8].PerformClick();weaves[1].PerformClick();rugSize.Value=41;rugSize.Changed();
+  tiles[Worlds.Tile(23)].PerformClick();toss.PerformClick();WorldTests.Check(chosen==23&&toss.Visible&&!plowBtn.Visible,"kitten actions");
+  tiles[Worlds.Tile(24)].PerformClick();weaves[1].PerformClick();rugSize.Value=41;rugSize.Changed();
   WorldTests.Check(previewRug!=null&&chosen==24&&rugSize.Visible&&weaves[1].Selected&&previewRug.Width<art.Width/2,"resize and change weave");
   rugHome.PerformClick();StoreRug();
-  tiles[9].PerformClick();
+  tiles[Worlds.Tile(25)].PerformClick();
   WorldTests.Check(previewRug==null&&chosen==25&&!rugSize.Visible,"rug removed on theme switch");
   tiles[5].PerformClick();padding.Value=73;radius=73;
   WorldTests.Check(chosen==21&&!options.Listen&&options.City=="","no city or legacy listener");
@@ -383,7 +364,8 @@ sealed partial class Lagoon {
  internal void CheckWorldRestart(){
   WorldTests.Check(profiles.RugStyle[1]==1&&profiles.RugSize[1]==41,"rug controls survive restart");
   WorldTests.Check(chosen==21&&radius==73&&!options.Listen&&options.City==""&&options.Focus,"offline restart");
-  WorldTests.Check(options.Look.Wind==76&&options.Look.SnowDensity==87,"wind and density restored");
+  tiles[Worlds.Tile(0)].PerformClick();
+  WorldTests.Check(book.Looks[(int)selected][0].Season==3,"manual lagoon season restored");
  }
 }
 partial class Gaze {

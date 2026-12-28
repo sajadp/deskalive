@@ -161,7 +161,7 @@ sealed partial class Lagoon {
    if(id==9){Field("Boats",L("لنج و کایاک","Lenj & kayaks"),0,5);Field("Birds",L("مرغ دریایی","Seabirds"),0,9);}
    if(id==21||id==9||id==0){
     Field("Clock",L("زمان","Time"),0,5,host.fa?new[]{"ویندوز","طلوع","ظهر","غروب","شب","نور اصلی"}:new[]{"Windows","Sunrise","Noon","Sunset","Night","Original"});
-    Field("Season",L("فصل","Season"),0,4,host.fa?new[]{"خودکار","بهار","تابستان","پاییز","زمستان"}:new[]{"Auto","Spring","Summer","Autumn","Winter"});
+    Field("Season",L("فصل","Season"),0,4,host.fa?new[]{"خودکار با تقویم","بهار","تابستان","پاییز","زمستان"}:new[]{"Auto","Spring","Summer","Autumn","Winter"});
    }
    if(id==21){
     Field("Clouds",L("سایهٔ ابر","Cloud shade"),0,100);
@@ -242,7 +242,7 @@ sealed partial class Lagoon {
     ids[i]=Box(132,48+i*44,312,host.fa?Worlds.Fa:Worlds.En,Array.IndexOf(Worlds.Ids,originalPlan.Themes[i]));
    }
    var pin=Check(L("حفظ تنظیمات با شناسهٔ نمایشگر","Keep settings with physical monitors"),270,host.book.Pin);
-   var pet=Check(L("پیشی کنار پنجره‌ها و روی تسک‌بار","Kitten on window edges and taskbar"),311,host.book.Companion);
+   var pet=Check(L("پیشی سیاه روی لبهٔ پنجره‌ها و تسک‌بار","Black kitten on windows and taskbar"),311,host.book.Companion);
    TextAt(L("پیشی فقط با والپیپر فعال نمایش داده می‌شود.","The kitten needs an active wallpaper."),351,72);
    Btn(body,L("ذخیره","Save"),12,449,432,delegate{
     if(!Ready())return;

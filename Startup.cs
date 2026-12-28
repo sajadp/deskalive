@@ -57,6 +57,7 @@ sealed class Startup {
  public Preferences Read(){
   if(!Enabled()||!File.Exists(config)||new FileInfo(config).Length>65536)return null;
   var p=new JavaScriptSerializer().Deserialize<Preferences>(File.ReadAllText(config));
+  if(p!=null)p.Theme=Worlds.Migrate(p.Theme);
   return p!=null&&p.Valid()?p:null;
  }
  public void Write(Preferences p){

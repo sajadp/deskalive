@@ -53,7 +53,7 @@ class RevisionTests {
   using(var light=new Bitmap(640,360))using(var quiet=new Bitmap(640,360)){
    aa.Draw(light,Point.Empty,.05f,true,false,1);ab.Draw(quiet,Point.Empty,.05f,true,false,0);
    float delta=0;for(int y=4;y<250;y+=5)for(int x=4;x<640;x+=5)delta+=light.GetPixel(x,y).GetBrightness()-quiet.GetPixel(x,y).GetBrightness();
-   Check(delta>10&&new WorldOptions().Audio==2,"pulse brightens rear curtain, both meters default");
+   Check(delta>10&&new WorldOptions().Audio==1,"pulse brightens rear curtain, playback default");
   }
   using(var s=new Scene(new Size(640,360),1,21)){
    s.Set(none,true);var p=new WorldPreset{Theme=21,Weather=1};
@@ -83,14 +83,16 @@ sealed partial class Lagoon{
  internal void ExerciseDisplays(){
   ShowInTaskbar=false;Opacity=0;Show();timer.Stop();Preview();
   RevisionTests.Check(autostart.Visible&&startupText.Visible&&!autostart.Bounds.IntersectsWith(resources.Bounds),"startup switch on main view");
-  RevisionTests.Check(tiles.Length==11&&Array.TrueForAll(tiles,t=>t.Visible),"all eleven built-in wallpapers visible");
+  RevisionTests.Check(tiles.Length==10&&Array.TrueForAll(tiles,t=>t.Visible),"all ten built-in wallpapers visible");
   RevisionTests.Check(!book.Companion&&petToggle.Visible&&!petToggle.Selected,"window kitten off by default");
   petToggle.PerformClick();RevisionTests.Check(book.Companion&&petToggle.Selected&&!active,"one click kitten preference");
-  Pick(9,25);
-  RevisionTests.Check(audioMode.Visible&&sensitivity.Visible&&options.Audio==2,"aurora meter controls");
+  Pick(Worlds.Tile(25),25);
+  RevisionTests.Check(audioMode.Visible&&sensitivity.Visible&&options.Audio==1,"aurora meter controls");
+  audioMode.PerformClick();RevisionTests.Check(options.Audio==2&&options.MicSelected,"both sources selected");
+  audioMode.PerformClick();RevisionTests.Check(options.Audio==3,"microphone alone");
   audioMode.PerformClick();
   RevisionTests.Check(options.Audio==0&&!sensitivity.Enabled,"audio can be disabled");
-  ChooseRole(DisplayRole.Secondary);Pick(8,24);
+  ChooseRole(DisplayRole.Secondary);Pick(Worlds.Tile(24),24);
   RevisionTests.Check(windows.Visible&&choose.Visible,"rug desktop source controls");
   ChooseRole(DisplayRole.Span);Pick(3,16);
   RevisionTests.Check(beaconSide.Visible&&beaconHome.Visible,"beacon span display switch");

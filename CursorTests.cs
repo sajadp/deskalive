@@ -23,7 +23,7 @@ class CursorTests {
     for(int j=0;j<hz*3/4;j++)m.Step(p,area,1.5f,dt,0,0);
     Check(Math.Abs(m.Flip()-direction*Math.PI)<.03&&m.Stars()>.95f,"inverted with stars "+hz);
     using(var art=new CursorArt())using(var bmp=new Bitmap(222,222))using(var g=Graphics.FromImage(bmp)){
-     for(int species=0;species<7;species++){
+     for(int species=0;species<PetRig.Count;species++){
       g.Clear(Color.Transparent);art.Draw(g,m,species,111,111,1.5f,true);
       int gold=0;
       for(int y=8;y<92;y++)for(int x=34;x<188;x++){
@@ -251,14 +251,14 @@ class CursorTests {
   Console.WriteLine("CURSOR motion, rest, clicks, wheel, drag, gestures and negative coordinates OK");
  }
  static void Render(){
-  PetRig.ArticulationTest();
+  PetRig.ArticulationTest();PetRig.LedgeTest();
   int size=2*CursorArt.Canvas;
   using(var a=new CursorArt())using(var bmp=new Bitmap(size,size))
   using(var g=Graphics.FromImage(bmp)){
    var m=new CursorMotion();int seen=0;
    for(int i=0;i<300;i++){
     m.Step(new Point(600+(int)(Math.Sin(i*.13)*228),280),new Rectangle(0,0,1200,600),1,.016f,i==15?1:0,i==73?1:0,i>=165&&i<250);
-    for(int k=0;k<7;k++){
+    for(int k=0;k<PetRig.Count;k++){
      g.Clear(Color.Transparent);a.Draw(g,m,k,size/2,size/2,2,true);
      Check(bmp.GetPixel(size/2,size/2).A>0,"invisible "+k+" at "+i);
      if(i==237)Check(bmp.GetPixel(size/2,size/2+64).A>0,"keyboard missing "+k);
@@ -284,7 +284,7 @@ class CursorTests {
     for(int i=0;i<60;i++){
      var p=new Point(600+(int)(190*Math.Sin(i*.21)),400+(int)(140*Math.Cos(i*.21)));
      m.Step(p,new Rectangle(0,0,1200,900),u,.016f,i==14?2:0,i==26?1:0);
-     for(int k=0;k<7;k++){
+     for(int k=0;k<PetRig.Count;k++){
       Color bg=i%2==0?Color.White:Color.FromArgb(22,20,40);
       g.Clear(bg);a.Draw(g,m,k,192,192,u,true);
       bool visible=false;
@@ -489,7 +489,7 @@ sealed partial class PetRig {
   var area=new Rectangle(0,0,1400,950);
   using(var rig=new PetRig())using(var bmp=new Bitmap(222,222))using(var g=Graphics.FromImage(bmp)){
    var mask=new byte[222*222];var queue=new int[222*222];
-   foreach(int direction in new[]{-1,1})for(int species=0;species<7;species++){
+   foreach(int direction in new[]{-1,1})for(int species=0;species<PetRig.Count;species++){
     var pose=new CursorMotion{Bird=species==4||species==5};
     for(int i=0;i<185;i++){
      double a=direction*Math.Min(i,45)*9.15/60;
@@ -505,7 +505,7 @@ sealed partial class PetRig {
     CursorTests.Check(rig.lie==0&&pose.Dizzy==0,"stood up");
    }
   }
-  Console.WriteLine("FALL 2590 frames, two directions, contact, recovery and anatomy OK");
+  Console.WriteLine("FALL 2960 frames, two directions, contact, recovery and anatomy OK");
  }
  internal static void BirdTest(){
   var area=new Rectangle(0,0,1600,900);
@@ -565,6 +565,30 @@ sealed partial class PetRig {
   }
  }
  static V PosePoint(PetRig rig,float x,float y){return new V(x*rig.cs-y*rig.ss,y*rig.cs+x*rig.ss-rig.liftOff,0);}
+ internal static void LedgeTest(){
+  const int n=222;
+  var queue=new int[n*n];var mask=new byte[n*n];
+  var area=new Rectangle(0,0,1800,1024);var window=new Rectangle(320,270,920,650);
+  int hearts=0,climbing=0,playing=0,sleeping=0;
+  using(var cat=new LedgeCat())
+  using(var frame=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
+   foreach(int side in new[]{-1,1}){
+    for(int i=0;i<480;i++){
+     float time=i/30f;
+     PetPose p=i<300?PetPose.At(area,window,side,time,.25f):new PetPose{Side=side};
+     if(i>=300&&i<360)p.Rig.Tap=.5f+.5f*(float)Math.Cos(i*.22f);
+     if(i>=360&&i<400)p.Rig.Wash=PetPose.Ease((i-360)/20f);
+     if(i>=400)p.Nap=PetPose.Ease((i-400)/45f);
+     cat.Render(frame,p,1f/30,new PointF(.08f,.1f),false);
+     if(cat.Joy>0)hearts++;if(p.Grip>.8f)climbing++;if(p.Rig.Tap>.7f)playing++;if(p.Nap>.95f)sleeping++;
+     int stray=DetachedArea(frame,mask,queue);
+     CursorTests.Check(stray<=7,"window kitten detached pixels "+stray+" at "+i+" side "+side);
+    }
+   }
+  }
+  CursorTests.Check(hearts>0&&climbing>0&&playing>0&&sleeping>0,"ledge behaviours");
+  Console.WriteLine("LEDGE 960 raw skeleton frames, both walls, hearts, play and sleep OK");
+ }
  internal static void ArticulationTest(){
   const int n=222;
   int[] queue=new int[n*n];byte[] mask=new byte[n*n];int maxIsland=0,seen=0;
@@ -578,7 +602,7 @@ sealed partial class PetRig {
     var p=new Point(680+(int)(287*Math.Sin(j*.076)),477+(int)(160*Math.Sin(j*.121)));
     if(i>=173&&i<194)p=new Point(1388,4);
     pose.Step(p,area,1,1f/60,down,wheel);
-    for(int species=0;species<7;species++){
+    for(int species=0;species<PetRig.Count;species++){
      screen.Clear(Color.Transparent);rig.Paint(screen,pose,species,n*.5f,1.5f);
      rig.CheckPose(i);
      int island=DetachedArea(b,mask,queue);maxIsland=Math.Max(island,maxIsland);
@@ -623,7 +647,7 @@ sealed partial class Lagoon {
    }
    using(var picker=new CursorPicker(this)){
     picker.Opacity=0;picker.Show();Application.DoEvents();
-    for(int i=0;i<7;i++){
+    for(int i=0;i<PetRig.Count;i++){
      picker.SelectAnimal(i);
      foreach(Control c in picker.Controls){
       CursorTests.Check(picker.ClientRectangle.Contains(c.Bounds),"outside");
@@ -640,12 +664,12 @@ sealed partial class Lagoon {
    }
    ToggleAppearance();
   }
-  book.CursorSpecies=6;book.CursorEffects=false;book.CursorSize=132;SetBuddy(true);
+  book.CursorSpecies=PetRig.Fox;book.CursorEffects=false;book.CursorSize=132;SetBuddy(true);
   var copy=StyleBook.Read(bookFile);
   CursorTests.Check(!profileError,"profile write");
-  CursorTests.Check(copy.CursorBuddy&&copy.CursorSpecies==6&&!copy.CursorEffects&&copy.CursorSize==132&&!active&&buddy==null,"profile");
+  CursorTests.Check(copy.CursorBuddy&&copy.CursorSpecies==PetRig.Fox&&!copy.CursorEffects&&copy.CursorSize==132&&!active&&buddy==null,"profile");
   SetBuddy(false);
   CursorTests.Check(!StyleBook.Read(bookFile).CursorBuddy,"off persists");
-  Console.WriteLine("CURSOR bilingual picker, seven animals and isolated preferences OK");
+  Console.WriteLine("CURSOR bilingual picker, eight animals and isolated preferences OK");
  }
 }

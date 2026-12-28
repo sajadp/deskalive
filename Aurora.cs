@@ -13,6 +13,10 @@ sealed class Aurora:IDisposable {
  readonly Point[] stars;
  internal Size Resolution{get{return light.Size;}}
  float energy;
+ internal Bands Signal;
+ internal bool Listening;
+ readonly bool direct;
+ internal Bitmap Surface{get{return direct?light:null;}}
  internal int Palette;
  internal float Speed=1;
  // Lookup the two curtain envelopes in normalized space. Quarter-pixel or
@@ -25,13 +29,40 @@ sealed class Aurora:IDisposable {
    field[i]=1/(1+a*a);violetField[i]=1/(1+b*b);edgeField[i]=Clamp(1-Math.Abs(t)*95)*field[i];
   }
  }
+ // Three 21-bit lanes leave enough headroom for amplitude and colour
+ // variation. Bake the two independent glow profiles when the palette changes.
+ sealed class Curves {
+  internal readonly ulong[] main=new ulong[4*Q],violet=new ulong[4*Q];
+  public Curves(int palette){
+   for(int i=0;i<main.Length;i++){
+    main[i]=Rgb(palette,field[i],0,edgeField[i]);
+    violet[i]=Rgb(palette,0,violetField[i],0);
+   }
+  }
+  static ulong Rgb(int palette,float f,float k,float ray){
+   float red=43*f+91*k+33*ray,green=193*f+32*k+28*ray,blue=79*f+140*k+34*ray;
+   if(palette==1){red*=.66f;blue+=.49f*green;}
+   if(palette==2){red+=.55f*green;blue+=.62f*green;green*=.54f;}
+   if(palette==3){float tmp=red;red=green+44*k;green=tmp;blue*=.78f;}
+   return ((ulong)(red*4+.5f)<<42)|((ulong)(green*4+.5f)<<21)|(ulong)(blue*4+.5f);
+  }
+ }
+ Curves colors;
+ int tint=-1;
  readonly int[] baseY,secondY;
+ readonly uint[] strength;
  int[] mapX,weight;
+ uint[] previousRow,nextRow;
+ unsafe void Expand(uint* pixels,uint[] expanded){
+  for(int i=0;i<expanded.Length;i++){
+   int k=mapX[i];expanded[i]=Mix(pixels[k],pixels[k+1],(uint)weight[i]);
+  }
+ }
  static int Pack(float r,float g,float b){
   return unchecked((int)0xff000000)|((r>=255?255:(int)r)<<16)|((g>=255?255:(int)g)<<8)|(b>=255?255:(int)b);
  }
  internal float Intensity=1;
- internal float Brightness {get{return 1+.94f*energy;}}
+ internal float Brightness {get{return Listening?.28f+1.12f*energy:1+.94f*energy;}}
  readonly float aspect;
  float time,elapsed,x=.53f,y=.4f,ripple,rippleX,rippleY,quiet;
  Point last;
@@ -50,18 +81,24 @@ sealed class Aurora:IDisposable {
    }
   }
  }
- public Aurora(Size size){
+ public Aurora(Size size,bool presentDirect=false){
+  direct=presentDirect;
   // Keep vertical detail on panoramic spans. Bound the field separately
   // from the native stars, which are drawn after compositing.
   // Favor horizontal resolution for narrow filaments and scale the
   // smoother vertical gradient independently on wide panels.
-  w=Math.Max(16,Math.Min(2640,size.Width<=1280?size.Width:Math.Max(1280,(int)(size.Width*.85))));
-  h=Math.Max(16,Math.Min(size.Height,Math.Min(780,Math.Max(418,1050000/w))));
+  bool panoramic=size.Width>size.Height*2.7;
+  w=Math.Max(16,Math.Min(panoramic?2368:1408,size.Width));
+  h=Math.Max(16,Math.Min(size.Height,Math.Min(640,Math.Max(418,680000/w))));
+  if(direct){
+   w=Math.Min(w,panoramic?1440:896);
+   h=Math.Min(h,panoramic?316:360);
+  }
   aspect=size.Width*(float)h/(size.Height*(float)w);
   stars=new Point[Math.Max(140,Math.Min(1100,size.Width/4))];
   horizon=(int)(h*.715);
   light=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
-  baseY=new int[w];secondY=new int[w];height=new float[w];gleam=new float[w];ridge=new int[w];
+  strength=new uint[w];baseY=new int[w];secondY=new int[w];height=new float[w];gleam=new float[w];ridge=new int[w];
   var seed=new Random(293);
   for(int i=0;i<stars.Length;i++)stars[i]=new Point(seed.Next(w),seed.Next(horizon));
   for(int i=0;i<w;i++){
@@ -88,9 +125,11 @@ sealed class Aurora:IDisposable {
    }
    last=target;
   }else quiet+=dt;
-  if(!first&&(quiet>3&&eco||elapsed<(quiet>3?.15f:eco?.089f:.045f)))return false;
+  // A budgeted display timer already accounts for Eco and CPU pressure.
+  // Never gate active audio a second time inside the renderer.
+  if(!first&&!sound&&(quiet>3&&eco||elapsed<(quiet>3?.12f:.022f)))return false;
   float step=Math.Min(.2f,elapsed);elapsed=0;
-  energy+=(audio-energy)*(1-(float)Math.Exp(-step*(audio>energy?26:6)));
+  energy+=(audio-energy)*(1-(float)Math.Exp(-step*(audio>energy?90:11)));
   if(!sound)energy=0;
   time+=Speed*step;
   float follow=1-(float)Math.Exp(-step*5);
@@ -98,6 +137,7 @@ sealed class Aurora:IDisposable {
   y+=(Clamp(target.Y/(float)frame.Height)-y)*follow;
   ripple=Clamp(ripple-step*.56f);
   Render();
+  if(direct)return true;
   ScaleField(frame);
   using(var g=Graphics.FromImage(frame)){
 
@@ -121,7 +161,7 @@ sealed class Aurora:IDisposable {
  unsafe void ScaleField(Bitmap frame){
   int dw=frame.Width,dh=frame.Height;
   if(mapX==null||mapX.Length!=dw){
-   mapX=new int[dw];weight=new int[dw];
+   mapX=new int[dw];weight=new int[dw];previousRow=new uint[dw];nextRow=new uint[dw];
    for(int i=0;i<dw;i++){
     int q=Math.Max(0,Math.Min((w-1)*256,(int)((i+.5)*w*256/dw-128)));
     mapX[i]=Math.Min(w-2,q>>8);weight[i]=q-mapX[i]*256;
@@ -131,20 +171,37 @@ sealed class Aurora:IDisposable {
   try{
    var dst=frame.LockBits(new Rectangle(0,0,dw,dh),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
    try{
+    int cached=-2;
     for(int j=0;j<dh;j++){
      int q=Math.Max(0,Math.Min((h-1)*256,(int)((j+.5)*h*256/dh-128))),y0=Math.Min(h-2,q>>8);
      uint v=(uint)(q-y0*256);
      uint* a=(uint*)((byte*)src.Scan0+y0*src.Stride),b=a+src.Stride/4;
+     if(cached!=y0){
+      if(cached+1==y0){var swap=previousRow;previousRow=nextRow;nextRow=swap;}
+      else Expand(a,previousRow);
+      Expand(b,nextRow);cached=y0;
+     }
      uint* row=(uint*)((byte*)dst.Scan0+j*dst.Stride);
-     for(int i=0;i<dw;i++){
-      int k=mapX[i];uint t=(uint)weight[i];
-      row[i]=Mix(Mix(a[k],a[k+1],t),Mix(b[k],b[k+1],t),v);
+     fixed(uint* lo=previousRow,hi=nextRow){
+      // Two BGRA pixels in four independent 16-bit lanes. Clamp the tail
+      // separately for odd widths, which are common in scaled viewports.
+      const ulong lanes=0x00ff00ff00ff00ffUL;
+      ulong from=256-v,to=v;
+      for(int i=0;i<dw-1;i+=2){
+       ulong top=*(ulong*)(lo+i),bottom=*(ulong*)(hi+i);
+       ulong rb=(((top&lanes)*from+(bottom&lanes)*to)>>8)&lanes;
+       ulong ga=(((top>>8)&lanes)*from+((bottom>>8)&lanes)*to)&~lanes;
+       *(ulong*)(row+i)=ga|rb;
+      }
+      if((dw&1)!=0)row[dw-1]=Mix(lo[dw-1],hi[dw-1],v);
      }
     }
    }finally{frame.UnlockBits(dst);}
   }finally{light.UnlockBits(src);}
  }
  unsafe void Render(){
+  if(tint!=Palette||colors==null){colors=new Curves(Palette);tint=Palette;}
+  var main=colors.main;var violet=colors.violet;
   var data=light.LockBits(new Rectangle(0,0,w,h),ImageLockMode.WriteOnly,light.PixelFormat);
   try{
    int* pixels=(int*)data.Scan0;
@@ -158,11 +215,18 @@ sealed class Aurora:IDisposable {
     baseY[i]=2*Q+(int)(height[i]*Q/h);secondY[i]=baseY[i]+(int)(Q*(.13f-.087f*u));
     gleam[i]=Intensity*(.84f+.15f*Sin(101*u+time)+.075f*Sin(403*u-time*2)+.052f*Sin(834*u))*(.63f+.52f*attract)
      *(1+.13f*fold+.08f*filament)*Brightness;
+    if(Listening){
+     float zone=Math.Abs(2*u-1);
+     float bass=Clamp(1-zone*2.4f),high=Clamp((zone-.46f)*2.1f);
+     float band=Signal.Low*bass+Signal.Mid*(1-bass-high)+Signal.High*high;
+     gleam[i]*=1+1.12f*band;
+    }
+    strength[i]=(uint)Math.Max(0,Math.Min(1023,gleam[i]*128+.5f));
    }
    for(int j=0;j<horizon;j++){
     float v=j/(float)horizon,sunset=v*v*v*v;
     int* row=pixels+j*stride;
-    int offset=j*Q/h;float r0=5+52*sunset,g0=10+89*sunset,b0=34+108*v;
+    int offset=j*Q/h,r0=(int)(5+52*sunset),g0=(int)(10+89*sunset),b0=(int)(34+108*v);
     for(int i=0;i<w;i++){
      if(j>=ridge[i]){
       float a=(j-ridge[i])/(float)horizon;
@@ -170,14 +234,17 @@ sealed class Aurora:IDisposable {
       if(a>.014f)row[i]=Pixel(5+25*a,11+31*a,26+36*a);
       continue;
      }
-     int idx=baseY[i]-offset;
-     float f=gleam[i]*field[idx],k=gleam[i]*violetField[secondY[i]-offset],ray=gleam[i]*edgeField[idx];
-     float red=43*f+91*k+33*ray,green=193*f+32*k+28*ray,blue=79*f+140*k+34*ray;
-     if(Palette==1){red*=.66f;blue+=.49f*green;}
-     if(Palette==2){red+=.55f*green;blue+=.62f*green;green*=.54f;}
-     if(Palette==3){float tmp=red;red=green+44*k;green=tmp;blue*=.78f;}
-     row[i]=Pack(r0+red,g0+green,b0+blue);
+     ulong rgb=(main[baseY[i]-offset]+violet[secondY[i]-offset])*strength[i];
+     int red=r0+(int)(rgb>>51),green=g0+(int)((rgb>>30)&4095),blue=b0+(int)((rgb>>9)&4095);
+     row[i]=unchecked((int)0xff000000)|((red>255?255:red)<<16)|((green>255?255:green)<<8)|(blue>255?255:blue);
     }
+   }
+   if(direct)for(int n=0;n<stars.Length;n++){
+    int sx=stars[n].X,sy=stars[n].Y;
+    if(sy>=ridge[sx]-2)continue;
+    int index=sy*stride+sx;
+    int old=pixels[index],star=(int)(135+52*Sin(n+time*1.5));
+    pixels[index]=Pixel(Math.Max(star,(old>>16)&255),Math.Max(star,(old>>8)&255),Math.Max(star+12,old&255));
    }
    for(int j=horizon;j<h;j++){
     float v=(j-horizon)/(float)(h-horizon);
@@ -190,6 +257,17 @@ sealed class Aurora:IDisposable {
     float radius=(1-ripple)*Math.Min(w*.25f,h/aspect*.46f);
     float width=Math.Max(3,Math.Min(12,w*.009f))+.038f*radius;
     float fade=ripple*ripple*Clamp(radius/width)*Clamp(v*10);
+    if(fade<=0){
+     int k=(int)(shimmer*256);
+     for(int i=0;i<w;i++){
+      int sx=(int)(i+offset);
+      int sample=src[sx<0?0:sx>=w?w-1:sx];
+      int rb=(((sample&0xff00ff)*k)>>8)&0xff00ff;
+      int g=(((sample&65280)*k)>>8)&65280;
+      pixels[j*stride+i]=unchecked((int)0xff020914)+rb+g;
+     }
+     continue;
+    }
     for(int i=0;i<w;i++){
      float slope=0;
      if(fade>0){

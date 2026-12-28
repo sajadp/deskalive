@@ -35,14 +35,14 @@ sealed partial class Lagoon:Form {
  Chip language=new Chip(),eco=new Chip(),balanced=new Chip(),go=new Chip(),exit=new Chip();
  readonly Label paddingTitle=new Label();
  readonly Dial padding=new Dial{Minimum=54,Maximum=78,Value=64};
- int chosen=22;
+ int chosen=0;
  float radius=64;
  PictureBox art=new PictureBox();
  Scene demo;
  Shell shell;
  Rectangle desktop;
  bool fa=true,paused,locked,sleep,saver,manual,low,active,visible,recover,done,error;
- long check,scan,last,draw,powerCheck,retry,fastScanUntil;
+ long check,scan,last,powerCheck,retry,fastScanUntil;
  readonly PortraitDrag palDrag=new PortraitDrag();
  bool pointerDown,shorePending;
  void QueueShore(){
@@ -222,7 +222,7 @@ sealed partial class Lagoon:Form {
    var mouse=Cursor.Position;
    foreach(var s in surfaces)s.Show(mouse,desktop);
    SyncRugs();
-   active=true;error=false;recover=false;attempt=0;check=scan=draw=0;
+   active=true;error=false;recover=false;attempt=0;check=scan=0;hostLostAt=-1;renderMs=0;
    if(manualActivation)usage.Activated();
    tray.Visible=true;Hide();Labels();SaveNow();
   }catch(Exception ex){
@@ -241,26 +241,33 @@ sealed partial class Lagoon:Form {
  void Recover(){
   if(!active)return;
   bool hold=paused,showTray=tray.Visible;
-  End();paused=hold;active=true;recover=true;retry=clock.ElapsedMilliseconds+1600;attempt++;tray.Visible=showTray;
+  End();paused=hold;active=true;recover=true;retry=clock.ElapsedMilliseconds+(attempt==0?160:1600);attempt++;tray.Visible=showTray;
  }
  static bool Exposed(Rectangle z){
   for(int i=0;i<5;i++)for(int j=0;j<4;j++)
    if(Host.WindowFromPoint(new Point(z.Left+16+(z.Width-32)*i/4,z.Top+16+(z.Height-96)*j/3))==Host.list)return true;
   return false;
  }
+ long hostLostAt=-1;
+ bool desktopFocused;
  bool CheckViews(){
-  if(desktop!=SystemInformation.VirtualScreen||!Host.Valid(desktop))return false;
+  if(desktop!=SystemInformation.VirtualScreen||!Host.Valid(desktop,false))return false;
+  bool shellVisible=Host.IsWindowVisible(Host.back)&&Host.IsWindowVisible(Host.list);
+  H foreground=Host.GetForegroundWindow();
+  bool focused=foreground==Host.top||foreground==Host.back||foreground==Host.def;
+  bool returning=focused&&!desktopFocused;
+  desktopFocused=focused;
   visible=false;
   foreach(var s in surfaces){
    if(s.Rug!=null&&!s.Rug.Attached)return false;
    var w=s.Window;
    if(w==null||w.IsDisposed||!w.IsHandleCreated||Host.GetParent(w.Handle)!=Host.back)return false;
    bool show=false;
-   if(Host.IsWindowVisible(Host.list)){
+   if(shellVisible){
     if(s.Plan.Role!=DisplayRole.Span)show=Exposed(s.Plan.Area);
     else foreach(var device in displays)if(Exposed(device.Bounds)){show=true;break;}
    }
-   if(!s.Exposed&&show)scan=0;
+   if(show&&(!s.Exposed||returning)){scan=0;s.RestoreDesktop();}
    s.Exposed=show;visible|=show;
   }
   return true;
@@ -294,8 +301,16 @@ sealed partial class Lagoon:Form {
    return;
   }
   if(active&&now>=check){
-   if(!CheckViews()){Recover();return;}
-   check=now+(visible?110:380);
+   if(!CheckViews()){
+    // Task View can temporarily hide WorkerW without destroying the child.
+    // Keep the last complete surface while Explorer changes composition.
+    if(hostLostAt<0)hostLostAt=now;
+    if(!Host.IsWindow(Host.back)||!Host.IsWindow(Host.list)||now-hostLostAt>=800){Recover();return;}
+    foreach(var surface in surfaces)surface.Exposed=false;
+    visible=false;check=now+70;timer.Interval=70;return;
+   }
+   hostLostAt=-1;
+   check=now+(visible?100:170);
   }
   float dt=Math.Min(.09f,(now-last)/1000f);last=now;
   bool preview=!editing&&Visible&&WindowState!=FormWindowState.Minimized&&demo!=null;
@@ -311,8 +326,10 @@ sealed partial class Lagoon:Form {
    snowfall=true;
    if(view.Scene.Winter!=null&&view.Scene.Winter.Plowing&&!loadGuard.Limited)snowMotion=true;
   }
-  if(now-lastMotion>5000&&!snowMotion&&drag<0&&(demo==null||demo.Winter==null||!demo.Winter.Holding))limit=Math.Max(limit,Throttle?90:snowfall?50:66);
-  if(!preview&&active&&renderMs>0)limit=Math.Max(limit,Math.Min(160,(int)(renderMs*(Throttle?3.2:2.2))));
+  bool music=listening&&(pulse.Level>.006f||pulse.Beat>.01f);
+  if(music&&!Throttle&&!loadGuard.Critical)limit=26;
+  if(!music&&now-lastMotion>5000&&!snowMotion&&drag<0&&(demo==null||demo.Winter==null||!demo.Winter.Holding))limit=Math.Max(limit,Throttle?90:snowfall?50:66);
+  if(!preview&&active&&renderMs>0)limit=Math.Max(limit,Math.Min(160,(int)(renderMs*(Throttle?3.2:music?1.32:1.75))));
   if(preview){
    Point p=art.PointToClient(mouse);
    if(!art.ClientRectangle.Contains(p))p=chosen==22?new Point(-1,-1):new Point(art.Width/2,art.Height/2);
@@ -329,8 +346,8 @@ sealed partial class Lagoon:Form {
    try{Read(false);}catch(COMException){if(++iconMisses>=5)throw;}
    catch(NotSupportedException){if(++iconMisses>=5)throw;}
   }
-  if(now+2<draw)return;
-  draw=now+limit;
+  // The timer already paces drawing. A second gate dropped entire ticks
+  // whenever the interval changed, losing both elapsed motion and beats.
   UpdateLedges(now,mouse);
   foreach(var s in surfaces){
    if(s.Exposed){ApplyWorld(s.Scene);s.Draw(mouse,dt,Throttle);}

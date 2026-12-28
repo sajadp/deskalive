@@ -61,9 +61,10 @@ static class Host {
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(H h,out uint pid);
  public static H top,def,list,back;
  public static bool raised;
- public static bool Valid(Rectangle desktop){
+ [DllImport("user32.dll")] public static extern H GetForegroundWindow();
+ public static bool Valid(Rectangle desktop,bool requireVisible=true){
   Rectangle rc;Point origin=Point.Empty;
-  if(back==H.Zero||!IsWindowVisible(back)||!IsWindow(list)||!GetClientRect(back,out rc)||rc.Size!=desktop.Size||!ClientToScreen(back,ref origin)||origin!=desktop.Location)return false;
+  if(back==H.Zero||requireVisible&&!IsWindowVisible(back)||!IsWindow(list)||!GetClientRect(back,out rc)||rc.Size!=desktop.Size||!ClientToScreen(back,ref origin)||origin!=desktop.Location)return false;
   uint pid,other;
   GetWindowThreadProcessId(list,out pid);GetWindowThreadProcessId(back,out other);
   return pid!=0&&pid==other&&GetParent(def)==top&&GetParent(list)==def;
@@ -116,13 +117,43 @@ class Layer:Form {
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  public Bitmap Frame;
+ public Scene SkyScene;
+ SkyPresenter presenter;
+ void ReleaseSky(){
+  if(presenter!=null){presenter.Dispose();presenter=null;}
+ }
+ protected override void OnHandleDestroyed(EventArgs e){ReleaseSky();base.OnHandleDestroyed(e);}
+ [DllImport("gdi32.dll")]static extern int StretchDIBits(H dc,int x,int y,int width,int height,int sx,int sy,int sw,int sh,H pixels,ref DibInfo info,uint usage,uint rop);
+ [DllImport("gdi32.dll")]static extern int SetStretchBltMode(H dc,int mode);
+ unsafe bool CopySky(H dc,Bitmap sky){
+  var box=new Rectangle(Point.Empty,sky.Size);
+  var bits=sky.LockBits(box,System.Drawing.Imaging.ImageLockMode.ReadOnly,sky.PixelFormat);
+  try{
+   if(bits.Stride!=4*box.Width)return false;
+   var info=new DibInfo{Size=40,Planes=1,Bits=32,Width=box.Width,Height=-box.Height};
+   int previous=SetStretchBltMode(dc,3);
+   try{return StretchDIBits(dc,0,0,output.Width,output.Height,0,0,box.Width,box.Height,bits.Scan0,ref info,0,0xCC0020)>0;}
+   finally{if(previous!=0)SetStretchBltMode(dc,previous);}
+  }finally{sky.UnlockBits(bits);}
+ }
  internal void Copy(Graphics g,Rectangle r){
+  var sky=SkyScene==null?null:SkyScene.SkyFrame;
+  if(sky!=null){
+   H dc=g.GetHdc();try{if(CopySky(dc,sky))return;}finally{g.ReleaseHdc(dc);}
+   g.DrawImage(sky,new Rectangle(Point.Empty,output));return;
+  }
+  g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;
   if(Factor==1){g.DrawImage(Frame,r,r,GraphicsUnit.Pixel);return;}
   g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
   g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
   g.DrawImage(Frame,new Rectangle(r.X*Factor,r.Y*Factor,r.Width*Factor,r.Height*Factor),r,GraphicsUnit.Pixel);
  }
- [DllImport("user32.dll")] static extern bool ValidateRect(H h,H rect);
+ // Let WinForms use BeginPaint/EndPaint and the actual invalid region.
+ // Capture requests from the shell are rendered to the supplied DC.
+ protected override void OnPaintBackground(PaintEventArgs e){if(Frame==null)base.OnPaintBackground(e);}
+ protected override void OnPaint(PaintEventArgs e){
+  if(Frame!=null)Copy(e.Graphics,new Rectangle(Point.Empty,Frame.Size));
+ }
  [DllImport("user32.dll")] static extern H GetDC(H hwnd);
  [DllImport("user32.dll")] static extern int ReleaseDC(H hwnd,H dc);
  [StructLayout(LayoutKind.Sequential)]
@@ -179,10 +210,23 @@ class Layer:Form {
  }
  public void Blit(Rectangle r){
   if(Frame==null||r.IsEmpty||!IsHandleCreated)return;
+  var sky=SkyScene==null?null:SkyScene.SkyFrame;
+  if(sky!=null){
+   if(!Host.raised&&Factor==1&&(long)output.Width*output.Height<=8294400&&!SkyScene.SuppressEffects){
+    if(presenter==null)presenter=new SkyPresenter();
+    if(presenter.Show(Handle,output,sky))return;
+   }else ReleaseSky();
+   var dc=GetDC(Handle);
+   if(dc!=H.Zero)try{if(CopySky(dc,sky))return;}finally{ReleaseDC(Handle,dc);}
+  }else ReleaseSky();
   using(Graphics g=Graphics.FromHwnd(Handle))Copy(g,r);
  }
  protected override void WndProc(ref Message m){
-  if(m.Msg==15&&Frame!=null){Blit(new Rectangle(Point.Empty,Frame.Size));ValidateRect(Handle,H.Zero);m.Result=H.Zero;return;}
+  if((m.Msg==0x318||m.Msg==0x317)&&Frame!=null&&m.WParam!=H.Zero){
+   using(var g=Graphics.FromHdc(m.WParam))Copy(g,new Rectangle(Point.Empty,Frame.Size));
+   m.Result=(H)1;return;
+  }
+  if((m.Msg==0x31e||m.Msg==0x7e||m.Msg==0x18&&m.WParam!=H.Zero)&&Frame!=null)Invalidate();
   if(m.Msg==20&&Frame!=null){m.Result=(H)1;return;}
   if(m.Msg==0x84){m.Result=(H)(-1);return;}base.WndProc(ref m);}
 }

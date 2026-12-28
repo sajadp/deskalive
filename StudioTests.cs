@@ -228,7 +228,7 @@ sealed partial class Lagoon {
   StudioTests.Check(chosen==21&&profiles.Themes[1]==9,"scheduled change selected screen");
   book.Plans[1].Enabled=true;RunSchedule(13000,new DateTime(2026,5,1,20,10,0));
   StudioTests.Check(chosen==25&&profiles.Themes[1]==25,"schedule both screens");
-  Pick(10,9);RunSchedule(22000,new DateTime(2026,5,1,20,11,0));
+  Pick(Worlds.Tile(9),9);RunSchedule(22000,new DateTime(2026,5,1,20,11,0));
   StudioTests.Check(chosen==9,"manual choice until next boundary");
   StudioTests.Check(!book.DarkMode&&BackColor==Color.White&&Chip.Accent==Color.FromArgb(102,68,219),"light default with original purple");
   var before=demo;int sceneId=chosen;

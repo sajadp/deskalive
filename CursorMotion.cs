@@ -94,10 +94,44 @@ sealed class CursorMotion {
   if(flap>0)flapPhase=(flapPhase+dt*(14+8*flap))%6.283185f;
  }
  // Rendering state belongs to this actor, not the shared picker canvas.
- internal readonly PetRig.Joints[] Joints=new PetRig.Joints[7];
+ internal readonly PetRig.Joints[] Joints=new PetRig.Joints[PetRig.WindowKitten+1];
  float push,steer;
  float curious,pounceAge=2,twirlAge=2,twirlSign=1;
  public float Curious{get{return curious;}}
+ // The ledge kitten has its own clock and joints. Feed directed actions
+ // into the same renderer without synthesizing system mouse events.
+ internal float Wash,Bat,Climb;
+ internal ClimbRig Wall;
+ float affection,waitLove;
+ internal void Perch(PetPose pose,float dt,PointF look){
+  dt=Clamp(dt,0,.15f);t+=dt;
+  float speed=Math.Abs(pose.Walk),moving=Clamp(speed/102,0,1);
+  nap=pose.Nap;Climb=pose.Grip;Wall=pose.Rig;
+  Wash=Wall.Wash;Bat=Wall.Tap;
+  float face=Clamp(look.X*1.6f,-1,1);
+  if(speed>4)face=Math.Sign(pose.Walk);
+  if(Wall.Air>.05f)face=Wall.Lean;
+  if(Bat>.02f||Wash>.05f)face=.76f;
+  face=Mix(face,.95f,nap);
+  face=Mix(face,pose.Side,Climb);
+  yaw=Turn(yaw,Mix(face*(moving>.01f?1.39f:1.04f),pose.Side*1.57f,Climb),dt,10);
+  neck=Turn(neck,Mix(face*1.23f,pose.Side*1.57f,Climb),dt,14);
+  dir=Sin(neck);tail=Ease(tail,dir,6,dt);
+  walk=Ease(walk,Math.Max(moving,Climb),15,dt);
+  stride=(stride+dt*Math.Min(18,speed*.027f+10*Climb))%6.283185f;
+  sit=Ease(sit,Math.Max(nap,Math.Max(Wash,.66f*Bat))*(1-Climb),8,dt);
+  lookY=Ease(lookY,Clamp(look.Y*1.4f+Wash,-1,1),12,dt);
+  curious=Ease(curious,(.18f*Sin(t*2.7f)+Wash*.88f-Bat*.55f)*(1-nap),8,dt);
+  impact=Wall.Crouch;flight=Wall.Air;
+  if(t>blinkAt+.1f)blinkAt=t+2.6f+.85f*Sin(t*2.7f);
+  joy=Math.Max(0,joy-dt);
+  bool near=look.X*look.X+look.Y*look.Y<.145f;
+  affection=near?affection+dt:0;
+  if(t>=waitLove&&Climb<.05f&&nap<.1f&&walk<.1f&&
+     (affection>.36f||Wash>.83f||t>waitLove+15)){
+   joy=1.2f;waitLove=t+5.8f;affection=0;
+  }
+ }
  public float Pounce{get{return pounceAge<.42f?Sin(pounceAge*7.48f):0;}}
  public float Twirl{get{return twirlAge<1?twirlSign*Smooth(twirlAge)*6.283185f:0;}}
  public float Push{get{return push;}}

@@ -113,9 +113,26 @@ sealed class SkyState {
  }
 }
 
+struct Bands {
+ public readonly float Low,Mid,High;
+ public Bands(float l,float m,float h){Low=l;Mid=m;High=h;}
+ public float Peak{get{return Math.Max(Low,Math.Max(Mid,High));}}
+ public Bands Mix(Bands b){return new Bands(Math.Max(b.Low,Low),Math.Max(b.Mid,Mid),Math.Max(b.High,High));}
+ public Bands Scale(float k){return new Bands(Math.Min(1,k*Low),Math.Min(1,k*Mid),Math.Min(1,k*High));}
+}
 sealed class Pulse {
  public float Level,Beat;
  float average,cool;
+ public void UpdateBands(Bands value,float dt){
+  float level=value.Peak;
+  // Rising edges are relative to the recent volume. Avoid pinning the
+  // highlights at full brightness when a mix is already compressed.
+  float rise=Math.Max(0,level-average-.065f);
+  Beat=Math.Min(1,Math.Max(2.1f*rise,Beat*(float)Math.Exp(-dt*13)));
+  average+=(level-average)*(1-(float)Math.Exp(-dt*6));
+  Level=level<.004f?0:level;
+  if(Beat<.003f)Beat=0;
+ }
  public void Update(float peak,float dt,int sensitivity){
   if(float.IsNaN(peak)||peak<.002f)peak=0;
   float value=(float)Math.Sqrt(Math.Min(1,peak*(.4+sensitivity*.042)));
@@ -123,7 +140,7 @@ sealed class Pulse {
   if(value>.12f&&value>average*1.29f+.045f&&cool<=0){Beat=1;cool=.21f;}
   else Beat*=(float)Math.Exp(-dt*5.6);
   average+=(value-average)*(1-(float)Math.Exp(-dt*2.4));
-  Level+=(value-Level)*(1-(float)Math.Exp(-dt*(value>Level?25:5.8)));
+  Level+=(value-Level)*(1-(float)Math.Exp(-dt*(value>Level?52:8.5)));
   if(Level<.002f)Level=0;
   if(Beat<.002f)Beat=0;
  }

@@ -6,11 +6,12 @@ using System.Web.Script.Serialization;
 sealed class WorldOptions {
  public WorldPreset Look=new WorldPreset();
  public bool Focus,Listen,Manual,Eco,Restorable;
- public int Audio=2;
+ public int Audio=1;
+ public bool MicSelected;
  public int Start=9,End=17,Cpu=3,Ram=240,Gain=55;
  public string City="";
  public bool Valid(){
-  return Audio>=0&&Audio<=2&&Look!=null&&Look.Valid()&&Start>=0&&Start<=23&&End>=0&&End<=23&&Cpu>=1&&Cpu<=10&&Ram>=80&&Ram<=512
+  return Audio>=0&&Audio<=3&&Look!=null&&Look.Valid()&&Start>=0&&Start<=23&&End>=0&&End<=23&&Cpu>=1&&Cpu<=10&&Ram>=80&&Ram<=512
    &&Gain>=0&&Gain<=100&&City!=null&&City.Length<=80&&City.IndexOfAny(new[]{'\r','\n','\0'})<0;
  }
  public bool Working(int hour){
@@ -58,7 +59,11 @@ sealed class WorldOptions {
  }
  public static WorldOptions Load(string path){
   if(path!=null&&File.Exists(path))try{
-   var v=Read<WorldOptions>(path);if(v!=null&&v.Valid())return v;
+   var v=Read<WorldOptions>(path);
+   if(v!=null&&v.Look!=null)v.Look.Theme=Worlds.Migrate(v.Look.Theme);
+   // A previous endpoint-meter setting never opts the user into a new microphone stream.
+   if(v!=null&&v.Audio>=2&&!v.MicSelected)v.Audio=1;
+   if(v!=null&&v.Valid())return v;
   }catch(Exception){}
   return new WorldOptions();
  }

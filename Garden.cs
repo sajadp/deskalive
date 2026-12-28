@@ -131,6 +131,24 @@ sealed class Garden:IDisposable {
   }
  }
  public static void Sky(Bitmap surface,SkyState sky=null){
+  // The sky and distant trees are static. Keep their soft gradients at
+  // a bounded resolution and retain native pixels for flowers and insects.
+  long pixels=(long)surface.Width*surface.Height;
+  if(pixels<=1500000){PaintSky(surface,sky);return;}
+  double scale=Math.Sqrt(1500000.0/pixels);
+  using(var backdrop=new Bitmap(Math.Max(1,(int)(surface.Width*scale)),Math.Max(1,(int)(surface.Height*scale)),PixelFormat.Format32bppPArgb)){
+   PaintSky(backdrop,sky);
+   using(var g=Graphics.FromImage(surface))
+   using(var attr=new ImageAttributes()){
+    attr.SetWrapMode(WrapMode.TileFlipXY);
+    g.CompositingMode=CompositingMode.SourceCopy;
+    g.InterpolationMode=InterpolationMode.Bilinear;
+    g.PixelOffsetMode=PixelOffsetMode.Half;
+    g.DrawImage(backdrop,new Rectangle(Point.Empty,surface.Size),0,0,backdrop.Width,backdrop.Height,GraphicsUnit.Pixel,attr);
+   }
+  }
+ }
+ static void PaintSky(Bitmap surface,SkyState sky){
   using(var g=Graphics.FromImage(surface)){
    g.ScaleTransform(surface.Width/960f,surface.Height/540f);g.SmoothingMode=SmoothingMode.AntiAlias;
    var rng=new Random(8291);
@@ -295,9 +313,10 @@ sealed class Garden:IDisposable {
   }finally{tile.UnlockBits(src);}
  }
  public Rectangle Render(Bitmap frame,Bitmap land,Point cursor,float dt,bool force,bool eco){
-  if(force){time=still=0;Array.Clear(bend,0,Count);Array.Clear(open,0,Count);previous=Rectangle.Empty;}
+  bool cold=sparks[0]==null;
+  if(cold){time=still=elapsed=0;Array.Clear(bend,0,Count);Array.Clear(open,0,Count);previous=Rectangle.Empty;}
   still=last==cursor?still+dt:0;last=cursor;elapsed+=dt;
-  if(!force&&((still>(eco?2.45f:4.7f)&&(eco||Energy<.03f&&Breeze==0))||elapsed<(eco?.071f:still>1.7?.098f:.040f)))return Rectangle.Empty;
+  if(!force&&((still>(eco?2.45f:4.7f)&&(eco||Energy<.03f&&Breeze==0))||elapsed<(eco?.071f:still>1.7?.085f:.030f)))return Rectangle.Empty;
   dt=Math.Min(.15f,elapsed);elapsed=0;time+=dt*(1+Energy*.9f);
   float sx=frame.Width/960f,sy=frame.Height/540f,px=cursor.X/sx,py=cursor.Y/sy;
   Cache(sx,sy);
@@ -314,7 +333,7 @@ sealed class Garden:IDisposable {
   int n=Math.Min(SwarmLimit,eco?2:Daytime?3:fireflies.Length);
   drift=(drift+dt*Breeze*.022f)%1;
   var cloud=CloudBox(frame.Size);
-  bool restart=force||n>activeLights;activeLights=n;
+  int activeBefore=activeLights;activeLights=n;
   Rectangle screen=new Rectangle(Point.Empty,frame.Size);
   for(int i=0;i<Count;i++){
    open[i]+=((Bloom==i?1:0)-open[i])*(1-(float)Math.Exp(-dt*4));
@@ -323,7 +342,7 @@ sealed class Garden:IDisposable {
    here=here.IsEmpty?r:Rectangle.Union(here,r);
   }
   for(int i=0;i<n;i++){
-   Fly(i,px,py,dt,restart);
+   Fly(i,px,py,dt,cold||i>=activeBefore);
    var p=fireflies[i];var q=trail[i];
    var fire=Rectangle.FromLTRB((int)((Math.Min(p.X,q.X)-33)*sx),(int)((Math.Min(p.Y,q.Y)-33)*sy),
     (int)((Math.Max(p.X,q.X)+34)*sx),(int)((Math.Max(p.Y,q.Y)+34)*sy));
@@ -337,8 +356,8 @@ sealed class Garden:IDisposable {
   }
   var dirty=force?screen:Rectangle.Intersect(screen,Rectangle.Union(here,previous));previous=here;
   if(dirty.Width<=0||dirty.Height<=0)return Rectangle.Empty;
-  using(var g=Graphics.FromImage(frame)){
-   g.DrawImage(land,dirty,dirty,GraphicsUnit.Pixel);
+  Scene.RestoreBase(frame,land,dirty);
+  if(!cloud.IsEmpty)using(var g=Graphics.FromImage(frame)){
    g.SetClip(dirty);Clouds(g,cloud,frame.Size);
   }
   var dest=frame.LockBits(dirty,ImageLockMode.ReadWrite,frame.PixelFormat);
@@ -352,12 +371,12 @@ sealed class Garden:IDisposable {
   }finally{frame.UnlockBits(dest);}
   for(int i=0;i<Count;i++)if(open[i]>=.006f){
    using(var g=Graphics.FromImage(frame)){
-    g.SmoothingMode=SmoothingMode.AntiAlias;g.ScaleTransform(sx,sy);Flower(g,i,bend[i],open[i]);
+    g.SetClip(dirty);g.SmoothingMode=SmoothingMode.AntiAlias;g.ScaleTransform(sx,sy);Flower(g,i,bend[i],open[i]);
    }
   }
   if(Daytime){
    using(var g=Graphics.FromImage(frame)){
-    g.SmoothingMode=SmoothingMode.AntiAlias;
+    g.SetClip(dirty);g.SmoothingMode=SmoothingMode.AntiAlias;
     for(int i=0;i<n;i++)Butterfly(g,i,new PointF(fireflies[i].X*sx,fireflies[i].Y*sy),Math.Min(sx,sy));
    }
    return dirty;

@@ -44,8 +44,13 @@ sealed class StyleBook {
   if(file!=null&&File.Exists(file))try{
    if(new FileInfo(file).Length>2097152)throw new InvalidDataException();
    var b=new JavaScriptSerializer{MaxJsonLength=2097152,RecursionLimit=10}.Deserialize<StyleBook>(File.ReadAllText(file));
+   if(b!=null&&b.Plans!=null&&b.Looks!=null){
+    foreach(var plan in b.Plans)if(plan!=null&&plan.Themes!=null)
+     for(int i=0;i<plan.Themes.Length;i++)plan.Themes[i]=Worlds.Migrate(plan.Themes[i]);
+    foreach(var row in b.Looks)if(row!=null&&row.Length==26)row[22]=null;
+   }
    if(b!=null&&b.Valid()){
-    if(b.CursorSpecies<0||b.CursorSpecies>6)b.CursorSpecies=0;
+    if(b.CursorSpecies<0||b.CursorSpecies>=PetRig.Count)b.CursorSpecies=0;
     b.CursorSize=Math.Max(65,Math.Min(145,b.CursorSize));return b;
    }
   }catch(Exception){}
@@ -140,7 +145,8 @@ sealed partial class Lagoon {
    // Inherit legacy values when migrating a role, without sharing mutable references.
    p=new WorldPreset{Theme=id,Weather=1,Wind=options.Look.Wind,SnowDensity=options.Look.SnowDensity};
    if(options.Look.Theme==id&&slot==(int)selected)p=options.Look.Copy();
-   p.Theme=id;p.RugDesign=profiles.RugStyle[slot];p.RugScale=profiles.RugSize[slot];
+   p.Theme=id;if(id==0&&options.Look.Theme!=0)p.Season=2;
+   p.RugDesign=profiles.RugStyle[slot];p.RugScale=profiles.RugSize[slot];
    p.RugLeft=profiles.RugX[slot];p.RugTop=profiles.RugY[slot];
    p.BeaconLeft=profiles.BeaconX[slot];p.BeaconTop=profiles.BeaconY[slot];
    book.Looks[slot][id]=p;

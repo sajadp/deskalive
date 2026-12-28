@@ -48,13 +48,18 @@ class OptionsTest {
    File.Delete(Path.Combine(scratch,"usage-v1.txt"));
    Directory.Delete(scratch);
    var current=new Version(Releases.VersionText);
-   Check(Releases.Parse("{\"tag_name\":\"v0.9.0\"}")<current,"previous release");
-   Check(Releases.Parse("{\"tag_name\":\"v0.9.2\"}")>current,"new release");
-   Check(Releases.Parse("{\"tag_name\":\"0.9.1\"}")==current,"same release");
-   string asset="DeskAlive-0.9.1-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.9.1/"+asset;
-   string jsonAsset="{\"tag_name\":\"v0.9.1\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
+   Check(Releases.Parse("{\"tag_name\":\"v0.9.1\"}")<current,"previous release");
+   Check(Releases.Parse("{\"tag_name\":\"v0.9.4\"}")>current,"new release");
+   Check(Releases.Parse("{\"tag_name\":\"0.9.3\"}")==current,"same release");
+   string asset="DeskAlive-0.9.3-win-x64.zip",url="https://github.com/sajadp/deskalive/releases/download/v0.9.3/"+asset;
+   string jsonAsset="{\"tag_name\":\"v0.9.3\",\"assets\":[{\"name\":\""+asset+"\",\"browser_download_url\":\""+url+"\"}]}";
    Check(Releases.Read(jsonAsset).Download==url&&Releases.Read(jsonAsset.Replace("github.com","example.org")).Download==null,"exact ZIP or release fallback");
-   try{Releases.Read("{\"tag_name\":\"v0.9.1\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
+   var msi=Releases.Read(jsonAsset.Replace(".zip",".msi"));
+   Check(msi.Package(true)==url.Replace(".zip",".msi")&&msi.Package(false)==null&&Releases.Read(jsonAsset).Package(true)==null,"no ZIP substitution for installed users");
+   Check(Releases.Read(jsonAsset.Replace(".zip",".msi").Replace("github.com","example.org")).Installer==null,"reject untrusted installer");
+   Check(Releases.Offered(current,current,new Version(0,9,2))&&!Releases.Offered(current,current,null)&&
+    !Releases.Offered(current,new Version(0,9,1),current),"compare installed product separately from ZIP");
+   try{Releases.Read("{\"tag_name\":\"v0.9.3\",\"prerelease\":true}");throw new Exception();}catch(FormatException){}
    Check(Lagoon.FitsDisplay(new System.Drawing.Size(1920,1080))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3440,1440))&&
          Lagoon.FitsDisplay(new System.Drawing.Size(3840,2160)),"display sizes");

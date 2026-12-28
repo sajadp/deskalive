@@ -64,6 +64,9 @@ sealed partial class PetRig : IDisposable {
   g.Restore(state);
  }
 
+ internal const int Fox=7,Count=8,WindowKitten=8;
+ bool Midnight{get{return kind==WindowKitten;}}
+ bool Quadruped{get{return kind==0||kind==1||kind==Fox||Midnight;}}
  const int white=0xffffff,cream=0xfff2d6,ink=0x352234,rose=0xff9285;
  readonly GraphicsPath path=new GraphicsPath(FillMode.Winding);
  readonly Pen pen=new Pen(Color.Black){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
@@ -142,12 +145,12 @@ sealed partial class PetRig : IDisposable {
     Begin(x-width*.65f,y-2);L(x+width*.65f,y+2);Stroke(ink,1.35f);
     Begin(x+width*.65f,y-2);L(x-width*.65f,y+2);Stroke(ink,1.35f);
    }else{
-    Begin(x-width*.9f,y);Q(x,y+(m.Joy>0?-3:3),x+width*.9f,y-.4f);Stroke(ink,1.28f);
+    Begin(x-width*.9f,y);Q(x,y+(m.Joy>0?-3:3),x+width*.9f,y-.4f);Stroke(Midnight?0xf8d49a:ink,1.28f);
    }
    return;
   }
   height*=1-blink;
-  Dot(white,x,y,width,height);
+  Dot(Midnight?0xffdc6b:white,x,y,width,height);
   float iris=width*.76f,px=x+width*.18f*gaze,py=y+height*.09f*m.LookY;
   Dot(ink,px,py,iris,height*.85f);
   Dot(white,px-iris*.28f,py-height*.38f,iris*.26f,height*.19f);
@@ -217,7 +220,11 @@ sealed partial class PetRig : IDisposable {
    // Keep the tip outside the spine silhouette when running straight away.
    angle=Blend(angle,.95f+.23f*S(time*4-2*k)+(dog?.63f*S(wag-2*k):0),rear);
    lift=Blend(lift,.25f+1.22f*k,rear);
-   free+=Body(S(angle)*C(lift),-S(lift),-C(angle)*C(lift))*((dog?29:45)/24f);
+   if(kind==Fox){
+    angle+=.21f*S(time*3.4f-4*k);
+    lift=lift*.79f+.14f*S(time*2.7f-4*k)+.16f*run;
+   }
+   free+=Body(S(angle)*C(lift),-S(lift),-C(angle)*C(lift))*((dog?29:kind==Fox?42:45)/24f);
    // Counterbalance the striking paw. Bend from the hips towards the
    // tip, keeping a little trailing motion after the body stops.
    a=free;
@@ -233,7 +240,32 @@ sealed partial class PetRig : IDisposable {
     a=Mix(a,wrapped,tuck);
    }
    if(lie>0)a=Mix(a,root+P(fall*(dog?24:37)*k,-8*S(k*2.4f)+k*5*m.Kick()),lie);
+   if(Midnight&&m.Nap>0){
+    V wrap=Bezier(root,P(-38,24),P(-3,24),P(8,19+S(time*2)),k);
+    a=Mix(a,wrap,m.Nap);
+   }
    spine[j]=a;if(j%3==0)Link(spine[j-3],a,0xab65ee);
+  }
+  if(kind==Fox){
+   // A plumed tail with a tapered brush and a toothed winter-white tip.
+   // Normals follow the same 24 spine joints through turns and rolls.
+   for(int j=0;j<=24;j++){
+    float k=j/24f,tuft=(float)Math.Sin(Math.PI*k);
+    V tangent=spine[Math.Min(24,j+1)]-spine[Math.Max(0,j-1)];
+    var axis=Perp(Unit(tangent));
+    float size=3.6f*(1-k)+(8.3f+2.6f*k)*tuft;
+    edge[j]=axis*(size*(1-.41f*tuck));
+   }
+   Begin(root+edge[0]);
+   for(int j=1;j<=24;j++)L(spine[j]+edge[j]);
+   for(int j=23;j>=0;j--)L(spine[j]-edge[j]);Fill(fur);
+   Begin(spine[4]-edge[4]*.6f);Q(spine[11]-edge[11]*.98f,spine[19]-edge[19]*.56f);
+   for(int j=19;j>=4;j--)L(spine[j]-edge[j]);Fill(trim);
+   Begin(spine[15]+edge[15]);for(int j=16;j<=24;j++)L(spine[j]+edge[j]);
+   for(int j=23;j>=15;j--)L(spine[j]-edge[j]);
+   L(spine[17]-edge[17]*.49f);L(spine[14]-edge[14]*.22f);
+   L(spine[17]+edge[17]*.2f);L(spine[14]+edge[14]*.56f);Fill(0xfff3db);
+   return;
   }
   Ribbon(24,dog?6:3.85f,dog?1.35f:2.4f,fur,0);
   for(int j=dog?16:6;j<=20;j+=5){
@@ -258,7 +290,18 @@ sealed partial class PetRig : IDisposable {
   V anchor=start+Body(side*7,fore?2:0,fore?2:0);
   if(fore)anchor+=P(.75f*side*slap,1.2f*slap);
   V pad=Body(side*(8+(fore?0:4*rest)),ground-lift,(fore?span+4:-span+5*rest)+travel);
-  if(fore)pad.y-=(4.5f+1.8f*rest)*co*co*(1-walk);
+  if(Quadruped){
+   // Stagger the near and far feet along the walking axis. In profile,
+   // perspective alone puts both feet on the same x coordinate.
+   float sideView=sn*sn,stance=(1-tuck)*(1-lie)*(1-board);
+   float stagger=side*sideView*((fore?3.6f:4.3f)-2.4f*walk);
+   float z=fore?span*.82f+1.5f:-span-1.6f+5*rest;
+   V planted=Body(side*(8.4f+(fore?0:3*rest)),ground-lift,z+travel*.83f);
+   planted.x+=stagger;
+   planted.y=ground-lift+.145f*planted.z+(fore?-.9f:0);
+   pad=Mix(pad,planted,stance);
+   if(fore)anchor.y+=1.35f*stance;
+  }else if(fore)pad.y-=(4.5f+1.8f*rest)*co*co*(1-walk);
   if(fore){
    float ready=m.Raise(side)*(1-grip)*(1-tuck);
    pad+=Body(0,0,9*m.Stretch);
@@ -275,6 +318,20 @@ sealed partial class PetRig : IDisposable {
    V loose=anchor+joints.Move(side<0?21:22,pad-anchor,time,59,.87f);
    pad=Mix(pad,loose,.55f*(1-slap)*Math.Max(ready,slap));
    pad=Mix(pad,Key(side),board);
+  }
+  if(Midnight){
+   pad=Mix(pad,P((fore?14:-9)+side*4,22),m.Nap);
+   if(fore&&side<0){
+    pad=Mix(pad,anchor+P(6,-6+1.6f*S(time*7)),m.Wash);
+    pad=Mix(pad,anchor+P(18,12),m.Bat);
+   }
+   if(m.Climb>0){
+    float swing;
+    PointF contact=m.Wall.Contact((fore?2:0)+(side>0?1:0),out swing);
+    float y=(contact.X-15)*.1775f;
+    float x=sn*(-contact.Y-170)*.1775f;
+    pad=Mix(pad,P(x,y),m.Climb);
+   }
   }
   if(lie>0){
    float kick=m.Kick()*(fore?4:-5);
@@ -296,16 +353,30 @@ sealed partial class PetRig : IDisposable {
   V spanVec=wrist-anchor;
   float elbow=(float)Math.Sqrt(Math.Max(0,(limit-2)*(limit-2)-spanVec.x*spanVec.x-spanVec.y*spanVec.y))*.5f;
   float bend=Blend((fore?1:-1)*sn-side*.5f*co*co*(1-slap)*(1-walk),-side,board);
-  V mid=Mix(anchor,wrist,.5f)+normal*(Math.Min(6,elbow)*bend);
+  float flex=Quadruped?(fore?.52f:.79f):1;
+  V mid=Mix(anchor,wrist,.5f)+normal*(Math.Min(6,elbow)*bend*flex);
   Link(start,anchor,0xe94387);Link(anchor,mid,0x13b7ed);Link(mid,wrist,0xe94387);Link(wrist,pad,0x13b7ed);
   int coat=sheep?0x624452:far?trim:fur,foot=sheep?0x3f293f:rabbit?white:cream;
+  if(Quadruped&&far)foot=Midnight?0x29263a:0xe6bc94;
+  if(kind==Fox)foot=far?0x382331:0x512d31;
+  if(Midnight)foot=far?0x222033:0x48435d;
   float w=sheep?3:fore?4.7f:rabbit?7:6.4f;
+  if(Quadruped)w=(fore?4.2f:6.3f)*(far?.91f:1);
   V base1=anchor+normal*w,base2=anchor-normal*w;
   V end1=pad+normal*3.65f,end2=pad-normal*3.65f;
   V ctl=mid+(mid-Mix(anchor,wrist,.5f))*.62f;
+  if(Quadruped&&!fore&&tuck<.02f&&lie<.02f){
+   // Haunch, forward stifle, then the short backward-facing hock.
+   V hock=Mix(ctl,wrist,.67f)+normal*(sn*2.8f);
+   Begin(base1);B(ctl+normal*(w+.9f),hock+normal*3.4f,end1);
+   B(end1+d*4.7f,end2+d*4.7f,end2);
+   B(hock-normal*3.5f,ctl-normal*w,base2);
+   B(base2-d*w*1.41f,base1-d*w*1.41f,base1);Fill(coat);
+  }else{
   Begin(base1);Q(ctl+normal*(w+.6f),end1);
   B(end1+d*4.7f,end2+d*4.7f,end2);Q(ctl-normal*w,base2);
   B(base2-d*w*1.41f,base1-d*w*1.41f,base1);Fill(coat);
+  }
   if(!far){
    float inner=side>0?1:-1;
    V crease=ctl+normal*(inner*w);
@@ -315,6 +386,14 @@ sealed partial class PetRig : IDisposable {
   // Mitten-shaped paw fused to the wrist. One crease, no joint caps.
   V toe=pad+P(sn*(rabbit?3:1.9f),1);
   if(slap>0||board>0)toe=Mix(toe,pad+d*1.25f,Math.Max(slap,board));
+  if(Quadruped&&slap<.02f&&(!Midnight||m.Wash<.01f&&m.Bat<.01f)&&board<.01f&&tuck<.02f&&lie<.02f){
+   // A weight-bearing pad rests level even as the heel rotates.
+   float px=pad.x+sn*1.05f,py=pad.y;
+   Begin(px-4.2f,py+1);Q(px-4.2f,py-2.7f,px+.2f,py-2.4f);
+   Q(px+4.9f,py-2,px+4.9f,py+1.7f);Q(px+4.8f,py+3.45f,px+2.2f,py+3.45f);
+   L(px-1.6f,py+3.45f);Q(px-4.3f,py+3.4f,px-4.2f,py+1);Fill(foot);
+   return;
+  }
   Begin(end1-d*.64f);
   Q(pad-d*3.35f,end2-d);
   B(toe-normal*6+d*3.75f,toe+normal*5+d*5,end1-d*.64f);
@@ -329,7 +408,7 @@ sealed partial class PetRig : IDisposable {
   float x=hip.x,y=hip.y,u=chest.x,v=chest.y;
   float side=Math.Abs(sn),left=Math.Min(x,u),right=Math.Max(x,u);
   V a=x>u?chest:hip,b=x>u?hip:chest;
-  float h=(12.7f+m.Landing*1.2f+m.Curl*2);
+  float h=((Quadruped?11.8f:12.7f)+m.Landing*1.2f+m.Curl*2);
   Begin(a.x-13,a.y);
   B(a.x-13,a.y-h*1.21f,a.x-7,a.y-h-2,a.x+2,a.y-h);
   B(Blend(left,right,.65f),a.y-h+2,b.x+9,b.y-h-6,b.x+12,b.y-5);
@@ -350,9 +429,18 @@ sealed partial class PetRig : IDisposable {
     Begin(xx-1.6f,yy);Q(xx,yy-2,xx+1.6f,yy);Q(xx+1,yy+6,xx+3*sn,yy+8);Q(xx-2,yy+6,xx-1.6f,yy);Fill(trim);
    }
   }
-  if(co>-.05f&&kind!=6){
+  if(co>-.05f&&kind!=6&&!Midnight){
    float w=10*Sat((co-.1f)*1.3f),xx=u+sn*5;
    Begin(xx-w,v+2);Q(xx,v-4,xx+w,v+2);Q(xx+1,v+22,xx-w,v+2);Fill(kind==3?white:cream);
+  }
+  if(Midnight){
+   Begin(u-10,v);Q(u,v+5,u+10,v-.4f);Stroke(0xdf4760,2.4f);
+   Dot(0xffca52,u+sn*7,v+4,2.4f,2.55f);
+   Dot(white,u+sn*7-.65f,v+3.1f,.67f,.46f);
+  }
+  if(kind==Fox){
+   Begin(u-10,v-2);Q(u,v+4,u+11,v-2);L(u+6,v+9);
+   L(u+3,v+7);L(u,v+14);L(u-4,v+8);L(u-7,v+9);Fill(cream);
   }
   if(kind==1){
    Begin(u-11,v);Q(u,v+6,u+11,v-1);Stroke(0x288e8b,3.1f);
@@ -366,6 +454,7 @@ sealed partial class PetRig : IDisposable {
   float side=i*(.64f+.36f*Math.Abs(front));
   V root=P(side*(rabbit?7:13)-look*4,-9+2.6f*look*i);
   V goal=P(side*(dog?10:rabbit?7:sheep?14:4)-look*(rabbit?18:4),dog?17:sheep?4:rabbit?-25:-13);
+  if(kind==Fox)goal+=P(i*1.9f,-5.7f);
   goal+=P(i*flick*(rabbit?5:2)-m.Steer*(rabbit?8:2),flick*(dog?-5:2)+m.Nap*8+(rabbit?8*m.Run*Math.Abs(look):0));
   goal=Mix(goal,P(side*(rabbit?9:5)-look*5,dog?9:sheep?3:rabbit?-7:-5),tuck);
   if(lie>0)goal=Mix(goal,P(i*4-3*fall,dog?12:rabbit?-18:-9),lie);
@@ -380,7 +469,8 @@ sealed partial class PetRig : IDisposable {
    Begin(middle+P(i*4,-4));Q(tip+P(i*5,2),tip+P(i,3));Stroke(0x9b5142);
   }else if(!sheep&&!rabbit){
    Begin(root+P(-i*8,-2));Q(tip+P(-i*2,-3),tip);
-   Q(tip+P(i*3,1),root+P(i*6,8));Fill(fur);
+   Q(tip+P(i*3,1),root+P(i*6,8));Fill(kind==Fox?0x502536:fur);
+   if(kind==Fox){Begin(root+P(-i*7,1));L(Mix(root,tip,.69f)+P(i*2,0));L(root+P(i*5,7));Fill(fur);}
    if(front>0){
     Begin(root+P(-i*3,-3));L(tip+P(0,3.6f));Q(tip+P(i*1.5f,6),root+P(i*3,1));Fill(rose);
    }
@@ -395,7 +485,7 @@ sealed partial class PetRig : IDisposable {
  }
 
  void MammalHead(){
-  bool cat=kind==0,dog=kind==1,bunny=kind==3,sheep=kind==6;
+  bool cat=kind==0||Midnight,dog=kind==1,bunny=kind==3,sheep=kind==6;
   var state=g.Save();
   g.TranslateTransform(head.x,head.y);
   ProjectFace();
@@ -403,7 +493,13 @@ sealed partial class PetRig : IDisposable {
   float q=.048f*m.Landing+.052f*wind-.032f*m.Flight;
   g.ScaleTransform(1+q,1-q);
   for(int i=-1;i<=1;i+=2)if(!dog||i*look>.42f||front<-.25f)Ear(i);
-  if(cat){
+  if(kind==Fox){
+   Begin(-18,-1);Q(-16,-16,0,-15);Q(17,-16,18,-1);
+   L(22,4);L(18,4);L(20,8);Q(8,12,look*9,15);Q(-10,14,-20,8);
+   L(-17,5);L(-22,4);Fill(fur);
+   Begin(-20,5);Q(-11,3,look*8,7);Q(12,2,20,5);L(17,7);
+   L(18,9);Q(6,14,look*9,15);Q(-9,14,-19,8);L(-16,7);Fill(cream);
+  }else if(cat){
    Begin(-19,-1);Q(-19,-17,0,-15);Q(19,-17,19,-1);
    L(21,3);L(18,3);L(20,7);B(12,13,7,14,0,14);
    Q(-11,14,-20,7);L(-18,3);L(-21,3);Fill(fur);
@@ -455,15 +551,15 @@ sealed partial class PetRig : IDisposable {
    float w=(dog?9:cat?7:5.7f)*vis;
    Begin(x0-w,y0+.65f);Q(x0-w*.62f,y0-3,x0,y0-1.25f);
    Q(x0+w*1.1f,y0-3,x0+w,y0+2.2f);
-   Q(x0+w*.92f,y0+7,x0,y0+7);Q(x0-w*1.32f,y0+7,x0-w,y0+.65f);Fill(sheep?0xfbc9aa:bunny?white:cream);
+   Q(x0+w*.92f,y0+7,x0,y0+7);Q(x0-w*1.32f,y0+7,x0-w,y0+.65f);Fill(Midnight?0x544860:sheep?0xfbc9aa:bunny?white:cream);
    if(dog){
     float pant=3+2*m.Run+1.2f*S(10*time);
     Begin(x0-2.7f,y0+3);B(x0-3,y0+pant+6,x0+3,y0+pant+6,x0+2.7f,y0+3);Fill(0xf45473);
    }
    Begin(x0-3*vis,y0+2);Q(x0-1,y0+4.1f,x0,y0+1.8f);Q(x0+1,y0+4,x0+3*vis,y0+2);Stroke(ink,.89f);
-   float nose=(dog?3.9f:2.2f)*vis;
+   float nose=(dog?3.9f:kind==Fox?3.2f:2.2f)*vis;
    Begin(x0-nose,y0-.75f);Q(x0,y0-2.6f,x0+nose,y0-.75f);
-   Q(x0,y0+(dog?6.4f:3.85f),x0-nose,y0-.75f);Fill(dog?ink:0xb94852);
+   Q(x0,y0+(dog?6.4f:3.85f),x0-nose,y0-.75f);Fill(dog||kind==Fox?ink:Midnight?0xff9b9f:0xb94852);
    if(cat)for(int i=-1;i<=1;i+=2)if(i*look<.72f){
     float start=x0+6*i;
     Begin(start,y0+1);Q(start+i*6,y0,start+i*16,y0-1.5f);Stroke(line,.72f);
@@ -560,21 +656,23 @@ sealed partial class PetRig : IDisposable {
    if(headDepth>.06f)MammalHead();
    return;
   }
-  if(co>=0)Tail();
+  if(co>=0&&(!Midnight||m.Nap<=.58f))Tail();
   int near=sn>0?-1:1;
   for(int j=0;j<2;j++){
    int i=j==0?-near:near;
-   Leg(i,false,j==0);
+   if(j==0||!Quadruped)Leg(i,false,j==0);
    if(board<.001f&&Work(i)<.01f&&(j==0&&!FacingViewer()||co<-.24f))Leg(i,true,true);
   }
   if(co<-.24f)MammalHead();
   Trunk();
-  if(co<0)Tail();
+  if(Quadruped)Leg(near,false,false);
+  if(co<0&&(!Midnight||m.Nap<=.58f))Tail();
   if(board<.001f){
    if(FacingViewer()||Work(-near)>=.01f)Leg(-near,true,Math.Abs(sn)>.52f&&grip>.08f);
    if(co>=-.24f||Work(near)>=.01f)Leg(near,true,false);
   }
   if(co>=-.24f)MammalHead();
+  if(Midnight&&m.Nap>.58f)Tail();
   Keyboard();
   if(board>=.001f){Leg(-near,true,false);Leg(near,true,false);}
  }
@@ -911,6 +1009,8 @@ sealed partial class PetRig : IDisposable {
   fur=kind==0?0xff9634:kind==1?0xe9a046:octo?0xff6598:rabbit?0xd6d4f1:kind==4?0xdc6c31:kind==5?white:0xffedcb;
   trim=kind==0?0xd55c22:kind==1?0xbd6b33:rabbit?0xb5b7d8:0xe9ca9e;
   line=kind==0?0xac4c25:kind==1?0x944727:rabbit?0x9395b5:0xb69276;
+  if(kind==Fox){fur=0xf26b2b;trim=0xbe4324;line=0x9c3a2b;}
+  if(Midnight){fur=0x26263b;trim=0x151527;line=0x726680;}
   blink=Math.Max(tuck,Math.Max(m.Blink,Sat(m.Joy*5)));
   float yaw=m.Yaw+m.Twirl,neck=m.HeadYaw+m.Twirl;
   float turn=m.Spin*.017453293f,axis=S(m.RollYaw);
@@ -970,6 +1070,11 @@ sealed partial class PetRig : IDisposable {
     span+4-4*wind+3*attack);
   head+=P((octo?m.DriftX*(5-13*grip):0)+weight*4*co,m.Push*1.7f+(octo?m.DriftY*3:0));
   if(!headOn&&!bird&&!octo)head=Mix(head,P(5*Side,-6),tuck);
+  if(Midnight){
+   hip=Mix(hip,P(-13,10),m.Nap);
+   chest=Mix(chest,P(5,11),m.Nap);
+   head=Mix(head,P(12,8+S(time*2)*.65f),m.Nap);
+  }
   head=chest+joints.Move(0,head-chest,time,41,.79f);
   pitchBill=0;
   if(dip>0){

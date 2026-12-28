@@ -60,9 +60,11 @@ sealed class DisplaySettings {
   if(file!=null&&File.Exists(file))try{
    if(new FileInfo(file).Length>2097152)throw new InvalidDataException();
    var value=new JavaScriptSerializer().Deserialize<DisplaySettings>(File.ReadAllText(file));
+   if(value!=null&&value.Themes!=null)for(int i=0;i<value.Themes.Length;i++)value.Themes[i]=Worlds.Migrate(value.Themes[i]);
    if(value==null||!value.Valid())throw new InvalidDataException();
    return value;
   }catch{failed=true;}
+  theme=Worlds.Migrate(theme);
   return new DisplaySettings{Themes=new[]{theme,theme,theme},Photos=new[]{photo,photo,photo}};
  }
  public void Write(string path){

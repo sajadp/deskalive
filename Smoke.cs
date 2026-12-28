@@ -52,7 +52,7 @@ class Smoke {
    for(int j=0;j<36;j++)if(!scene.Tick(mouse,.04f).IsEmpty)updates++;
    Check(updates>3&&updates<36,"resting sip renders on bounded cadence");
   }
-  Check(Worlds.Ids.Length==11&&new HashSet<int>(Worlds.Ids).Count==11,"eleven tiles");
+  Check(Worlds.Ids.Length==10&&new HashSet<int>(Worlds.Ids).Count==10,"ten tiles");
   Crop();
   LargeDisplay(new Size(800,600),1);
   LargeDisplay(new Size(1366,768),1.25f);

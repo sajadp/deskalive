@@ -151,7 +151,7 @@ sealed partial class Lagoon {
   readonly Lagoon owner;
   readonly CursorArt painter=new CursorArt();
   readonly PlayArea arena=new PlayArea();
-  readonly PetTile[] animals=new PetTile[7];
+  readonly PetTile[] animals=new PetTile[PetRig.Count];
   readonly Chip apply=new Chip{Primary=true,DialogResult=DialogResult.OK,Glyph=Mark.Check};
   readonly Chip power=new Chip{Toggle=true},fx=new Chip{Toggle=true};
   readonly Dial scale=new Dial{Minimum=65,Maximum=145};
@@ -196,11 +196,11 @@ sealed partial class Lagoon {
    statusLine.TextAlign=ContentAlignment.MiddleCenter;
    power.Selected=host.book.CursorBuddy;
    power.Click+=delegate{power.Selected=!power.Selected;UpdatePicker();};
-   var names=host.fa?new[]{"پیشی","سگ","هشت‌پا","خرگوش","مرغ","اردک","گوسفند"}:
-    new[]{"Cat","Dog","Octopus","Rabbit","Hen","Duck","Sheep"};
-   for(int i=0;i<7;i++){
+   var names=host.fa?new[]{"پیشی","سگ","هشت‌پا","خرگوش","مرغ","اردک","گوسفند","روباه"}:
+    new[]{"Cat","Dog","Octopus","Rabbit","Hen","Duck","Sheep","Fox"};
+   for(int i=0;i<animals.Length;i++){
     int k=i;var item=animals[i]=new PetTile{Painter=painter,Kind=i,ScaleUnit=host.unit};
-    Put(item,28+111*i,94,102,108,names[i],14,true);
+    Put(item,28+97*i,94,89,108,names[i],14,true);
     item.Click+=delegate{SelectAnimal(k);};
    }
    arena.Painter=painter;arena.Unit=host.unit;
@@ -237,7 +237,7 @@ sealed partial class Lagoon {
   }
   internal void SelectAnimal(int choice){
    Species=choice;
-   for(int i=0;i<7;i++){animals[i].Chosen=i==choice;animals[i].Invalidate();}
+   for(int i=0;i<animals.Length;i++){animals[i].Chosen=i==choice;animals[i].Invalidate();}
    arena.Kind=choice;arena.Pose=new CursorMotion();UpdatePicker();
   }
   void UpdatePicker(){

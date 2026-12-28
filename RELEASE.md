@@ -1,17 +1,23 @@
-## DeskAlive 0.9.1 for Windows · Coffee spills and cursor pets
+## DeskAlive 0.9.3 for Windows · Northern Lights and Black kitten
 
-[Windows installer](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.msi) · [Portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.9.1/DeskAlive-0.9.1-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.9.1/SHA256SUMS.txt)
+[Windows installer](https://github.com/sajadp/deskalive/releases/download/v0.9.3/DeskAlive-0.9.3-win-x64.msi) · [Portable ZIP](https://github.com/sajadp/deskalive/releases/download/v0.9.3/DeskAlive-0.9.3-win-x64.zip) · [SHA-256](https://github.com/sajadp/deskalive/releases/download/v0.9.3/SHA256SUMS.txt)
 
-- **Coffee cat** · Click the black cat in Desk Pals to startle it and spill nine drops. Drag the cat to move it without spilling.
-- **Chicken and duck** · Click to peck the ground. Hold and drag to see the bird grip with its beak. Right-click for a wing tap. Move quickly and watch it take flight.
-- **All seven pets** · Draw a quick circle. Your companion tumbles onto its back, sees stars, then gets back up. With Hearts and stars enabled, double-click in the preview for a shower of hearts.
+**Try Northern Lights.** Play a track. The bass lights up the center of the sky, mids move into the wings and high notes reach the edges. Pause playback and watch the reflection settle. Three meters under the preview show the input. The wallpaper uses a smaller sky buffer and Direct2D where supported, with a fallback for other desktops.
 
-Windows 10 or 11 x64 with .NET Framework 4.8. Quit the old tray app before replacing it. The installer and EXE are unsigned. Check the SHA-256 values above. [Test scope](https://github.com/sajadp/deskalive/blob/v0.9.1/TEST-0.9.1.md) · [Settings and automatic weekly reporting](https://github.com/sajadp/deskalive/blob/v0.9.1/README.md#sound-and-privacy)
+Windows playback is the default. Choose **Windows + microphone** or **Microphone only** for room sounds. Reselect the microphone after upgrading if you used both before. Turn the input off at any time. Sound stays in memory and is never saved or sent. Some devices report overall volume only.
+
+**Turn on Black kitten** with a wallpaper active. Leave room around a window for the kitten to jump, take hold and pull itself up. Watch the hind paws and the tail as it lands. [15-second silent demo with simulated input](https://raw.githubusercontent.com/sajadp/deskalive/v0.9.3/media/previews/sky-kitten.mp4)
+
+This release also adds the fox, manual seasons for Glow Lagoon, improvements to Desk Pals, Firefly Garden and desktop redraws, and an installer upgrade fix. Windows Snowfall selections now open Glow Lagoon.
+
+Windows 10 or 11 x64 with .NET Framework 4.8. Quit the old tray app, then run the MSI with the same account to upgrade an installed copy. Use the ZIP for a portable copy. The installer and EXE are unsigned. [Test results and limits](https://github.com/sajadp/deskalive/blob/v0.9.3/TEST-0.9.3.md) · [Privacy and automatic weekly reporting](https://github.com/sajadp/deskalive/blob/v0.9.3/README.md#sound-and-privacy)
 
 ### فارسی
 
-توی «رفقای میز» به گربهٔ سیاه یه تلنگر بزن تا قهوه‌اش بریزه. برای جابه‌جایی، فقط بگیر و بکش.
+توی «شفق شمالی» آهنگ پخش کن و به وسط آسمون و حاشیه‌ها نگاه کن. نور هر قسمت با بخشی از صدا تغییر می‌کنه و وقتی آهنگ رو متوقف می‌کنی، نور و بازتابش آروم می‌گیرن. سه نشانگر زیر پیش‌نمایش از بالا به پایین شدت بم، میانی و زیر رو نشون می‌دن.
 
-مرغ و اردک با کلیک چپ سرشون رو تا زمین پایین می‌آرن و نوک می‌زنن. وقتی پنجره رو می‌کشی با نوک می‌گیرن، با راست‌کلیک از بالشون استفاده می‌کنن و با حرکت سریع پر می‌زنن. توی پیش‌نمایش یه دایرهٔ تند بکش تا هر کدوم از هفت همراه به پشت بیفته و بالای سرش ستاره بچرخه. برای قلب هم «قلب و ستاره» رو روشن کن و دوبار کلیک کن.
+پیش‌فرض فقط صدای ویندوزه. برای صدای اتاق، «صدای ویندوز + محیط» یا «فقط میکروفون» رو انتخاب کن. اگه قبلاً از هر دو استفاده می‌کردی، بعد از ارتقا دوباره انتخابش کن. صدا توی حافظه پردازش می‌شه و ذخیره یا ارسال نمی‌شه.
 
-قبل از به‌روزرسانی، نسخهٔ قبلی رو از کنار ساعت ببند. برنامه و نصاب امضای دیجیتال ندارن. برای بررسی فایل‌ها از SHA-256 همین صفحه استفاده کن.
+کلید «پیشی سیاه» رو روشن کن و یه والپیپر فعال کن. بالای پنجره و کنارش کمی جا بذار. پیشی قبل از پریدن بدنش رو جمع می‌کنه، با پنجه‌هاش لبه رو می‌گیره و خودش رو بالا می‌کشه. روباه دم‌سفید، انتخاب دستی فصل تالاب، اصلاح نمایش و بهبود ارتقای نصاب هم توی این نسخه هستن. انتخاب‌های قبلی «شب برفی» توی ویندوز به تالاب شب‌تاب تبدیل می‌شن.
+
+قبل از نصب، برنامهٔ قبلی رو از کنار ساعت ببند. برای نسخهٔ نصب‌شده فایل MSI و برای پرتابل ZIP رو بگیر. برنامه و نصاب امضای دیجیتال ندارن. بعد از فعال‌سازی، آمار هفتگی به‌صورت خودکار ارسال می‌شه.

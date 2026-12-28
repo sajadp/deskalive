@@ -273,7 +273,7 @@ sealed partial class Lagoon {
   buddyButton.Text=buddyButton.AccessibleName=T("همراه ماوس","Cursor pets");
   buddyButton.BackColor=Palette.Panel;
   buddyButton.Pet=book==null?0:book.CursorSpecies;
-  buddyButton.Detail=book!=null&&book.CursorBuddy?T("روشن  ·  تغییر همراه","On   /   Change pet"):T("انتخاب از بین ۷ حیوان","Choose from 7 pets");
+  buddyButton.Detail=book!=null&&book.CursorBuddy?T("روشن  ·  تغییر همراه","On   /   Change pet"):T("انتخاب از بین ۸ حیوان","Choose from 8 pets");
   hints.SetToolTip(buddyButton,T("همراه ماوس، مستقل از والپیپر","Cursor pets · works without wallpaper"));
   buddyButton.Selected=book!=null&&book.CursorBuddy;buddyButton.Invalidate();
   buddyMenu.Text=T("همراه ماوس…","Cursor pets…");

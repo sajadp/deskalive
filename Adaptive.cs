@@ -39,7 +39,7 @@ sealed partial class Lagoon {
   }
   // No city lookup. Local time supplies the garden calendar.
   options.Listen=false;options.City="";
-  options.Look.Clock=0;options.Look.Season=0;options.Look.Weather=1;
+  options.Look.Weather=1;
   options.Look.Behavior=new[]{1,1,1,1,1};
   options.Look.Frequency=2;options.Look.Snow=0;options.Look.Strength=Math.Max(5,options.Look.Strength);
   BuildInspector();RefreshWorld(DateTime.Now);
@@ -98,6 +98,8 @@ sealed partial class Lagoon {
   s.Configure(p,lighting);
   s.AudioLevel=s.ThemeId==25?pulse.Level:0;
   s.AudioBeat=s.ThemeId==25?pulse.Beat:0;
+  s.Spectrum=s.ThemeId==25?signal:new Bands();
+  s.Listening=s.ThemeId==25&&listening&&(outputMeter.Available||inputMeter.Available);
   s.Eco=Throttle;s.SuppressEffects=loadGuard.Critical;
   s.IdleSnow=!Throttle?SnowLimit.Normal:low?SnowLimit.Sleep:loadGuard.Limited?SnowLimit.Guard:SnowLimit.Focus;
  }
@@ -124,28 +126,42 @@ sealed partial class Lagoon {
  readonly AudioMeter outputMeter=new AudioMeter(),inputMeter=new AudioMeter();
  Pulse pulse=new Pulse();
  bool listening;
+ Bands signal;
+ long nextSignal;
  void CloseMeters(){
   if(!listening)return;
   inputMeter.Dispose();outputMeter.Dispose();pulse=new Pulse();listening=false;
+  signal=new Bands();nextSignal=0;
  }
  void Listen(long now,float dt){
   bool needs=Visible&&WindowState!=FormWindowState.Minimized&&demo!=null&&demo.ThemeId==25;
   foreach(var s in surfaces)if(s.Exposed&&s.Scene.ThemeId==25)needs=true;
   if(!needs||options.Audio==0||testMode||loadGuard.Critical){CloseMeters();return;}
   listening=true;
-  float peak=outputMeter.Read(1,now);
-  if(options.Audio==2)peak=Math.Max(peak,inputMeter.Read(2,now));
-  pulse.Update(peak,dt,options.Gain);
+  Bands played=options.Audio==3?new Bands():outputMeter.Sample(1);
+  Bands room=options.Audio>=2?inputMeter.Sample(2):new Bands();
+  signal=played.Mix(room).Scale(.17f+options.Gain*.015f);
+  pulse.UpdateBands(signal,dt);
+  if(Visible&&chosen==25&&now>=nextSignal){
+   nextSignal=now+80;
+   equalizer.Value=signal;equalizer.Invalidate();
+   string label;
+   if(options.Audio!=3&&!outputMeter.Available)label=T("خروجی ویندوز در دسترس نیست","Windows audio unavailable");
+   else if(options.Audio>=2&&!inputMeter.Available)label=T("میکروفون در دسترس نیست","Microphone unavailable");
+   else if(outputMeter.PeakOnly||inputMeter.PeakOnly)label=T("فقط بلندی صدا در دسترس است","Volume only on this device");
+   else label=T("بم، میانی، زیر  ·  پردازش محلی","Bass, mid, treble  ·  Local only");
+   if(tip.Text!=label)tip.Text=label;
+  }
  }
  void ProcessWorld(long now,float dt){
   Listen(now,dt);
   if(now>=nextClock){
    bool focus=workHours;RefreshWorld(DateTime.Now);if(focus!=workHours)Labels();
-   if(Visible){InspectorText();if(chosen==21)ExtraLabels();}
+   if(Visible){InspectorText();if(chosen==21||chosen==0)ExtraLabels();}
   }
   SampleResources(now);
  }
  void Rest(){
-  CloseMeters();HidePowder();if(!BuddyEnabled||paused||saver||locked||sleep)priorTime=0;timer.Interval=pet==null?300:Throttle?90:45;
+  CloseMeters();HidePowder();if(!BuddyEnabled||paused||saver||locked||sleep)priorTime=0;timer.Interval=pet==null?(active&&!paused&&!saver?170:300):Throttle?90:45;
  }
 }
