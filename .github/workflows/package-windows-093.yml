@@ -1,0 +1,49 @@
+name: Verify DeskAlive 0.9.3 Windows packages
+on:
+  push:
+    branches: [release/pack-0.9.3]
+    paths: ['.github/workflows/package-windows-093.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 52f0d19e8efd91dc86f36e2fb46457f86e0fd255
+          persist-credentials: false
+      - name: Build and verify Windows x64
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $icon = [IO.File]::ReadAllBytes("$PWD/lagoon.ico")
+          ./build.ps1 -Test
+          [IO.File]::WriteAllBytes("$PWD/lagoon.ico",$icon)
+          ./build.ps1
+          if((Get-Item DeskAlive.exe).VersionInfo.FileVersion -notlike '0.9.3*'){throw 'Version mismatch'}
+      - name: Package per-user MSI and portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install wix --tool-path "$env:RUNNER_TEMP/tool" --version 5.0.2
+          if($LASTEXITCODE){throw 'WiX install'}
+          $root=New-Item -ItemType Directory -Path ReleaseFiles
+          & "$env:RUNNER_TEMP/tool/wix.exe" build DeskAlive.wxs -arch x64 -o "$root/DeskAlive-0.9.3-win-x64.msi" -pdbtype none
+          if($LASTEXITCODE){throw 'MSI'}
+          Compress-Archive -LiteralPath DeskAlive.exe,Readme-en.txt,Readme-fa.txt -DestinationPath "$root/DeskAlive-0.9.3-win-x64.zip"
+          Expand-Archive -LiteralPath "$root/DeskAlive-0.9.3-win-x64.zip" -DestinationPath Verify
+          foreach($file in 'Readme-en.txt','Readme-fa.txt','DeskAlive.exe'){
+            if((Get-FileHash -LiteralPath $file).Hash -ne (Get-FileHash -LiteralPath ("Verify/"+$file)).Hash){throw 'ZIP mismatch'}
+          }
+          $lines=@(Get-ChildItem -LiteralPath $root -File | Sort-Object Name | ForEach-Object {(Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()+'  '+$_.Name})
+          [IO.File]::WriteAllText("$root/SHA256SUMS.txt",($lines -join [char]10)+[char]10,[Text.UTF8Encoding]::new($false))
+          $lines
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DeskAlive-Windows-x64-093
+          path: ReleaseFiles/
+          if-no-files-found: error
+          retention-days: 7
