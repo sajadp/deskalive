@@ -1,4 +1,4 @@
-name: DeskAlive 0.1.4 macOS 27 verification with Xcode 27
+name: DeskAlive 0.1.4 macOS 27 smoke verification after capacity timeout
 on:
   push:
     branches: [release/pack-0.9.3]
@@ -22,6 +22,7 @@ jobs:
           set -euo pipefail
           uname -m
           sw_vers -productVersion
+          xcodebuild -version
           test "$(uname -m)" = arm64
           echo '0193c7c3e7a6e90e5fe5ffba2548b1753cf2437c7f934ee4d4ae9a7c8353376f  DeskAlive-macOS-Preview.zip' | shasum -a 256 -c -
           shasum -a 256 -c SHA256SUMS.txt
@@ -37,6 +38,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-evidence-Apple-27
+          name: Mac-evidence-Apple-27-retry
           path: Evidence
           retention-days: 7
