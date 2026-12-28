@@ -1,4 +1,4 @@
-name: DeskAlive 0.1.4 Apple silicon macOS 26 retry
+name: DeskAlive 0.1.4 ARM64 verification on xcode-27 (attempt 4)
 on:
   push:
     branches: [release/pack-0.9.3]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     if: github.repository == 'sajadp/deskalive'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v7
@@ -20,6 +20,8 @@ jobs:
       - name: Verify the tested Intel build on native arm64
         run: |
           set -euo pipefail
+          uname -m
+          sw_vers -productVersion
           test "$(uname -m)" = arm64
           echo '0193c7c3e7a6e90e5fe5ffba2548b1753cf2437c7f934ee4d4ae9a7c8353376f  DeskAlive-macOS-Preview.zip' | shasum -a 256 -c -
           shasum -a 256 -c SHA256SUMS.txt
@@ -31,6 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-evidence-Apple26
+          name: Mac-evidence-Apple-4
           path: Evidence
           retention-days: 7
