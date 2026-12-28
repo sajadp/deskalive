@@ -1,4 +1,4 @@
-name: DeskAlive 0.1.4 ARM64 verification on xcode-27 (attempt 4)
+name: DeskAlive 0.1.4 ARM64 verification on macos-latest (attempt 5)
 on:
   push:
     branches: [release/pack-0.9.3]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     if: github.repository == 'sajadp/deskalive'
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v7
@@ -33,6 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: Mac-evidence-Apple-4
+          name: Mac-evidence-Apple-5
           path: Evidence
           retention-days: 7
