@@ -21,6 +21,10 @@ During development, a short local check opened the default render loopback and m
 
 This check preceded the final presentation optimization. The microphone check confirmed a signal only. It did not measure microphone-to-screen timing. No samples were saved or sent.
 
+## Additional signal checks
+
+The [Windows packaging job](https://github.com/sajadp/deskalive/actions/runs/52382771224) ran the same ten test suites. A separate local check on the release source kept the cursor still for 140 simulated ticks at 50 ms each. It fed 48 kHz stereo float playback and 44.1 kHz mono 16-bit input through the band filters, source mix, pulse model and 1080p renderer. Each trial used 300 ms of a test tone and 1,200 ms of silence. All 18 combinations passed (70, 800 and 7800 Hz × playback, microphone and both × normal and Eco). The expected band led in every case. The first sampled frame reached 106–135 on the green channel, then dropped to 31–33 after silence. These are synthetic inputs. They do not measure device latency.
+
 ## Rendering
 
 One Windows 10 host, six logical processors, ten warm-up frames and 120 paced frames at 33 ms per frame per size. The window stayed hidden. Synthetic input drove the final sky rendering path. CPU is process time divided by wall time and logical processor count.
