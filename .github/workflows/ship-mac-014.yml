@@ -1,0 +1,71 @@
+name: Publish DeskAlive macOS 0.1.4 Preview
+on:
+  push:
+    branches: [release/pack-0.9.3]
+    paths: ['.github/workflows/ship-mac-014.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sajadp/deskalive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch the exact Universal archive tested by the build job
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52378608146
+          name: DeskAlive-macOS-Universal-Preview
+          path: mac
+      - name: Check the build and verification jobs and compare artifacts to pinned SHA-256 values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          check() {
+            gh api "repos/$GH_REPO/actions/runs/$1" | jq -e --arg rev "$2" '.conclusion=="success" and .head_sha==$rev'
+          }
+          gh api "repos/$GH_REPO/actions/runs/52378608146" | jq -e '.head_sha=="fe8d4ec3fe1fefb68c9fb0a59980d92f4178dfa2" and .head_branch=="macos/0.1.4"'
+          gh api "repos/$GH_REPO/actions/jobs/162013310364" | jq -e '.run_id==52378608146 and .conclusion=="success"'
+          check 52385901407 5af600599323de17963e59b7b99d61e3be582a73
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/macos/0.1.4" --jq .object.sha)" = 28df08a507f627d52e318454df9ae7292eea265f
+          gh api "repos/$GH_REPO/compare/fe8d4ec3fe1fefb68c9fb0a59980d92f4178dfa2...28df08a507f627d52e318454df9ae7292eea265f" | jq -e '.status=="ahead" and .ahead_by==2 and .behind_by==0 and (.files|map(.filename)|sort)==["README.md","RELEASE.md","macOS/README.md","macOS/Testing.md"]'
+          (cd mac && sha256sum -c SHA256SUMS.txt && unzip -tq DeskAlive-macOS-Preview.zip)
+          echo '0193c7c3e7a6e90e5fe5ffba2548b1753cf2437c7f934ee4d4ae9a7c8353376f  mac/DeskAlive-macOS-Preview.zip' | sha256sum -c -
+          cat > mac.md <<'END'
+          **[Download the Universal ZIP](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.4-preview.1/DeskAlive-macOS-Preview.zip)** · [SHA-256](https://github.com/sajadp/deskalive/releases/download/macos-v0.1.4-preview.1/SHA256SUMS.txt) · [Mac guide](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md)
+
+          **Northern Lights** now follows the sound on your Mac. Choose Mac audio, Microphone or Both in Studio. Watch the three meters and adjust the intensity. Bass moves the middle of the curtain, mids brighten its sides, and higher frequencies reach the outer glow. Pause playback to see the light recede.
+
+          **Window kitten** is new on the Mac. Activate a wallpaper, turn on Window kitten and leave some space around the front window. The kitten settles into its stride, catches the edge with its paws, plays with yarn and curls up. Move the pointer close to see hearts.
+
+          **Permissions.** Sound response starts off. System sound uses the macOS screen and system audio recording permission. Allow it and reopen the app if prompted. DeskAlive only registers an audio output for this feature. Room sound requires microphone permission and a new selection after relaunch. Samples are analyzed in memory. No sound or screen images are saved or sent by this feature.
+
+          **Preview for macOS 13+** · The app has an ad hoc signature and no Apple notarization. Gatekeeper may block it. Keep macOS security protections enabled. Download the named ZIP for the app. The source archives contain the repository.
+
+          [Build and Intel tests](https://github.com/sajadp/deskalive/actions/runs/52378608146/job/162013310364) · [Apple silicon tests on the same archive](https://github.com/sajadp/deskalive/actions/runs/52385901407) Automated checks use simulated sound and window geometry. Live Mac audio permissions, real window tracking, battery life and physical multi-monitor setups still need hands-on testing.
+
+          All wallpapers work offline. A visible, active wallpaper automatically reports macOS, a first-report flag and a random weekly receipt. Preview alone sends nothing. [Privacy details](https://github.com/sajadp/deskalive/blob/macos/preview/macOS/README.md#privacy-and-weekly-activity)
+
+          ### فارسی
+
+          در «شفق شمالی» منبع صدا رو انتخاب کن تا بم، میانی و زیر، نور بخش‌های مختلف آسمون و بازتابش رو تغییر بدن. «پیشی پنجره‌ها» رو هم در استودیو روشن کن. وقتی والپیپر فعاله و بالای پنجره جا هست، پیشی لبه رو می‌گیره، بالا می‌ره، با کاموا بازی می‌کنه و گاهی چرت می‌زنه.
+
+          صدا در ابتدا خاموشه. صدای مک مجوز صفحه و صدای سیستم می‌خواد و برای محیط باید اجازهٔ میکروفون بدی. اگه مک درخواست کرد، برنامه رو دوباره باز کن. هیچ صدا یا تصویری ذخیره یا فرستاده نمی‌شه. آمار هفتگی هنگام نمایش والپیپر به‌صورت خودکار ارسال می‌شه.
+
+          این پیش‌انتشار امضای رسمی و تأیید اپل رو نداره و ممکنه مک جلوش رو بگیره. همین فایل روی مک‌های مجازی اینتل و اپل سیلیکون آزمایش شده. تست صدا و مسیر پنجره‌ها شبیه‌سازی شده.
+          END
+      - name: Publish Mac preview and keep Windows Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: sajadp/deskalive
+        run: |
+          set -euo pipefail
+          if ! gh release view macos-v0.1.4-preview.1 >/dev/null 2>&1; then
+            gh release create macos-v0.1.4-preview.1 mac/DeskAlive-macOS-Preview.zip mac/SHA256SUMS.txt --target 28df08a507f627d52e318454df9ae7292eea265f --prerelease --latest=false --title 'DeskAlive for Mac 0.1.4 Preview · Northern Lights and Window kitten' --notes-file mac.md
+          fi
+          gh api "repos/$GH_REPO/releases/tags/macos-v0.1.4-preview.1" | jq -e '.prerelease and (.draft|not) and (.assets|length==2) and any(.assets[]; .digest == "sha256:0193c7c3e7a6e90e5fe5ffba2548b1753cf2437c7f934ee4d4ae9a7c8353376f")'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.9.3
